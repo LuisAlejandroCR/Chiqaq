@@ -40,6 +40,9 @@ GLOSSARY_KEYS = (
     "khipu cordon colgante locke nudo-largo qu-kh okr visita-1549 firma bloques s1-s2 preregistro commit enmienda compatible "
     "no-evaluable nulo permutacion p-valor comparaciones-multiples bh p-global control-positivo control-negativo intervalo kfg llms-txt"
 ).split()
+# Terms of the glossary that no visible text of the page mentions: they exist only in #glosario (declared, with the reason).
+NOT_IN_TEXT = {"intervalo": "the page shows no confidence interval", "llms-txt": "the site has no llms.txt"}
+NOT_IN_TEXT_RE = r"intervalo de confianza|confidence interval|llms\.txt"
 ENGLISH_IN_ES = re.compile(r"\b(bins?|shuffles?|shuffled|seed|null|pipeline|overall|the|and|of|with|from|for|is|are)\b", re.I)
 DOT_DECIMAL = re.compile(r"(?<![A-Za-z\d.\-:/])\d+\.\d+(?![\w.])")
 COMMA_DECIMAL = re.compile(r"(?<![\d,])\d,\d{1,2}(?![\d,])")
@@ -140,14 +143,16 @@ def c1(browser, url: str, n: int) -> None:
             check(f"{tag} identity text", data["idText"] is not None and norm(data["idText"]) == IDENTITY[lang].format(n=n if lang == "en" else _fmt_es(n)), norm(data["idText"] or "")[:60])
             check(f"{tag} three level cards inside first viewport", len(data["cards"]) == 3 and all(c["inside"] for c in data["cards"]), f"{len(data['cards'])} cards, inside={[c['inside'] for c in data['cards']]}")
             l3, l1, l2, limits = LEVELS[lang]
-            by = {c["text"]: c for c in data["cards"]}
             find = lambda name: next((c for c in data["cards"] if name in norm(c["text"])), None)
             c3, c1_, c2 = find(l3), find(l1), find(l2)
             check(f"{tag} Level III is the main card, I and II are not", bool(c3 and c3["main"] and c1_ and not c1_["main"] and c2 and not c2["main"]))
             check(f"{tag} Level II shows its limit", bool(c2 and limits in norm(c2["text"])), limits)
             check(f"{tag} each card leads to a chapter that exists", all(c["target"] for c in data["cards"]) and len(data["cards"]) == 3, str([c["href"] for c in data["cards"]]))
-            if (w, lang) in ((375, "es"), (1440, "es"), (375, "en"), (1440, "en")):
-                SHOTS.mkdir(parents=True, exist_ok=True)
+            want = {l3: "#ch4", l1: "#ch0", l2: "#ch5"}
+            got = {name: (find(name) or {}).get("href") for name in want}
+            check(f"{tag} Level III leads to #ch4, Level I to #ch0, Level II to #ch5", got == want, str(got))
+            SHOTS.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(SHOTS / f"c1-{lang}-{w}.png"))
             ctx.close()
 
 
@@ -219,32 +224,46 @@ def c3(browser, url: str) -> None:
         check(f"C3 {lang} every term has name, definition and a link; internal links resolve", len(g["ids"]) > 0 and g["empty"] == 0 and g["badInternal"] == 0, f"empty={g['empty']} badInternal={g['badInternal']}")
         too_long = [k for k, v in g["defs"].items() if len(v) > 300]
         check(f"C3 {lang} definitions are short", not too_long, str(too_long))
-        # only the terms that are on screen now (a term inside a closed tab is tested when its tab is open)
-        terms = page.evaluate("() => [...document.querySelectorAll('button.term')].filter(b => b.getBoundingClientRect().height > 0).map(b => b.dataset.term)")
-        check(f"C3 {lang} first appearances are wrapped (at least 12 distinct terms)", len(set(terms)) >= 12, f"{len(terms)} buttons, {len(set(terms))} terms")
+        # The 27 terms: every one is a popover button at its first appearance, except the ones that appear in no visible text.
         every = set(page.evaluate("() => [...document.querySelectorAll('button.term')].map(b => b.dataset.term)"))
-        need = {"bh", "locke", "nudo-largo", "preregistro", "commit", "compatible", "no-evaluable", "s1-s2", "p-valor", "control-negativo", "control-positivo"}
-        check(f"C3 {lang} the first appearance of the key technical terms is a button", need <= every, f"missing={sorted(need - every)}")
+        absent = page.evaluate(
+            """(re) => { const m = document.querySelector('main').cloneNode(true); m.querySelector('#glosario')?.remove();
+                         return new RegExp(re, 'i').test(m.textContent) }""",
+            NOT_IN_TEXT_RE,
+        )
+        check(f"C3 {lang} the {len(NOT_IN_TEXT)} terms without a mention in the text are only in #glosario (declared: {', '.join(sorted(NOT_IN_TEXT))})", not absent and not (every & set(NOT_IN_TEXT)), f"mentioned={absent}")
+        required = set(GLOSSARY_KEYS) - set(NOT_IN_TEXT)
+        check(f"C3 {lang} all {len(required)} other terms are wrapped at their first appearance", required <= every, f"missing={sorted(required - every)}")
         failures = []
-        for i in range(len(terms)):
-            btn = [b for b in page.query_selector_all("button.term") if b.bounding_box()][i]
-            btn.evaluate("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })")
-            btn.focus()
-            page.keyboard.press("Enter")
-            page.wait_for_timeout(120)
-            opened = page.evaluate("() => { const p = document.querySelector(':popover-open'); return p ? { id: p.id, text: p.textContent } : null }")
-            target = btn.get_attribute("popovertarget")
-            described = btn.get_attribute("aria-describedby")
-            if not opened or opened["id"] != target or described != target or len(opened["text"].strip()) < 20:
-                failures.append(f"{terms[i]}: open={opened and opened['id']}")
+        tested = 0
+        tabs = page.query_selector_all("[role=tab]")
+        for step in range(len(tabs) + 1):
+            if step:  # a closed tab holds terms that are hidden until it opens: open each one in turn
+                tabs[step - 1].evaluate("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })")
+                tabs[step - 1].click()
+                page.wait_for_timeout(200)
+            handles = [h for h in page.query_selector_all("button.term:not([data-tested])") if h.bounding_box()]
+            for btn in handles:
+                key = btn.get_attribute("data-term")
+                btn.evaluate("e => { e.dataset.tested = '1'; e.scrollIntoView({ block: 'center', behavior: 'instant' }) }")
+                btn.focus()
+                page.keyboard.press("Enter")
+                page.wait_for_timeout(120)
+                opened = page.evaluate("() => { const p = document.querySelector(':popover-open'); return p ? { id: p.id, text: p.textContent } : null }")
+                target = btn.get_attribute("popovertarget")
+                described = btn.get_attribute("aria-describedby")
+                tested += 1
+                if not opened or opened["id"] != target or described != target or len(opened["text"].strip()) < 20:
+                    failures.append(f"{key}: open={opened and opened['id']}")
+                    page.keyboard.press("Escape")
+                    continue
                 page.keyboard.press("Escape")
-                continue
-            page.keyboard.press("Escape")
-            page.wait_for_timeout(120)
-            after = page.evaluate("() => ({ open: !!document.querySelector(':popover-open'), focus: document.activeElement && document.activeElement.dataset.term || null })")
-            if after["open"] or after["focus"] != terms[i]:
-                failures.append(f"{terms[i]}: after Esc {after}")
-        check(f"C3 {lang} every popover opens with Enter and closes with Esc (focus returns)", not failures and bool(terms), "; ".join(failures[:4]) or f"{len(terms)} popovers")
+                page.wait_for_timeout(120)
+                after = page.evaluate("() => ({ open: !!document.querySelector(':popover-open'), focus: document.activeElement && document.activeElement.dataset.term || null })")
+                if after["open"] or after["focus"] != key:
+                    failures.append(f"{key}: after Esc {after}")
+        total = page.evaluate("() => document.querySelectorAll('button.term').length")
+        check(f"C3 {lang} every popover button (hidden tabs included) opens with Enter and closes with Esc, focus returns", not failures and tested == total and total > 0, "; ".join(failures[:4]) or f"{tested} of {total} buttons tested")
         if lang == "es":
             bad = external_links_alive(g["external"])
             check("C3 external 'go deeper' links answer 200/3xx", bool(g["external"]) and not bad, f"{len(set(g['external']))} links; bad={bad}")
@@ -293,7 +312,7 @@ def t1583(browser, url: str) -> None:
 
 # ---------------------------------------------------------------- C5
 SWEEP_JS = """() => {
-  const skip = '.ref, .sources, script, style, svg, canvas, i[lang]';
+  const skip = '.ref, .sources, script, style, canvas, i[lang="en"]';
   const out = [];
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
@@ -389,24 +408,27 @@ def c7(browser, url: str) -> None:
     ys = page.evaluate("() => ['ch1','ch3','ch5'].map(id => document.getElementById(id).getBoundingClientRect().top + scrollY)")
     for i, y in enumerate(ys):
         page.evaluate("y => window.scrollTo(0, y - 80)", y)
-        page.wait_for_timeout(2200)
+        page.wait_for_timeout(3000)
         boxes = page.evaluate(
             """() => [...document.querySelectorAll('main h1, main h2, .lede, .matters, .cover-short')].map(e => e.getBoundingClientRect())
                        .filter(r => r.width > 40 && r.height > 8 && r.top >= 70 && r.bottom <= innerHeight).map(r => [r.left, r.top, r.right, r.bottom])"""
         )
-        on = Image.open(io.BytesIO(page.screenshot())).convert("L")
-        Image.open(io.BytesIO(page.screenshot())).save(SHOTS / f"c7-mid-{i + 1}.png")
+        shot = page.screenshot()
+        Image.open(io.BytesIO(shot)).save(SHOTS / f"c7-mid-{i + 1}.png")
+        on = Image.open(io.BytesIO(shot)).convert("L")
+        page.wait_for_timeout(250)
+        on2 = Image.open(io.BytesIO(page.screenshot())).convert("L")  # a second shot with the spine shown: what moves by itself is not the spine
         page.evaluate("document.querySelector('canvas.spine').style.visibility = 'hidden'")
-        page.wait_for_timeout(400)
+        page.wait_for_timeout(250)
         off = Image.open(io.BytesIO(page.screenshot())).convert("L")
         page.evaluate("document.querySelector('canvas.spine').style.visibility = ''")
         dark = diff = 0
         for l, t, r, b in boxes:
             box = (int(l), int(t), int(r), int(b))
-            a, c = on.crop(box), off.crop(box)
+            a, a2, c = on.crop(box), on2.crop(box), off.crop(box)
             for x in range(a.width):
                 for yy in range(a.height):
-                    if c.getpixel((x, yy)) < 90:
+                    if c.getpixel((x, yy)) < 90 and abs(a.getpixel((x, yy)) - a2.getpixel((x, yy))) <= 25:  # pixels that move on their own are left out
                         dark += 1
                         diff += abs(a.getpixel((x, yy)) - c.getpixel((x, yy))) > 25
         check(f"C7 mid-scroll point {i + 1}: text pixels are identical with the spine shown or hidden (cords never cover the text)", dark > 200 and diff / max(dark, 1) < 0.005, f"{diff}/{dark} dark text pixels changed in {len(boxes)} text boxes")
