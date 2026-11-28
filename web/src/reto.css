@@ -200,7 +200,7 @@
   .soft-card { padding: 16px; }
   .guide { gap: 10px; }
   .guide-face { width: 52px; height: 52px; border-width: 2px; }
-  .guide-face-img { width: 136px; left: -29px; top: -8px; }
+  .guide-face-img { width: 77px; left: -6px; top: 1px; }
   .guide-bubble { padding: 12px 14px; }
   .reto-panel { padding: 0 0 16px; }
   .tab { padding: 0 14px; font-size: 0.9rem; }
@@ -228,7 +228,7 @@
 }
 .journey a.done .jn { background: color-mix(in srgb, var(--gold) 22%, var(--card)); color: var(--ink); border-color: var(--gold); }
 .guide-face { flex: none; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; border: 3px solid var(--gold); background: var(--purple-soft); position: relative; }
-.guide-face-img { position: absolute; width: 200px; max-width: none; left: -43px; top: -12px; }
+.guide-face-img { position: absolute; width: 112px; max-width: none; left: -9px; top: 1px; }
 
 /* ---- wide screens: the journey becomes a fixed left column for the whole page ---- */
 @media (min-width: 1181px) {
