@@ -3,27 +3,9 @@
 import { el } from './util';
 import { t } from './i18n';
 import type { Key } from './i18n';
-
-export type LevelId = 'III' | 'II' | 'I';
-
-interface Band {
-  level: LevelId;
-  id: string;
-  before: string; // id of the section the separator is placed in front of
-  key: 'l3' | 'l2' | 'l1';
-}
-
-/** Order on the page while scrolling down: III (challenge and chapters 0-4), II (chapter 5), I (finder). */
-export const BANDS: Band[] = [
-  { level: 'III', id: 'nivel-iii', before: 'reto', key: 'l3' },
-  { level: 'II', id: 'nivel-ii', before: 'ch5', key: 'l2' },
-  { level: 'I', id: 'nivel-i', before: 'search', key: 'l1' },
-];
-
-/** Level of each progress stop, by chapter index 0-5: chapters 0-4 belong to level III, chapter 5 to level II. */
-export function stopLevel(i: number): LevelId {
-  return i >= 5 ? 'II' : 'III';
-}
+import { BANDS, colabItems, stopLevel } from './levelsModel';
+import type { Band, ColabLinks, LevelId } from './levelsModel';
+import { COLAB_ENABLED, COLAB_URL, IPYNB_URL } from './colab';
 
 const nameOf = (key: Band['key']): string => t(`cover.${key}` as Key);
 
@@ -37,11 +19,30 @@ export function buildBand(b: Band): HTMLElement {
     el('p', 'lb-q', t(`levels.${b.key}.q` as Key)),
     el('p', 'lb-reach', t(`levels.${b.key}.reach` as Key)),
   );
+  if (b.level === 'III') box.append(el('p', 'lb-nb', t('levels.l3.nb')));
+  return box;
+}
+
+export function buildColabBlock(c: ColabLinks): HTMLElement {
+  const box = el('p', 'colab-block');
+  box.dataset.colab = c.enabled ? 'link' : 'text';
+  colabItems(c).forEach((it, i) => {
+    const cls = it.key === 'levels.colab.soon' ? 'colab-note' : i === 0 ? 'colab-main' : 'colab-sub';
+    if (it.kind === 'link') {
+      const a = el('a', cls, t(it.key));
+      a.href = it.href ?? '';
+      a.rel = it.rel ?? 'noopener';
+      a.target = '_blank';
+      box.append(a);
+    } else box.append(el('span', cls, t(it.key)));
+  });
   return box;
 }
 
 /** Adds the level labels and separators once every chapter is built. */
 export function initLevels(): void {
+  const ch4 = document.getElementById('ch4');
+  if (ch4 && !document.querySelector('[data-colab]')) ch4.after(buildColabBlock({ enabled: COLAB_ENABLED, colabUrl: COLAB_URL, ipynbUrl: IPYNB_URL }));
   for (const b of BANDS) {
     const host = document.getElementById(b.before);
     if (host && !document.getElementById(b.id)) host.before(buildBand(b));
