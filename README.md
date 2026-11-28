@@ -1,3 +1,7 @@
+<!-- README.md: what Chiqaq is, its project status and how to run what exists today.
+     It does not hold the rule (PREREGISTRO.md), the visual design (DESIGN.md) or the
+     acceptance criteria (docs/specs/). -->
+
 # Chiqaq
 
 *Chiqaq* (Quechua, "true"). A project for the Global Quipu Hackathon 2026.
@@ -10,8 +14,9 @@ record (two blocks, six local categories, values in units of 40), and is that mo
 | Part | State |
 |---|---|
 | Visual and motion design ([DESIGN.md](DESIGN.md)) | ✅ first version |
-| `PREREGISTRO.md` (the rule, written before looking at the corpus) | ✅ committed |
-| Data contract and fixtures (`contracts/`, run `python contracts/validate.py`) | ✅ |
+| `PREREGISTRO.md` (the rule, written before looking at the corpus) | ✅ on branch |
+| Data contract and fixtures (`contracts/`) | ✅ on branch |
+| Acceptance specs (`docs/specs/`) | ✅ on branch |
 | Analysis pipeline (download → rule → ranking → null) | ⏳ |
 | Web explorer | ⏳ |
 | ESP32-S3 "light khipu" | ⏳ |
@@ -23,7 +28,15 @@ check its hash. `data/`, `*.sqlite`, `*.csv` and `*.zip` are git-ignored.
 
 ## How to run
 
-Coming with the first pipeline commit.
+Only the data contract exists so far. Requires Python 3.
+
+```sh
+pip install -r requirements.txt
+python contracts/validate.py          # every valid fixture accepted, every invalid one rejected
+python contracts/validate.py FILE...  # validate specific view files
+```
+
+The expected last line is `RESULT: PASS`. The pipeline and web commands will be added with those parts.
 
 ## AI use
 
