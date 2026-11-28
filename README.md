@@ -14,12 +14,29 @@ record (two blocks, six local categories, values in units of 40), and is that mo
 | Part | State |
 |---|---|
 | Visual and motion design ([DESIGN.md](DESIGN.md)) | ✅ first version |
-| `PREREGISTRO.md` (the rule, written before looking at the corpus) | ✅ on branch |
-| Data contract and fixtures (`contracts/`) | ✅ on branch |
-| Acceptance specs (`docs/specs/`) | ✅ on branch |
-| Analysis pipeline (download → rule → ranking → null) | ⏳ |
-| Web explorer | ⏳ |
+| `PREREGISTRO.md` (the rule, written before looking at the corpus) | ✅ committed, with dated amendments (see below) |
+| Data contract and fixtures (`contracts/`, run `python contracts/validate.py`) | ✅ |
+| Acceptance specs (`docs/specs/`) | ✅ |
+| Analysis pipeline: download, load, rule, export | ✅ in review (pull request open) |
+| Ranking, null distribution and sensitivity analysis | ⏳ |
+| Web explorer | ⏳ first chapters in review |
 | ESP32-S3 "light khipu" | ⏳ |
+
+### Result so far (not interpreted)
+
+The preregistered rule, run over the 605 records of the Medium corpus, classifies **0 as compatible**
+with the Huánuco signature (455 not compatible, 150 not evaluable). The positive control (QU1001) is
+compatible, as required.
+
+The preregistered negative control did **not** pass: 10.7 % (S1) and 10.8 % (S2) of 1,000
+permutations of QU1001 are classed as compatible, against a threshold of at most 1 %. The rule is
+therefore not specific enough to be read on its own. This is handled with a dated amendment: see
+`PREREGISTRO.md`, Amendments. The original text above the amendments is left unedited.
+
+## Deployment
+
+The web explorer is static and is deployed on **Cloudflare Pages**. Security headers, including a
+strict Content-Security-Policy, are served from `web/public/_headers`.
 
 ## Data
 
