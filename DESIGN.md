@@ -261,7 +261,7 @@ is never coerced to 0.
 - **Web**: Vite + TypeScript, no framework (or Preact if state grows). Canvas 2D for cords, SVG for
   charts, scroll chapters with `IntersectionObserver` (and CSS scroll-driven animations where
   supported, with a JS fallback). No GSAP needed for physics; optional for chapter timelines.
-  Static deploy to GitHub Pages so the jury can open a URL if the call drops.
+  Static deploy to Cloudflare Pages (headers in `web/public/_headers`) so the jury can open a URL if the call drops.
 - **Device**: Arduino core for ESP32 + LovyanGFX, `arduino-cli`, versions written in
   `hardware/BUILD_LOG.md`; pinout in `hardware/PINOUT.md`.
 
