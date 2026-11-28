@@ -38,16 +38,28 @@ const STEPS: { key: string; href: string }[] = [
 
 const SAFE = /^https:\/\//;
 
+/** Text with *title* marks: the marked parts (titles of works, institutions) are set in italics and flagged as English. */
+function richText(p: HTMLElement, text: string): HTMLElement {
+  text.split('*').forEach((part, i) => {
+    if (i % 2) {
+      const it = el('i', undefined, part);
+      it.lang = 'en';
+      p.append(it);
+    } else p.append(document.createTextNode(part));
+  });
+  return p;
+}
+
 function refLink(r: Reference): HTMLElement {
   const p = el('p', 'ref');
   p.append(el('span', 'ref-label', `${t('hist.source')}: `));
-  const a = el('a', undefined, r.cite);
-  if (SAFE.test(r.href)) {
+  if (r.href && SAFE.test(r.href)) {
+    const a = el('a', undefined, r.cite);
     a.href = r.href;
     a.rel = 'noopener noreferrer';
     a.target = '_blank';
-  }
-  p.append(a);
+    p.append(a);
+  } else p.append(document.createTextNode(r.cite));
   return p;
 }
 
@@ -201,7 +213,9 @@ function historyPanel(state: RetoState | null): HTMLElement {
     const lang = getLang();
     for (const m of TIMELINE) {
       const li = el('li');
-      li.append(el('p', 'tl-year mono', m.year[lang]), el('p', 'tl-text', m.text[lang]), refLink(m.ref));
+      const extra = m.model && state ? ' ' + m.model[lang].replace('{l}', fmt(state.targetL)).replace('{r}', fmt(state.targetR)) : '';
+      li.append(el('p', 'tl-year mono', m.year[lang]), richText(el('p', 'tl-text'), m.text[lang] + extra));
+      for (const r of m.refs) li.append(refLink(r));
       ol.append(li);
     }
     box.append(ol);
@@ -222,7 +236,7 @@ function readPanel(view: KhipuView): HTMLElement {
   row.append(ul);
   box.append(row, el('p', 'callout', t('read.blocks')));
   const more = el('p', 'more-row');
-  more.append(extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
+  more.append(document.createTextNode(t('read.moreIn')), extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
   box.append(more);
   return box;
 }
@@ -234,16 +248,17 @@ function sourcesPanel(): HTMLElement {
   box.append(h3, el('p', undefined, t('src.lede')));
   const ol = el('ol', 'sources');
   const seen = new Set<string>();
-  const refs = TIMELINE.map((m) => m.ref);
-  for (const r of refs) {
-    if (seen.has(r.href)) continue;
-    seen.add(r.href);
+  for (const r of TIMELINE.flatMap((m) => m.refs)) {
+    if (seen.has(r.cite)) continue;
+    seen.add(r.cite);
     const li = el('li');
-    const a = el('a', undefined, r.cite);
-    a.href = r.href;
-    a.rel = 'noopener noreferrer';
-    a.target = '_blank';
-    li.append(a);
+    if (r.href) {
+      const a = el('a', undefined, r.cite);
+      a.href = r.href;
+      a.rel = 'noopener noreferrer';
+      a.target = '_blank';
+      li.append(a);
+    } else li.append(document.createTextNode(r.cite));
     ol.append(li);
   }
   box.append(ol);
