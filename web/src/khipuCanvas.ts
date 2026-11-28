@@ -101,6 +101,7 @@ export class KhipuCanvas {
       const li = el('li', undefined, readoutText(view, c.order));
       li.id = `${this.uid}-o${i}`;
       li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', 'false');
       this.list.append(li);
     });
     this.canvas.tabIndex = 0;
@@ -148,6 +149,8 @@ export class KhipuCanvas {
       this.tweens[i] = { from: cur, to: this.baseX(next[i]), t0: now, dur: reduced() ? 0 : ms };
     });
     this.slotOf = next;
+    this.hover = -1; // cords move under a resting pointer: drop the stale pointer selection, the keyboard one follows its cord by id
+    this.syncSelection(false);
     this.invalidate();
   }
   slots(): number[] {
@@ -645,6 +648,15 @@ export class KhipuCanvas {
     return Math.hypot(p.x - (ax + t * dx), p.y - (ay + t * dy));
   }
 
+  /** The ONE place that applies the selection: strip, option list (aria-activedescendant / aria-selected) and the box all read selectedCord. */
+  private syncSelection(announce: boolean): void {
+    const sel = selectedCord(this.hover, this.focusIdx);
+    this.showTip(sel, announce);
+    if (sel >= 0) this.canvas.setAttribute('aria-activedescendant', `${this.uid}-o${sel}`);
+    else this.canvas.removeAttribute('aria-activedescendant');
+    this.list.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === sel)));
+  }
+
   /** Shows cord i in the fixed strip under the canvas (never over the cords); -1 returns the strip to its idle hint. */
   private showTip(i: number, announce = false): void {
     const text = readoutText(this.view, i < 0 ? null : this.view.cords[i].order);
@@ -678,7 +690,7 @@ export class KhipuCanvas {
       const h = this.hit(p, e.pointerType === 'touch' ? 20 : 12);
       if (h !== this.hover) {
         this.hover = h;
-        this.showTip(selectedCord(h, this.focusIdx), h >= 0);
+        this.syncSelection(h >= 0);
         if (h >= 0) this.vibrate(h);
       }
       this.invalidate();
@@ -688,7 +700,7 @@ export class KhipuCanvas {
       const h = this.hit(p, e.pointerType === 'touch' ? 22 : 14);
       this.hover = h;
       if (h >= 0) this.focusIdx = h; // a tap or click also moves the keyboard selection, so box and strip never disagree
-      this.showTip(selectedCord(this.hover, this.focusIdx), h >= 0);
+      this.syncSelection(h >= 0);
       if (h >= 0) this.vibrate(h, 9);
       if (h >= 0 && !reduced()) {
         const r = this.ropes[h];
@@ -715,7 +727,7 @@ export class KhipuCanvas {
       this.lastPtr = null;
       if (this.grab.rope < 0) {
         this.hover = -1;
-        this.showTip(this.focusIdx);
+        this.syncSelection(false);
         this.invalidate();
       }
     });
@@ -724,8 +736,7 @@ export class KhipuCanvas {
     });
     c.addEventListener('blur', () => {
       this.focusIdx = -1;
-      c.removeAttribute('aria-activedescendant');
-      this.showTip(-1);
+      this.syncSelection(false);
       this.invalidate();
     });
     c.addEventListener('keydown', (e) => {
@@ -761,8 +772,8 @@ export class KhipuCanvas {
 
   private setFocus(i: number): void {
     this.focusIdx = i;
-    this.canvas.setAttribute('aria-activedescendant', `${this.uid}-o${i}`);
-    this.showTip(i);
+    this.hover = -1; // the last interaction wins: a key press clears the pointer selection until the pointer really moves
+    this.syncSelection(false);
     const x = this.ropes[i].x[0];
     const fl = this.frame.scrollLeft;
     if (x < fl + 30 || x > fl + this.frame.clientWidth - 30) {

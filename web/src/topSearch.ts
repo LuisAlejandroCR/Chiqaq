@@ -5,6 +5,7 @@ import { t } from './i18n';
 export function buildTopSearch(host: HTMLElement): void {
   const form = el('form', 'top-ask');
   form.setAttribute('role', 'search');
+  host.setAttribute('aria-label', t('topsearch.label'));
   const label = el('label', 'top-ask-label', t('topsearch.label'));
   label.htmlFor = 'top-ask-input';
   const row = el('div', 'top-ask-row');
