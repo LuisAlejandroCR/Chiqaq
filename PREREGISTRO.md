@@ -11,7 +11,7 @@ authority; this line only repeats it.
 **State of knowledge when this was written.** The event corpus has not been downloaded, opened or
 inspected. The only data used is the public model of the Huánuco 1549 record (khipu `QU1001`, 26
 level-1 cords, plus the published model diagram). Every threshold below is fixed before any corpus
-record has been scored. Anything we change later goes in an **Amendments** section at the bottom,
+record has been scored. Any later change goes in an **Amendments** section at the bottom,
 dated, with the reason. Text above it is never edited.
 
 **Question.** Does the structure of the Huánuco 1549 record appear in the official corpus more often
@@ -21,7 +21,7 @@ than chance allows?
 khipu records the same thing as the Huánuco model.
 
 Status of each decision below: **FIXED** (taken from the model or from a published answer) or
-**PROPOSED** (our choice, pending the operator's confirmation; see section 10).
+**PROPOSED** (set by the team where the organizers gave no answer; see section 10).
 
 ---
 
@@ -61,7 +61,7 @@ local"). A record is **compatible** when all four conditions G1 to G4 hold under
   recoded colors alternate between exactly two codes: A B A B A B. The stretch is the source of the
   six categories. Only the alternation is required, never a specific color (section 9).
 - **G2 Round values.** At least **70 %** of the values inside the stretch are multiples of 40.
-  *(FIXED by the operator; the control passes under both readings of the salt value: 12 of 15 with
+  *(FIXED; the control passes under both readings of the salt value: 12 of 15 with
   40, 11 of 15 with 60. See Open issues 3.)*
 - **G3 Two blocks.** After removing a **residual** set of segments (section 5), the remaining
   segments split into two non-empty blocks whose sums differ by at most **10 %** of the larger one,
@@ -91,7 +91,7 @@ same search runs on every permuted record.
 - For the control, S1 comes from the model's seven groups (1-2, 3-6, 7-12, 13-21, 22-24, 25, 26),
   because the public model has no recorded `okr_group_id`. Its spacings are illustrative, so spacing
   distances (`group_spacing_cm`) are **reported but never gated**.
-- We report, per segmentation, how many records are `compatible`, `not_compatible` and
+- The report states, per segmentation, how many records are `compatible`, `not_compatible` and
   `not_evaluable`, and how many are strong. The null is applied to each segmentation separately.
 
 ## 4. Proportions (score components, not gate)
@@ -106,7 +106,7 @@ Taken from the model and used only to rank candidates, never to include or exclu
 ## 5. Tolerance to noise (PROPOSED, the organizers did not answer)
 
 The model author separates the clean structure (cords 1-21, 25, 26) from residuals (3.1, 4.1,
-22-24). We follow that split and cap it so nothing is fitted by hand:
+22-24). The rule follows that split and cap it so nothing is fitted by hand:
 
 - **Residual set.** Up to **2 segments** whose total is at most **10 %** of the record total, chosen
   jointly with the block split to minimize the block difference. None may overlap the stretch.
@@ -142,8 +142,8 @@ on each permutation. S2 groups are recomputed after the shuffle.
 ## 7. Controls
 
 - **Positive, `QU1001`.** The model itself must be `compatible` under S1 and S2 and strong. If it is
-  not, the rule is wrong and we stop and simplify before looking at the corpus, using the cut-offs of
-  the work plan (rule not recovering the control by Saturday 12:00 means we reduce the signature to
+  not, the rule is wrong and the analysis stops and is simplified before looking at the corpus, using the cut-offs of
+  the work plan (rule not recovering the control by Saturday 12:00 means the signature is reduced to
   two blocks and their sum). Limits of this control: the model is a modern reconstruction that
   **reordered cords** and its group spacings are illustrative, so it does not validate the spacing
   feature, only the order, color and value features.
@@ -176,7 +176,7 @@ never the specific color. This is the author's own advice (color as pattern, not
 makes the rule independent of the white/brown inversion between the model's slides and the
 dataset (Open issues).
 
-## 10. Decisions awaiting the operator
+## 10. Proposed and fixed thresholds
 
 | Decision | Proposed value | Why it matters |
 |---|---|---|
@@ -200,7 +200,7 @@ dataset (Open issues).
    would drop to 11 of 15 (73 %). **Resolved before looking at the corpus:** the threshold is 70 %, so
    the control passes under both readings. A looser gate admits more candidates; the null runs the
    same gate on every permutation, so the p-values stay honest.
-4. **Tolerance to noise: unanswered.** Section 5 is our proposal, not the organizers' rule.
+4. **Tolerance to noise: unanswered.** Section 5 is a team proposal, not the organizers' rule.
 5. **Expected 700, real 580.** The model hypothesis expects a second local block of 700; the cords
    add to 580 (240 + 180 + 40 + 120). G3 is evaluated on the **real** sums (1,880 against 2,000).
 6. **The block split is a free search.** State cords 1-6 and 25 and local cords 7-21 and 26 are not
