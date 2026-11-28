@@ -4,6 +4,7 @@ import { KhipuCanvas } from './khipuCanvas';
 import { anchors } from './anchors';
 import { isModel } from './model';
 import { easeOut, el, fmt, fmt4, fmtP, mulberry32, reduced, shuffled, svg } from './util';
+import { t } from './i18n';
 
 const VISIBLE = 200;
 const VB_W = 560;
@@ -16,28 +17,28 @@ const ROWS = 17;
 const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
 
 export function buildChance(host: HTMLElement, views: KhipuView[]): void {
-  host.append(el('p', 'eyebrow', 'Chapter 4'));
+  host.append(el('p', 'eyebrow', t('eyebrow', { n: 4 })));
   const view = views.find((v) => v.null && !v.placeholder) ?? views.find((v) => v.null) ?? null;
-  const h2 = el('h2', undefined, 'Chance');
+  const h2 = el('h2', undefined, t('chance.title'));
   h2.id = 'h4';
   if (!view || !view.null) {
-    host.append(h2, el('p', 'errbox', 'No view with a permutation null is loaded.'));
+    host.append(h2, el('p', 'errbox', t('chance.noNull')));
     return;
   }
   const nl = view.null;
   const control = isModel(view);
   const other = views.find((v) => v.id === view.id && v.null && v.segmentation !== view.segmentation) ?? null;
   // the control is not part of the BH family: its p_bh is the plain p and is not reported as an adjusted value
-  const pText = control ? `p ${fmtP(nl.p)} · control, outside BH` : `p ${fmtP(nl.p)} · BH ${fmtP(nl.p_bh)}`;
+  const pText = control ? t('chance.pControl', { p: fmtP(nl.p) }) : t('chance.pBh', { p: fmtP(nl.p), bh: fmtP(nl.p_bh) });
   const total = nl.bins.reduce((a, b) => a + b, 0);
   const grid = el('div', 'chance-grid');
   const left = el('div');
   const right = el('div', 'hist');
 
   // ---- cords column ----
-  const heads = el('p', 'hdr-chance', `${view.id}${view.kh ? ' · ' + view.kh : ''} · cords in a shuffled order`);
+  const heads = el('p', 'hdr-chance', t('chance.heading', { id: view.id, kh: view.kh ? ' · ' + view.kh : '' }));
   left.append(heads);
-  const canvas = new KhipuCanvas(left, view, { height: 260, label: `${view.id}, shuffled`, minCell: 40, extraBottom: 36, cordWidth: 3 });
+  const canvas = new KhipuCanvas(left, view, { height: 260, label: t('chance.shuffledLabel', { id: view.id }), minCell: 40, extraBottom: 36, cordWidth: 3 });
   anchors.chance = canvas;
   const arrows = svg('svg', { class: 'swap-arrows', 'aria-hidden': 'true' });
   const defs = svg('defs');
@@ -50,23 +51,23 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   // ---- histogram column ----
   const hh = el('div', 'hist-heads');
   hh.append(
-    el('p', 'hdr-chance', `CHANCE · ${fmt(nl.n)} shuffles`),
-    el('p', 'hdr-signal', `SIGNAL · p = ${view.placeholder ? 'PLACEHOLDER' : fmtP(nl.p)}`),
+    el('p', 'hdr-chance', t('chance.chanceHead', { n: fmt(nl.n) })),
+    el('p', 'hdr-signal', t('chance.signalHead', { p: view.placeholder ? 'PLACEHOLDER' : fmtP(nl.p) })),
   );
   right.append(hh);
-  const chart = svg('svg', { viewBox: `0 0 ${VB_W} ${VB_H}`, role: 'img', 'aria-label': view.placeholder ? `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is marked in red. p is a placeholder.` : `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is ${fmt4(nl.observed)}, ${pText}.` });
+  const chart = svg('svg', { viewBox: `0 0 ${VB_W} ${VB_H}`, role: 'img', 'aria-label': view.placeholder ? t('chance.chartPh', { n: fmt(nl.n) }) : t('chance.chart', { n: fmt(nl.n), obs: fmt4(nl.observed), ptext: pText }) });
   const nb = nl.bins.length;
   const bw = PLOT_W / nb;
   chart.append(svg('line', { class: 'axis', x1: X0, y1: BASE_Y, x2: X0 + PLOT_W, y2: BASE_Y }));
-  [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
-    const x = X0 + t * PLOT_W;
+  [0, 0.25, 0.5, 0.75, 1].forEach((tk) => {
+    const x = X0 + tk * PLOT_W;
     chart.append(svg('line', { class: 'axis', x1: x, y1: BASE_Y, x2: x, y2: BASE_Y + 5 }));
     const tx = svg('text', { class: 'tick', x, y: BASE_Y + 20, 'text-anchor': 'middle' });
-    tx.textContent = String(t);
+    tx.textContent = String(tk);
     chart.append(tx);
   });
   const cap = svg('text', { class: 'tick', x: X0 + PLOT_W, y: BASE_Y + 40, 'text-anchor': 'end' });
-  cap.textContent = 'statistic of a shuffle';
+  cap.textContent = t('chance.axis');
   chart.append(cap);
   // counts are drawn as stacks of beads, one bead per `unit` shuffles (never fewer than one for a non-empty bin)
   const unit = Math.max(1, Math.ceil(Math.max(1, ...nl.bins) / ROWS));
@@ -80,7 +81,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     }),
   );
   const legend = svg('text', { class: 'tick', x: X0, y: BASE_Y + 40 });
-  legend.textContent = unit === 1 ? 'one bead = one shuffle' : `one bead = up to ${unit} shuffles`;
+  legend.textContent = unit === 1 ? t('chance.beadOne') : t('chance.beadMany', { n: unit });
   chart.append(legend);
   const bead = svg('circle', { class: 'bead', r: beadR, cx: -10, cy: -10 });
   chart.append(bead);
@@ -90,41 +91,37 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   const realKnot = svg('circle', { class: 'real-knot', cx: realX, cy: BASE_Y - 8, r: 8 });
   const anchorEnd = realX > X0 + PLOT_W * 0.6;
   const realLbl = svg('text', { class: 'real-lbl', x: realX + (anchorEnd ? -12 : 12), y: 34, 'text-anchor': anchorEnd ? 'end' : 'start' });
-  realLbl.textContent = view.placeholder ? 'real · PLACEHOLDER' : `real ${fmt4(nl.observed)}`;
+  realLbl.textContent = view.placeholder ? t('chance.realPh') : t('chance.real', { obs: fmt4(nl.observed) });
   const realSub = svg('text', { class: 'tick', x: realX + (anchorEnd ? -12 : 12), y: 52, 'text-anchor': anchorEnd ? 'end' : 'start' });
-  realSub.textContent = view.placeholder ? 'p = PLACEHOLDER' : pText;
+  realSub.textContent = view.placeholder ? t('chance.pPh') : pText;
   const real = svg('g');
   real.append(realLine, realKnot, realLbl, realSub);
   real.style.opacity = '0';
   chart.append(real);
   if (view.placeholder) {
     const ph = svg('text', { class: 'ph', x: X0, y: 16 });
-    ph.textContent = 'PLACEHOLDER · not pipeline output';
+    ph.textContent = t('chance.phNote');
     chart.append(ph);
   }
   right.append(chart);
   const counter = el('div', 'counter mono');
   const actions = el('div', 'chance-actions');
-  const play = el('button', 'btn', 'Replay');
+  const play = el('button', 'btn', t('chance.replay'));
   play.type = 'button';
-  const skip = el('button', 'btn', 'Skip to result');
+  const skip = el('button', 'btn', t('chance.skip'));
   skip.type = 'button';
   actions.append(play, skip, counter);
   right.append(actions);
   grid.append(left, right);
   host.append(grid);
 
-  const lede = el(
-    'p',
-    'lede',
-    'Shuffle the cords inside a khipu and the structure breaks. Do it many times and the pile of grey-blue beads shows what chance alone produces. The red knot is where the real khipu falls.',
-  );
+  const lede = el('p', 'lede', t('chance.lede'));
   grid.before(h2, lede);
   if (!view.placeholder) {
     const seg = view.segmentation ?? 'S2';
-    const bits = [`${view.id}${control ? ' is the control, not a candidate: no khipu of the corpus passed the gate' : ''}`, `${seg} shown`];
-    if (other?.null) bits.push(`${other.segmentation ?? 'S2'}: real ${fmt4(other.null.observed)}, p ${fmtP(other.null.p)}`);
-    bits.push(`${fmt(nl.n)} shuffles in the pipeline run`);
+    const bits = [control ? t('chance.noteControl', { id: view.id }) : view.id, t('chance.noteSeg', { seg })];
+    if (other?.null) bits.push(t('chance.noteOther', { seg: other.segmentation ?? 'S2', obs: fmt4(other.null.observed), p: fmtP(other.null.p) }));
+    bits.push(t('chance.noteRun', { n: fmt(nl.n) }));
     lede.after(el('p', 'note mono', bits.join(' · ')));
   }
 
@@ -136,7 +133,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     stacks[i].forEach((c, row) => c.classList.toggle('on', row < k));
   };
   const paint = (k: number): void => {
-    counter.textContent = `shuffles ${fmt(k)} / ${fmt(total)}`;
+    counter.textContent = t('chance.counter', { k: fmt(k), total: fmt(total) });
   };
   const sequence = shuffled(
     nl.bins.flatMap((c, i) => Array<number>(c).fill(i)),

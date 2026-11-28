@@ -1,5 +1,6 @@
 // model.ts: fixed structure of the public Huanuco model (PREREGISTRO.md section 2); sums are always computed from the fixture.
 import type { KhipuView } from './types';
+import { t } from './i18n';
 
 /** The six local categories of the model: cord ranges inside the S2 stretch. */
 export const LOCAL_CATEGORIES: { label: string; from: number; to: number }[] = [
@@ -35,12 +36,12 @@ export function groupLabel(v: KhipuView, order: number): string {
     for (const c of LOCAL_CATEGORIES) if (order >= c.from && order <= c.to) return c.label;
   }
   const cord = v.cords.find((c) => c.order === order);
-  return cord?.group_s2 != null ? `S2.${cord.group_s2}` : 'none';
+  return cord?.group_s2 != null ? `S2.${cord.group_s2}` : t('cord.noGroup');
 }
 
 export function cordText(v: KhipuView, order: number): string {
   const c = v.cords.find((x) => x.order === order);
   if (!c) return '';
-  const val = c.value === null ? 'empty' : String(c.value);
-  return `cord ${c.order} · ${c.color ?? 'no color'} · ${val} · group ${groupLabel(v, order)}`;
+  const val = c.value === null ? t('cord.empty') : String(c.value);
+  return t('cord.text', { order: c.order, color: c.color ?? t('cord.noColor'), value: val, group: groupLabel(v, order) });
 }

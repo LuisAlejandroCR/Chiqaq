@@ -5,17 +5,18 @@ import { LOCAL_CORDS, STATE_CORDS, groupLabel, isModel, sumCords } from './model
 import { anchors } from './anchors';
 import { countTo, el, fmt, reduced, svg } from './util';
 import { clamp01, onScroll, state as scr } from './scroll';
+import { t } from './i18n';
 
 type Stage = 1 | 2 | 3;
 const OVERLAY_H = 110;
 
 export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void {
-  const eyebrow = el('p', 'eyebrow', 'Chapter 1');
+  const eyebrow = el('p', 'eyebrow', t('eyebrow', { n: 1 }));
   host.append(eyebrow);
   if (!maybe || !isModel(maybe)) {
-    const h = el('h2', undefined, 'The signature');
+    const h = el('h2', undefined, t('sig.title'));
     h.id = 'h1';
-    host.append(h, el('p', 'errbox', 'The QU1001 model view is not loaded, so the signature cannot be drawn.'));
+    host.append(h, el('p', 'errbox', t('sig.noModel')));
     return;
   }
   const view: KhipuView = maybe;
@@ -24,8 +25,8 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
   const steps = el('div', 'sig-steps');
   const seg = el('div', 'seg');
   seg.setAttribute('role', 'group');
-  seg.setAttribute('aria-label', 'Signature stage');
-  const labels = ['1 · Spatial (S1)', '2 · Color runs (S2)', '3 · Blocks'];
+  seg.setAttribute('aria-label', t('sig.stageAria'));
+  const labels = [t('sig.stage1'), t('sig.stage2'), t('sig.stage3')];
   const btns = labels.map((l, i) => {
     const b = el('button', undefined, l);
     b.type = 'button';
@@ -36,7 +37,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
     seg.append(b);
     return b;
   });
-  const replay = el('button', 'btn', 'Replay');
+  const replay = el('button', 'btn', t('sig.replay'));
   replay.type = 'button';
   steps.append(seg, replay);
   stageBox.append(steps);
@@ -49,7 +50,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
   });
   const canvas = new KhipuCanvas(stageBox, view, {
     height: 300,
-    label: `${view.id} signature`,
+    label: t('sig.label', { id: view.id }),
     gapBoundaries: bounds,
     extraBottom: OVERLAY_H,
     minCell: 30,
@@ -59,18 +60,14 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
   canvas.track.append(overlay);
 
   // text under the khipu
-  const h2 = el('h2', undefined, 'The signature');
+  const h2 = el('h2', undefined, t('sig.title'));
   h2.id = 'h1';
-  const lede = el(
-    'p',
-    'lede',
-    'Before searching anything, the model has to be read. Spatial groups come from the empty space between cords; color runs come from the alternating color of the cords in the middle of the record. Their sums are the numbers the search looks for.',
-  );
+  const lede = el('p', 'lede', t('sig.lede'));
   stageBox.append(el('div', undefined), h2, lede);
 
   // blocks panel
   const panel = el('aside', 'panel blocks');
-  panel.setAttribute('aria-label', 'State and local blocks');
+  panel.setAttribute('aria-label', t('sig.panelAria'));
   const state = sumCords(view, STATE_CORDS);
   const local = sumCords(view, LOCAL_CORDS);
   const resid = sumCords(view, [22, 23, 24]);
@@ -78,19 +75,19 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
     const row = el('div', 'block-row');
     row.append(el('div', 'lbl', name));
     const num = el('div', 'big');
-    num.textContent = v === null ? 'n/a' : fmt(v);
+    num.textContent = v === null ? t('na') : fmt(v);
     const bar = el('div', 'block-bar');
     row.append(num, bar);
     return { row, num, bar };
   };
-  const rs = mkRow('State block · cords 1–6 and 25', state);
-  const rl = mkRow('Local block · cords 7–21 and 26', local);
-  const h3 = el('h3', undefined, 'Two blocks');
+  const rs = mkRow(t('sig.stateBlock'), state);
+  const rl = mkRow(t('sig.localBlock'), local);
+  const h3 = el('h3', undefined, t('sig.twoBlocks'));
   const diff = el('p', 'block-diff');
   if (state !== null && local !== null) {
     const big = Math.max(state, local);
     const d = Math.abs(state - local);
-    diff.textContent = `Difference ${fmt(d)} · ${((d / big) * 100).toFixed(1)} % of the larger block.${resid !== null ? ` Residual cords 22–24: ${fmt(resid)}.` : ''}`;
+    diff.textContent = t('sig.diff', { d: fmt(d), pct: ((d / big) * 100).toFixed(1) }) + (resid !== null ? t('sig.resid', { r: fmt(resid) }) : '');
     const scale = (b: HTMLElement, v: number): void => {
       b.style.width = `${(v / big) * 100}%`;
     };
@@ -135,7 +132,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
       const num = s === 1 ? gi + 1 : nCord.group_s2 ?? gi + 1;
       const narrow = x2 - x1 < 64 && gi % 2 === 1;
       const lbl = svg('text', { x: cx, y: y + (narrow ? 62 : 46), 'text-anchor': 'middle', class: 'gold-lbl' });
-      lbl.textContent = `Group ${num}`;
+      lbl.textContent = t('sig.group', { n: num });
       overlay.append(bar, txt, lbl);
       let lbl2: SVGTextElement | null = null;
       if (s !== 1) {
@@ -148,7 +145,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
         txt.classList.add('on');
         lbl.classList.add('on');
         lbl2?.classList.add('on');
-        if (g.sum === null) txt.textContent = 'n/a';
+        if (g.sum === null) txt.textContent = t('na');
         else if (animate) countTo(txt, g.sum, 900);
         else txt.textContent = fmt(g.sum);
       };

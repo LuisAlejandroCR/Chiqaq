@@ -3,29 +3,26 @@ import type { Corpus, KhipuView } from './types';
 import { describeReason } from './states';
 import { anchors } from './anchors';
 import { countTo, el, fmt, reduced, svg } from './util';
+import { t } from './i18n';
+import type { Key } from './i18n';
 
-const BASKETS: { key: KhipuView['status']; title: string }[] = [
-  { key: 'compatible', title: 'Compatible' },
-  { key: 'not_compatible', title: 'Not compatible' },
-  { key: 'not_evaluable', title: 'Not evaluable' },
-];
+const BASKETS: { key: KhipuView['status']; title: string }[] = (['compatible', 'not_compatible', 'not_evaluable'] as const).map((key) => ({
+  key,
+  title: t(`corpus.${key}` as Key),
+}));
 const W = 600;
 
 export function buildCorpus(host: HTMLElement, views: KhipuView[], corpus: Corpus | null): void {
-  host.append(el('p', 'eyebrow', 'Chapter 3'));
-  const h2 = el('h2', undefined, 'The corpus');
+  host.append(el('p', 'eyebrow', t('eyebrow', { n: 3 })));
+  const h2 = el('h2', undefined, t('corpus.title'));
   h2.id = 'h3';
   host.append(h2);
   const anyPh = !corpus && views.some((v) => v.placeholder);
-  const lede = el(
-    'p',
-    'lede',
-    'Every khipu is read, and none is hidden. Each lands in one of three baskets, and the ones that cannot be read say why.',
-  );
+  const lede = el('p', 'lede', t('corpus.lede'));
   host.append(lede);
   if (anyPh) {
     const b = el('span', 'badge', 'PLACEHOLDER');
-    const note = el('span', 'mono', `  ${views.length} loaded views, not the corpus`);
+    const note = el('span', 'mono', t('corpus.loadedViews', { n: views.length }));
     const wrap = el('p');
     wrap.append(b, note);
     host.append(wrap);
@@ -49,7 +46,7 @@ export function buildCorpus(host: HTMLElement, views: KhipuView[], corpus: Corpu
       const ul = el('ul');
       const reasons = new Map<string, number>();
       if (corpus) Object.entries(corpus.segmentations.S2.not_evaluable_reasons).forEach(([r, n]) => reasons.set(r, n));
-      else mine.forEach((v) => reasons.set(v.reason ?? 'unknown', (reasons.get(v.reason ?? 'unknown') ?? 0) + 1));
+      else mine.forEach((v) => reasons.set(v.reason ?? t('corpus.unknown'), (reasons.get(v.reason ?? t('corpus.unknown')) ?? 0) + 1));
       reasons.forEach((n, r) => {
         const li = el('li');
         li.append(el('span', 'rs-n', String(n)), el('span', 'rs-code', ` · ${r}`));
@@ -92,9 +89,9 @@ export function buildCorpus(host: HTMLElement, views: KhipuView[], corpus: Corpu
     const first = rgb ? (Array.isArray(rgb[0]) ? (rgb as number[][])[0] : (rgb as number[])) : null;
     g.append(svg('line', { x1: x0, y1: 0, x2: x0, y2: 120, stroke: 'var(--ink-muted)', 'stroke-width': 4.5, opacity: 0.5, 'vector-effect': 'non-scaling-stroke' }));
     g.append(svg('line', { x1: x0, y1: 0, x2: x0, y2: 120, stroke: first ? `rgb(${first.join(',')})` : 'var(--ink-muted)', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke', 'stroke-dasharray': v.cords[0]?.value === null ? '0.1 7' : 'none' }));
-    const t = svg('title');
-    t.textContent = `${v.id}: ${v.status.replace('_', ' ')}`;
-    g.append(t);
+    const tt = svg('title');
+    tt.textContent = t('corpus.threadTitle', { id: v.id, status: t(`status.${v.status}` as Key) });
+    g.append(tt);
     threads.append(g);
     lines.push({ g, dx: x1 - x0 });
   });
@@ -106,8 +103,8 @@ export function buildCorpus(host: HTMLElement, views: KhipuView[], corpus: Corpu
       el(
         'p',
         'note mono',
-        `${fmt(corpus.records)} records read, one thread each. ` +
-          (same ? 'S1 and S2 give the same counts.' : `S1 differs: ${a.compatible} · ${a.not_compatible} · ${a.not_evaluable}.`),
+        t('corpus.recordsRead', { n: fmt(corpus.records) }) +
+          (same ? t('corpus.same') : t('corpus.differs', { a: a.compatible, b: a.not_compatible, c: a.not_evaluable })),
       ),
     );
   }

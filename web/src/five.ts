@@ -8,6 +8,8 @@ import { anchors } from './anchors';
 import { buildVerdict } from './verdict';
 import { clamp01, onScroll, smooth, state as scr, wake } from './scroll';
 import { countTo, easeIO, easeOut, el, fmtP, mulberry32, reduced, shuffled, svg } from './util';
+import { t } from './i18n';
+import type { Key } from './i18n';
 
 const maskId = (v: KhipuView): string => (v.placeholder ? 'QU••••' : v.id);
 const maskKh = (v: KhipuView): string => (v.kh ? (v.placeholder ? 'KH••••' : v.kh) : '');
@@ -20,19 +22,17 @@ function silhouette(n: number): KhipuView {
 
 function whyNot(v: KhipuView): string {
   if (v.placeholder) return 'PLACEHOLDER';
-  return v.status === 'compatible' ? `ranked #${v.rank ?? '?'}, below the top five` : v.status.replace('_', ' ') + ' with the rule';
+  return v.status === 'compatible' ? t('five.whyRanked', { rank: v.rank ?? '?' }) : t('five.whyRule', { status: t(`status.${v.status}` as Key) });
 }
 
-const COMPONENTS: { key: 'sum' | 'structure' | 'color' | 'round'; label: string }[] = [
-  { key: 'sum', label: 'sum' },
-  { key: 'structure', label: 'structure' },
-  { key: 'color', label: 'color' },
-  { key: 'round', label: 'round' },
-];
+const COMPONENTS: { key: 'sum' | 'structure' | 'color' | 'round'; label: string }[] = (['sum', 'structure', 'color', 'round'] as const).map((key) => ({
+  key,
+  label: t(`five.comp.${key}` as Key),
+}));
 
 export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus | null): void {
-  host.append(el('p', 'eyebrow', 'Chapter 5'));
-  const h2 = el('h2', undefined, 'The five');
+  host.append(el('p', 'eyebrow', t('eyebrow', { n: 5 })));
+  const h2 = el('h2', undefined, t('five.title'));
   h2.id = 'h5';
   host.append(h2);
   const ranked = views
@@ -55,9 +55,9 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
     if (v === null) {
       b.setAttribute('aria-disabled', 'true');
       b.classList.add('empty');
-      b.setAttribute('aria-label', `${rankLabel}: not yet filled by the ranking (placeholder)`);
+      b.setAttribute('aria-label', t('five.cardEmptyAria', { rank: rankLabel }));
     } else {
-      b.setAttribute('aria-label', `${rankLabel}: ${v.id}${v.placeholder ? ' (placeholder)' : ''}`);
+      b.setAttribute('aria-label', t('five.cardAria', { rank: rankLabel, id: v.id, ph: v.placeholder ? t('five.cardPh') : '' }));
       b.setAttribute('aria-pressed', 'false');
     }
     cards.push({ btn: b, view: v });
@@ -66,24 +66,12 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
   let row: HTMLElement;
   let sixth: KhipuView | null = null;
   if (empty && corpus) {
-    host.append(
-      el(
-        'p',
-        'lede',
-        'The rule keeps a khipu only when it passes the gate and survives the multiple-comparison correction. None did, so nothing is ranked and the five places stay empty. The control and the lowest p of the corpus are shown below for reference, labeled for what they are.',
-      ),
-    );
+    host.append(el('p', 'lede', t('five.ledeEmpty')));
     row = buildVerdict(host, corpus, control, refCards);
     anchors.fiveRow = row;
     if (control) shown.add(control.id);
   } else {
-    host.append(
-      el(
-        'p',
-        'lede',
-        'Concrete khipus an archaeologist can go and look at: the five best-ranked candidates, and the sixth, a little apart. Pick one to read its groups, its sums and the parts of its score.',
-      ),
-    );
+    host.append(el('p', 'lede', t('five.ledeRanked')));
     const top: (KhipuView | null)[] = Array.from({ length: 5 }, (_, i) => ranked[i] ?? null);
     sixth = ranked[5] ?? views.find((v) => v.status === 'not_compatible' && v.score !== null) ?? null;
     const anyPh = [...top, sixth].some((v) => v === null || v.placeholder);
@@ -91,13 +79,13 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
       const p = el('p');
       p.append(
         el('span', 'badge', 'PLACEHOLDER'),
-        el('span', 'mono note', `  ${ranked.length} of 5 slots are fed by loaded views; the rest wait for the pipeline ranking`),
+        el('span', 'mono note', t('five.phSlots', { n: ranked.length })),
       );
       host.append(p);
     }
     row = el('div', 'five-row');
     row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'Ranked candidates');
+    row.setAttribute('aria-label', t('five.rowAria'));
     top.forEach((v, i) => row.append(mkCard(v, `#${i + 1}`)));
     const apart = el('div', 'five-apart');
     const rule = el('span', 'apart-rule');
@@ -107,7 +95,7 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
     host.append(row);
     anchors.fiveRow = row;
     anchors.five = cards.map((c) => c.btn);
-    host.append(el('p', 'why mono', `Why not top 5: ${sixth ? whyNot(sixth) : 'PLACEHOLDER'}`));
+    host.append(el('p', 'why mono', t('five.whyNot', { why: sixth ? whyNot(sixth) : 'PLACEHOLDER' })));
     [...top, sixth].forEach((v) => v && shown.add(v.id));
   }
 
@@ -139,7 +127,7 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
     });
     const rd = el('div', 'rd');
     const idLine = [maskId(v), maskKh(v)].filter(Boolean).join(' / ');
-    rd.append(el('p', 'mono rd-id', `${idLine}${v.placeholder ? ' · PLACEHOLDER' : empty && isModel(v) ? ` · CONTROL, reference only · ${v.segmentation ?? 'S2'}` : ''}`));
+    rd.append(el('p', 'mono rd-id', `${idLine}${v.placeholder ? ' · PLACEHOLDER' : empty && isModel(v) ? t('five.control', { seg: v.segmentation ?? 'S2' }) : ''}`));
 
     const body = el('div', 'rd-body');
     // ---- left: the khipu, with its groups ----
@@ -169,10 +157,10 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
       const y = H + 6;
       const bg = svg('g', { class: 'bk' });
       bg.append(svg('path', { d: `M${x1} ${y - 5} V${y} H${x2} V${y - 5}`, class: 'bk-line' }));
-      const t = svg('text', { class: 'bk-sum', x: (x1 + x2) / 2, y: y + 24, 'text-anchor': 'middle' });
-      t.textContent = g.sum === null ? 'n/a' : '0';
-      if (g.sum !== null) sums.push({ t, value: g.sum });
-      bg.append(t);
+      const tx = svg('text', { class: 'bk-sum', x: (x1 + x2) / 2, y: y + 24, 'text-anchor': 'middle' });
+      tx.textContent = g.sum === null ? t('na') : '0';
+      if (g.sum !== null) sums.push({ t: tx, value: g.sum });
+      bg.append(tx);
       art.el.append(bg);
       bracketEls.push(bg);
     });
@@ -180,21 +168,21 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
     art.el.setAttribute('width', String(W));
     art.el.setAttribute('role', 'img');
     art.el.removeAttribute('aria-hidden');
-    art.el.setAttribute('aria-label', `${maskId(v)}: ${n} cords, ${segGroups.length} ${useSeg} groups`);
+    art.el.setAttribute('aria-label', t('five.miniAria', { id: maskId(v), n, g: segGroups.length, seg: useSeg }));
     frame.append(art.el);
     left.append(frame);
     body.append(left);
 
     // ---- right: evaluation ----
     const right = el('div', 'rd-eval');
-    right.append(el('h3', undefined, 'Evaluation'));
+    right.append(el('h3', undefined, t('five.evaluation')));
     const bars: { fill: HTMLElement; w: number }[] = [];
     barP = 0;
     COMPONENTS.forEach((c) => {
       const val = v.score ? v.score[c.key] : null;
       const rowEl = el('div', 'bar-row');
       const head = el('div', 'bar-head mono');
-      head.append(el('span', undefined, c.label), el('span', 'bar-val', val === null ? 'n/a' : v.placeholder ? 'PLACEHOLDER' : val.toFixed(2)));
+      head.append(el('span', undefined, c.label), el('span', 'bar-val', val === null ? t('na') : v.placeholder ? 'PLACEHOLDER' : val.toFixed(2)));
       const hollow = val === null || v.placeholder;
       const track = el('div', hollow ? 'bar-track none' : 'bar-track');
       const fill = el('div', c.key === 'sum' ? 'bar-fill gold' : 'bar-fill');
@@ -205,12 +193,12 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
     });
     const missing: string[] = [];
     COMPONENTS.forEach((c) => {
-      if (!v.score || v.score[c.key] === null) missing.push(`${c.label} not computed`);
+      if (!v.score || v.score[c.key] === null) missing.push(t('five.missNotComputed', { label: c.label }));
     });
     const empties = v.cords.filter((c) => c.value === null).length;
-    if (empties) missing.push(`${empties} cord${empties === 1 ? '' : 's'} without a value`);
-    if (v === sixth) right.append(el('p', 'missing', `Why not top 5: ${whyNot(v)}`));
-    right.append(el('p', 'missing', `What is missing: ${missing.length ? missing.join('; ') : 'nothing flagged'}`));
+    if (empties) missing.push(t(empties === 1 ? 'five.missOne' : 'five.missMany', { n: empties }));
+    if (v === sixth) right.append(el('p', 'missing', t('five.whyNot', { why: whyNot(v) })));
+    right.append(el('p', 'missing', t('five.missing', { list: missing.length ? missing.join('; ') : t('five.nothingFlagged') })));
 
     const foot = el('div', 'rd-null');
     if (v.null) {
@@ -219,11 +207,11 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
       const pv = el('div', 'p-lines mono');
       pv.append(
         el('span', 'pill', v.placeholder ? 'p = PLACEHOLDER' : `p = ${fmtP(v.null.p)}`),
-        el('span', undefined, v.placeholder ? 'p_bh = PLACEHOLDER' : isModel(v) ? 'p_bh: not applicable (control, outside the BH family)' : `p_bh = ${fmtP(v.null.p_bh)}`),
+        el('span', undefined, v.placeholder ? 'p_bh = PLACEHOLDER' : isModel(v) ? t('five.pbhControl') : `p_bh = ${fmtP(v.null.p_bh)}`),
       );
       foot.append(pv);
     } else {
-      foot.append(el('p', 'missing', 'No permutation null has been run for this khipu.'));
+      foot.append(el('p', 'missing', t('five.noNull')));
     }
     right.append(foot);
     body.append(right);
@@ -322,5 +310,5 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
   });
   const first = empty ? control : (cards.find((c) => c.view)?.view ?? sixth);
   if (first) show(first);
-  else panel.append(el('p', 'missing', 'No ranked candidate is loaded yet.'));
+  else panel.append(el('p', 'missing', t('five.noneLoaded')));
 }

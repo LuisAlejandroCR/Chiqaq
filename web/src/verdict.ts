@@ -3,7 +3,9 @@
 import type { Corpus, KhipuView } from './types';
 import { drawMini } from './mini';
 import { anchors } from './anchors';
+import type { Key } from './i18n';
 import { el, fmt, fmt4, fmtP, svg } from './util';
+import { t } from './i18n';
 
 /** One value for both segmentations: a single number when S1 and S2 agree, otherwise both, never a silent pick. */
 function both(c: Corpus, f: (s: Corpus['segmentations']['S1']) => number, fmtv: (n: number) => string = fmt): string {
@@ -27,8 +29,8 @@ export function buildVerdict(
 ): HTMLElement {
   const wrap = el('div', 'verdict');
   wrap.append(
-    stat(`${both(corpus, (s) => s.compatible)} of ${both(corpus, (s) => s.evaluable)}`, 'evaluable khipus pass the gate'),
-    stat(both(corpus, (s) => s.survivors_bh), `survive BH correction (q ${corpus.q})`),
+    stat(t('verdict.of', { a: both(corpus, (s) => s.compatible), b: both(corpus, (s) => s.evaluable) }), t('verdict.passGate')),
+    stat(both(corpus, (s) => s.survivors_bh), t('verdict.survive', { q: corpus.q })),
     stat(both(corpus, (s) => s.p_global, fmtP), 'p_global'),
   );
   host.append(wrap);
@@ -38,22 +40,25 @@ export function buildVerdict(
     el(
       'p',
       'note mono',
-      `${both(corpus, (s) => s.evaluable)} evaluable of ${fmt(corpus.records)} records · ${fmt(corpus.shuffles)} shuffles each · S1 and S2 ${
-        JSON.stringify([s1.compatible, s1.survivors_bh, s1.p_global]) === JSON.stringify([s2.compatible, s2.survivors_bh, s2.p_global]) ? 'agree' : 'differ'
-      }.`,
+      t('verdict.note', {
+        ev: both(corpus, (s) => s.evaluable),
+        records: fmt(corpus.records),
+        shuffles: fmt(corpus.shuffles),
+        agree: JSON.stringify([s1.compatible, s1.survivors_bh, s1.p_global]) === JSON.stringify([s2.compatible, s2.survivors_bh, s2.p_global]) ? t('verdict.agree') : t('verdict.differ'),
+      }),
     ),
   );
 
   // five places, none filled: dotted pendants hanging from the primary cord
   const row = el('div', 'five-row slots');
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', 'Five candidate places, all empty');
+  row.setAttribute('aria-label', t('verdict.slotsAria'));
   const slots: HTMLElement[] = [];
   for (let i = 1; i <= 5; i++) {
     const slot = el('div', 'slot');
     const art = svg('svg', { class: 'slot-art', viewBox: '0 0 40 96', 'aria-hidden': 'true', focusable: 'false' });
     art.append(svg('line', { class: 'slot-cord', x1: 20, y1: 0, x2: 20, y2: 70 }), svg('circle', { class: 'slot-ring', cx: 20, cy: 82, r: 8 }));
-    slot.append(art, el('span', 'mono slot-cap', `#${i} · empty`));
+    slot.append(art, el('span', 'mono slot-cap', t('verdict.slotCap', { i })));
     slots.push(slot);
     row.append(slot);
   }
@@ -62,7 +67,7 @@ export function buildVerdict(
 
   // references: labeled for what they are
   const refs = el('div', 'refs');
-  refs.append(el('h3', 'refs-h', 'For reference, not candidates'));
+  refs.append(el('h3', 'refs-h', t('verdict.refsHead')));
   const grid = el('div', 'ref-grid');
 
   if (control) {
@@ -70,12 +75,12 @@ export function buildVerdict(
     b.type = 'button';
     b.append(drawMini(control, { w: 150, h: 100, cordW: 1.5 }).el);
     const cap = el('span', 'card-cap');
-    cap.append(el('span', 'mono card-id', `Control · ${control.id}${control.kh ? ' / ' + control.kh : ''}`));
-    cap.append(el('span', 'mono ref-line', `${corpus.control.S1} in S1, ${corpus.control.S2} in S2${corpus.control.strong ? ', strong' : ''}`));
-    if (control.null) cap.append(el('span', 'mono ref-line', `real ${fmt4(control.null.observed)} · p ${fmtP(control.null.p)}`));
-    cap.append(el('span', 'mono ref-note', 'Outside the BH family. Open it below.'));
+    cap.append(el('span', 'mono card-id', t('verdict.control', { id: control.id, kh: control.kh ? ' / ' + control.kh : '' })));
+    cap.append(el('span', 'mono ref-line', t('verdict.controlLine', { s1: t(`status.${corpus.control.S1}` as Key), s2: t(`status.${corpus.control.S2}` as Key), strong: corpus.control.strong ? t('verdict.strong') : '' })));
+    if (control.null) cap.append(el('span', 'mono ref-line', t('verdict.realP', { obs: fmt4(control.null.observed), p: fmtP(control.null.p) })));
+    cap.append(el('span', 'mono ref-note', t('verdict.outside')));
     b.append(cap);
-    b.setAttribute('aria-label', `Control ${control.id}, reference only. Open it in the reading panel.`);
+    b.setAttribute('aria-label', t('verdict.controlAria', { id: control.id }));
     b.setAttribute('aria-pressed', 'false');
     refCards.push({ btn: b, view: control });
     grid.append(b);
@@ -85,10 +90,10 @@ export function buildVerdict(
   const low = el('div', 'card ref data');
   const lcap = el('span', 'card-cap');
   lcap.append(
-    el('span', 'mono card-id', `Lowest p · ${lp.id}${lp.kh ? ' / ' + lp.kh : ''}`),
-    el('span', 'mono ref-line', `${lp.status.replace('_', ' ')} · ${lp.segmentation}`),
-    el('span', 'mono ref-line', `real ${fmt4(lp.observed)} · p ${fmtP(lp.p)} · p_bh ${fmtP(lp.p_bh)}`),
-    el('span', 'mono ref-note', `Not a finding: p_bh is ${fmtP(lp.p_bh)} and the khipu does not pass the gate.`),
+    el('span', 'mono card-id', t('verdict.lowest', { id: lp.id, kh: lp.kh ? ' / ' + lp.kh : '' })),
+    el('span', 'mono ref-line', t('verdict.lowestLine', { status: t(`status.${lp.status}` as Key), seg: lp.segmentation })),
+    el('span', 'mono ref-line', t('verdict.lowestStat', { obs: fmt4(lp.observed), p: fmtP(lp.p), pbh: fmtP(lp.p_bh) })),
+    el('span', 'mono ref-note', t('verdict.notFinding', { pbh: fmtP(lp.p_bh) })),
   );
   low.append(lcap);
   grid.append(low);
