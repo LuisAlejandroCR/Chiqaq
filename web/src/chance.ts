@@ -9,7 +9,8 @@ const VB_H = 300;
 const X0 = 30;
 const PLOT_W = 510;
 const BASE_Y = 250;
-const MAX_H = 200;
+const BEAD_PITCH = 11.5;
+const ROWS = 17;
 const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
 
 export function buildChance(host: HTMLElement, views: KhipuView[]): void {
@@ -46,10 +47,9 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     el('p', 'hdr-signal', `SIGNAL · p = ${view.placeholder ? 'PLACEHOLDER' : String(nl.p)}`),
   );
   right.append(hh);
-  const chart = svg('svg', { viewBox: `0 0 ${VB_W} ${VB_H}`, role: 'img', 'aria-label': `Null histogram of ${fmt(nl.n)} shuffles; the real value is ${nl.observed}, p ${nl.p}, BH-adjusted p ${nl.p_bh}.` });
+  const chart = svg('svg', { viewBox: `0 0 ${VB_W} ${VB_H}`, role: 'img', 'aria-label': view.placeholder ? `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is marked in red. p is a placeholder.` : `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is ${nl.observed}, p ${nl.p}, BH-adjusted p ${nl.p_bh}.` });
   const nb = nl.bins.length;
   const bw = PLOT_W / nb;
-  const maxBin = Math.max(1, ...nl.bins);
   chart.append(svg('line', { class: 'axis', x1: X0, y1: BASE_Y, x2: X0 + PLOT_W, y2: BASE_Y }));
   [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
     const x = X0 + t * PLOT_W;
@@ -59,23 +59,32 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     chart.append(tx);
   });
   const cap = svg('text', { class: 'tick', x: X0 + PLOT_W, y: BASE_Y + 40, 'text-anchor': 'end' });
-  cap.textContent = 'statistic, one bead per shuffle';
+  cap.textContent = 'statistic of a shuffle';
   chart.append(cap);
-  const bars = nl.bins.map((_, i) => {
-    const r = svg('rect', { class: 'bar', x: X0 + i * bw + 1, y: BASE_Y, width: bw - 2, height: 0 });
-    chart.append(r);
-    return r;
-  });
-  const bead = svg('circle', { class: 'bead', r: 4, cx: -10, cy: -10 });
+  // counts are drawn as stacks of beads, one bead per `unit` shuffles (never fewer than one for a non-empty bin)
+  const unit = Math.max(1, Math.ceil(Math.max(1, ...nl.bins) / ROWS));
+  const beadR = Math.min(5, bw / 2 - 1.5);
+  const beadY = (row: number): number => BASE_Y - 3 - beadR - row * BEAD_PITCH;
+  const stacks = nl.bins.map((_, i) =>
+    Array.from({ length: ROWS }, (_r, row) => {
+      const c = svg('circle', { class: 'bd', cx: X0 + (i + 0.5) * bw, cy: beadY(row), r: beadR });
+      chart.append(c);
+      return c;
+    }),
+  );
+  const legend = svg('text', { class: 'tick', x: X0, y: BASE_Y + 40 });
+  legend.textContent = unit === 1 ? 'one bead = one shuffle' : `one bead = up to ${unit} shuffles`;
+  chart.append(legend);
+  const bead = svg('circle', { class: 'bead', r: beadR, cx: -10, cy: -10 });
   chart.append(bead);
   const realX = X0 + Math.min(1, Math.max(0, nl.observed)) * PLOT_W;
   const realLine = svg('line', { class: 'real-line', x1: realX, y1: 40, x2: realX, y2: BASE_Y - 8 });
   const realKnot = svg('circle', { class: 'real-knot', cx: realX, cy: BASE_Y - 8, r: 8 });
   const anchorEnd = realX > X0 + PLOT_W * 0.6;
   const realLbl = svg('text', { class: 'real-lbl', x: realX + (anchorEnd ? -12 : 12), y: 34, 'text-anchor': anchorEnd ? 'end' : 'start' });
-  realLbl.textContent = `real ${nl.observed}`;
+  realLbl.textContent = view.placeholder ? 'real' : `real ${nl.observed}`;
   const realSub = svg('text', { class: 'tick', x: realX + (anchorEnd ? -12 : 12), y: 52, 'text-anchor': anchorEnd ? 'end' : 'start' });
-  realSub.textContent = `p ${nl.p} · BH ${nl.p_bh}${view.placeholder ? ' · PLACEHOLDER' : ''}`;
+  realSub.textContent = view.placeholder ? 'p = PLACEHOLDER' : `p ${nl.p} · BH ${nl.p_bh}`;
   const real = svg('g');
   real.append(realLine, realKnot, realLbl, realSub);
   real.style.opacity = '0';
@@ -102,14 +111,14 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     'lede',
     'Shuffle the cords inside a khipu and the structure breaks. Do it many times and the pile of grey-blue beads shows what chance alone produces. The red knot is where the real khipu falls.',
   );
-  host.append(h2, lede);
+  grid.before(h2, lede);
 
   // ---- state ----
   const counts = nl.bins.map(() => 0);
+  const beadsIn = (i: number): number => (counts[i] > 0 ? Math.min(ROWS, Math.ceil(counts[i] / unit)) : 0);
   const setBar = (i: number): void => {
-    const h = (counts[i] / maxBin) * MAX_H;
-    bars[i].setAttribute('y', String(BASE_Y - h));
-    bars[i].setAttribute('height', String(h));
+    const k = beadsIn(i);
+    stacks[i].forEach((c, row) => c.classList.toggle('on', row < k));
   };
   const paint = (k: number): void => {
     counter.textContent = `shuffles ${fmt(k)} / ${fmt(total)}`;
@@ -176,7 +185,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
       counts[bin]++;
       setBar(bin);
       bead.setAttribute('cx', String(X0 + (bin + 0.5) * bw));
-      bead.setAttribute('cy', String(BASE_Y - (counts[bin] / maxBin) * MAX_H - 6));
+      bead.setAttribute('cy', String(beadY(Math.max(0, beadsIn(bin) - 1))));
       paint(k + 1);
       await sleep(dur);
     }
