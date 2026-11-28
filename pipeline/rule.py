@@ -189,7 +189,7 @@ def g3(sums, stretch, tol=BLOCK_TOL, contiguous=False):
         if diff is None:
             continue
         # B + A is fixed, so the larger block is (B + A + diff) / 2
-        larger = Fraction(fixed + sum(free) + diff, 2)
+        larger = Fraction(fixed + sum(free) + diff) / 2
         rel = Fraction(diff) / larger if larger else Fraction(0)
         if best is None or rel < best:
             best = rel

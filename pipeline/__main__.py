@@ -78,6 +78,25 @@ def run(args):
     return 0
 
 
+def sensitivity(args):
+    """Amendment 2: nulls N0-N3, specifications R0-R6, calibrated threshold and curves, into <out>/sensitivity/."""
+    from .sensitivity import run_sensitivity
+
+    out_dir = args.out
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _, control_cords = control_inputs(CONTROL_FIXTURE)
+    records = load_records(args.data / "medium" / "quipus.sqlite")
+    summary_path = out_dir / "summary.json"
+    primary = None
+    if summary_path.exists():
+        primary = json.loads(summary_path.read_text(encoding="utf-8")).get("primary")
+    started = time.time()
+    run_sensitivity(records, control_cords, out_dir, args.replicates, args.workers, primary)
+    print(f"sensitivity: {len(records)} records x {args.replicates} replicates per null in {time.time() - started:.0f} s; "
+          f"files in {out_dir / 'sensitivity'}")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -88,6 +107,12 @@ def main(argv=None):
     p_run.add_argument("--workers", type=int, default=None, help="processes for the null (default: all cores)")
     p_run.add_argument("--replicates", type=int, default=N_REPLICATES, help="permutations per record (1000 outside tests)")
     p_run.set_defaults(func=run)
+    p_sens = sub.add_parser("sensitivity", help="Amendment 2: sensitivity analysis (reads the corpus in --data)")
+    p_sens.add_argument("--data", type=type(DATA_DIR), default=DATA_DIR)
+    p_sens.add_argument("--out", type=type(OUT_DIR), default=OUT_DIR)
+    p_sens.add_argument("--workers", type=int, default=None)
+    p_sens.add_argument("--replicates", type=int, default=N_REPLICATES)
+    p_sens.set_defaults(func=sensitivity)
     args = parser.parse_args(argv)
     return args.func(args)
 

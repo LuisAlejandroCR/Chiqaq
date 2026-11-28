@@ -1,0 +1,17 @@
+# test_reproducible.py: two runs with seed 1549 write byte-identical files (docs/specs/sensitivity.md A6).
+import json
+
+from conftest import FIXTURE, sensitivity_records
+from pipeline.load import cords_from_view
+from pipeline.sensitivity import run_sensitivity
+
+
+def test_two_runs_identical(tmp_path):
+    control = cords_from_view(json.loads(FIXTURE.read_text(encoding="utf-8")))
+    a, b = tmp_path / "a", tmp_path / "b"
+    run_sensitivity(sensitivity_records()[:4], control, a, n=12, workers=1, with_curves=False)
+    run_sensitivity(sensitivity_records()[:4], control, b, n=12, workers=2, with_curves=False)
+    names = sorted(p.name for p in (a / "sensitivity").iterdir())
+    assert names == sorted(p.name for p in (b / "sensitivity").iterdir()) and "fpr.json" in names
+    for name in names:
+        assert (a / "sensitivity" / name).read_bytes() == (b / "sensitivity" / name).read_bytes()
