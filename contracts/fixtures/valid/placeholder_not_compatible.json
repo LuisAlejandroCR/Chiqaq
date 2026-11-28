@@ -1,0 +1,29 @@
+{
+  "id": "PLACEHOLDER-NOT-COMPATIBLE",
+  "kh": "KH0001",
+  "status": "not_compatible",
+  "reason": null,
+  "cords": [
+    { "order": 1, "color": "W", "rgb": [255, 255, 255], "value": 400, "group_s1": 1, "group_s2": 1 },
+    { "order": 2, "color": "W", "rgb": [255, 255, 255], "value": 40, "group_s1": 1, "group_s2": 1 },
+    { "order": 3, "color": "KB", "rgb": [152, 118, 84], "value": 150, "group_s1": 2, "group_s2": 2 },
+    { "order": 4, "color": "KB", "rgb": [152, 118, 84], "value": 150, "group_s1": 2, "group_s2": 2 },
+    { "order": 5, "color": "W", "rgb": [255, 255, 255], "value": 200, "group_s1": 2, "group_s2": 3 }
+  ],
+  "groups": [
+    { "seg": "S1", "from": 1, "to": 2, "sum": 440 },
+    { "seg": "S1", "from": 3, "to": 5, "sum": 500 },
+    { "seg": "S2", "from": 1, "to": 2, "sum": 440 },
+    { "seg": "S2", "from": 3, "to": 4, "sum": 300 },
+    { "seg": "S2", "from": 5, "to": 5, "sum": 200 }
+  ],
+  "score": {
+    "sum": 0.35,
+    "structure": null,
+    "color": 0.17,
+    "round": 0.4
+  },
+  "null": null,
+  "rank": null,
+  "placeholder": true
+}

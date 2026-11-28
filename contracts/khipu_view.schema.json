@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/chiqaq/khipu_view.schema.json",
+  "$comment": "khipu_view.schema.json: JSON Schema (2020-12) for the khipu view shared by the web explorer, the serial bridge and the pipeline (DESIGN.md section 7). A null value is data, never 0.",
+  "title": "KhipuView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kh", "status", "reason", "cords", "groups", "score", "null", "rank", "placeholder"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "QU code of the khipu, or a PLACEHOLDER-* id when placeholder is true.",
+      "pattern": "^(QU[0-9]{4,5}|PLACEHOLDER-[A-Z0-9-]+)$"
+    },
+    "kh": {
+      "type": ["string", "null"],
+      "description": "KH record code. null when the source has none (the public model QU1001 has no KH).",
+      "pattern": "^KH[0-9]{4}$"
+    },
+    "status": { "enum": ["compatible", "not_compatible", "not_evaluable"] },
+    "reason": {
+      "type": ["string", "null"],
+      "description": "Machine-readable reason code. Required (non-empty) when status is not_evaluable, null otherwise."
+    },
+    "segmentation": {
+      "enum": ["S1", "S2"],
+      "description": "Optional. Which segmentation the status, score and null refer to (PREREGISTRO.md). Absent means S2."
+    },
+    "cords": { "type": "array", "items": { "$ref": "#/$defs/cord" } },
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
+    "score": {
+      "description": "Visible components of the ranking score, each in [0,1] or null when not computable. The whole object is null until the pipeline has run.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sum", "structure", "color", "round"],
+          "properties": {
+            "sum": { "$ref": "#/$defs/unit_or_null" },
+            "structure": { "$ref": "#/$defs/unit_or_null" },
+            "color": { "$ref": "#/$defs/unit_or_null" },
+            "round": { "$ref": "#/$defs/unit_or_null" }
+          }
+        }
+      ]
+    },
+    "null": {
+      "description": "Permutation-null summary. null until the null has been run, and always null for not_evaluable khipus.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["n", "bins", "observed", "p", "p_bh"],
+          "properties": {
+            "n": { "type": "integer", "minimum": 1 },
+            "bins": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+            "observed": { "type": "number" },
+            "p": { "type": "number", "minimum": 0, "maximum": 1 },
+            "p_bh": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      ]
+    },
+    "rank": { "type": ["integer", "null"], "minimum": 1 },
+    "placeholder": {
+      "type": "boolean",
+      "description": "true when the view is not fed by the pipeline. The UI must label it PLACEHOLDER."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "not_evaluable" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "reason": { "type": "string", "minLength": 1 },
+          "score": { "type": "null" },
+          "null": { "type": "null" },
+          "rank": { "type": "null" }
+        }
+      },
+      "else": { "properties": { "reason": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "placeholder": { "const": true } }, "required": ["placeholder"] },
+      "then": { "properties": { "id": { "pattern": "^PLACEHOLDER-" } } },
+      "else": { "properties": { "id": { "pattern": "^QU[0-9]{4,5}$" } } }
+    }
+  ],
+  "$defs": {
+    "unit_or_null": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "channel": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "rgb_triple": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/channel" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "cord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "color", "rgb", "value", "group_s1", "group_s2"],
+      "properties": {
+        "order": { "type": "integer", "minimum": 1, "description": "Recorded order of the level-1 cord." },
+        "color": {
+          "type": ["string", "null"],
+          "description": "Ascher color pattern as recorded (for example W, AB, W:KB). null when unknown.",
+          "pattern": "^[A-Za-z0-9]+([:|][A-Za-z0-9]+)*$"
+        },
+        "rgb": {
+          "description": "One RGB triple, or one triple per color component for multi-color cords (drawn as alternating segments, never averaged). null when the color is unknown.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/rgb_triple" },
+            { "type": "array", "items": { "$ref": "#/$defs/rgb_triple" }, "minItems": 2 }
+          ]
+        },
+        "value": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Knot value. null means unknown or empty and is never coerced to 0."
+        },
+        "group_s1": { "type": ["integer", "null"], "minimum": 1 },
+        "group_s2": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seg", "from", "to", "sum"],
+      "properties": {
+        "seg": { "enum": ["S1", "S2"] },
+        "from": { "type": "integer", "minimum": 1 },
+        "to": { "type": "integer", "minimum": 1 },
+        "sum": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Sum of the values from..to. null when any cord of the range has a null value (incomplete, never imputed)."
+        }
+      }
+    }
+  }
+}
