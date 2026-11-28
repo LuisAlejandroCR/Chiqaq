@@ -1,7 +1,8 @@
 // retoView.ts: "Challenge 1" block above chapter 0, in three columns (journey rail, tabs History / How is it read? / Sources,
 // and the "Complete the khipu" panel) that collapse to one column on a phone. The panel reuses KhipuCanvas on the real QU1001
 // cords; every control is a native button (keyboard, screen reader, 44 px), and the canvas drag is only a shortcut.
-import type { KhipuView } from './types';
+import type { Corpus, KhipuView } from './types';
+import { buildGuide } from './guide';
 import { KhipuCanvas } from './khipuCanvas';
 import { digit, focusAfterStep, initialState, move, slots, step, totals, verify } from './reto';
 import type { RetoState, Side } from './reto';
@@ -76,7 +77,7 @@ function buildRail(): HTMLElement {
     ol.append(li);
   });
   nav.append(ol);
-  rail.append(head, h2, place, nav, el('p', 'rail-welcome', t('reto.welcome')));
+  rail.append(head, h2, place, nav);
   return rail;
 }
 
@@ -490,13 +491,15 @@ function buildPuzzle(view: KhipuView): HTMLElement {
   return box;
 }
 
-export function buildReto(host: HTMLElement, view: KhipuView | null): void {
+export function buildReto(host: HTMLElement, view: KhipuView | null, corpus: Corpus | null): void {
   host.setAttribute('aria-labelledby', 'hr');
   const grid = el('div', 'reto-grid');
   const state = view ? initialState(view) : null;
   grid.append(buildRail());
   if (view) {
-    grid.append(buildTabs(view, state), buildPuzzle(view));
+    const center = el('div', 'reto-center');
+    center.append(buildGuide(corpus), buildTabs(view, state));
+    grid.append(center, buildPuzzle(view));
   } else {
     grid.append(el('p', 'errbox', t('puzzle.missing')));
   }

@@ -1,8 +1,11 @@
 // reto.ts: pure state of the "Complete the khipu" challenge: cords of the two blocks of QU1001, one cord placed on the
 // wrong side and two cords with their knots untied; moves, knot steps, totals and the verdict. No DOM, so it runs in tests.
 // Targets are always computed from the view (state block = cords 1-6 and 25, local block = cords 7-21 and 26).
-import type { KhipuView } from './types';
+import type { Corpus, KhipuView } from './types';
 import { LOCAL_CORDS, STATE_CORDS, sumCords } from './model';
+import { t } from './i18n';
+
+const fmtInt = (n: number): string => new Intl.NumberFormat('en-US').format(n);
 
 export type Side = 'L' | 'R';
 
@@ -129,6 +132,16 @@ export function verify(s: RetoState): Verdict {
   return asRecorded ? { kind: 'real' } : { kind: 'other' };
 }
 
+/** Records lost to a missing color and to a missing value (not-evaluable reasons of one segmentation). */
+export function lossCounts(c: Corpus, seg: 'S1' | 'S2'): { color: number; value: number; records: number } | null {
+  const r = c.segmentations[seg]?.not_evaluable_reasons;
+  if (!r) return null;
+  const value = Object.entries(r)
+    .filter(([k]) => k.startsWith('null_value'))
+    .reduce((a, [, n]) => a + n, 0);
+  return { color: r.color_missing ?? 0, value, records: c.records };
+}
+
 /** Slot of every cord: left block first, then right block, each in recorded order. */
 export function slots(s: RetoState): { slotOf: number[]; nLeft: number } {
   const idx = s.cords.map((_, i) => i);
@@ -137,4 +150,12 @@ export function slots(s: RetoState): { slotOf: number[]; nLeft: number } {
   const slotOf = new Array<number>(s.cords.length);
   [...left, ...right].forEach((i, k) => (slotOf[i] = k));
   return { slotOf, nLeft: left.length };
+}
+
+/** The guide's hints in order; the corpus hint is left out when the corpus summary is not loaded. */
+export function hintTexts(corpus: Corpus | null): string[] {
+  const out = [t('guide.h1'), t('guide.h2')];
+  const loss = corpus ? lossCounts(corpus, 'S1') : null;
+  if (loss) out.push(t('guide.h3', { c: fmtInt(loss.color), v: fmtInt(loss.value), n: fmtInt(loss.records), seg: 'S1' }));
+  return out;
 }

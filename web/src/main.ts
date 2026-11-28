@@ -44,7 +44,7 @@ async function build(): Promise<void> {
   const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
   buildHeader(get('top'), views);
   buildTopSearch(get('top-search'));
-  buildReto(get('reto'), model);
+  buildReto(get('reto'), model, corpus);
   buildHero(get('ch0'), model);
   buildSignature(get('ch1'), model);
   buildPrereg(get('ch2'));
