@@ -219,4 +219,140 @@ dataset (Open issues).
 
 ## Amendments
 
-(none)
+**Amendment 1: reading of the preregistered result and promotion of the secondary analysis. Dated 2026-11-28 00:35 (America/Lima, UTC-5).**
+
+**State of knowledge when this was written.** The preregistered pipeline has been run on the full
+corpus. Its result and the result of the negative control of section 7 are known. No analysis of
+Amendment 2 has been run. The commit timestamp in `git log` is the authority; this line only
+repeats it.
+
+**Results of the preregistered approach, reported as obtained.**
+
+- Corpus: 605 records, 0 compatible, 455 `not_compatible`, 150 `not_evaluable`, under S1 and under
+  S2 (identical counts). Strong findings: 0.
+- Positive control `QU1001`: `compatible` and strong under S1 and S2, as section 7 requires.
+- **Negative control of section 7: FAILED.** Of 1,000 permutations of the cords of `QU1001`
+  (seed 1549), 10.7 % (S1) and 10.8 % (S2) came out `compatible`, against the preregistered
+  limit of at most 1 %. Section 7 asked for the gate to be tightened before touching the corpus.
+  That order could not be followed: the control was evaluated in the same run as the corpus, so the
+  corpus had already been scored when the failure became known.
+
+**Cause of the failure.** `QU1001` has almost only two colors, so about 13 % of random orders contain
+the pattern A B A B A B and pass G1. G2 reads the multiset of values in the stretch, which a
+permutation of cords does not change, so it passes whenever G1 does. G3 searches any split of the
+segments (Open issues 6) and almost always finds two blocks within 10 %. Permuting cords therefore
+does not destroy what G2 and G3 measure, so shuffling cords is not a valid null for those two gates
+(a negative control must be irrelevant to the mechanism under test; Lipsitch et al. 2010). In
+addition, conditioned on the color composition of the record, the gate is not specific: about one
+in nine reorderings of the positive control passes.
+
+**Deviation table** (format of Willroth & Atherton 2024, doi:10.1177/25152459231213802).
+
+| Field | Entry |
+|---|---|
+| Type | Change to the criteria for passing a check (negative control, section 7) and change of which analysis is primary |
+| Reason | The preregistered negative control is not specific for G2 and G3, so the binary gate G1-G4 cannot distinguish the structure of `QU1001` from its own random reorderings |
+| Timing | After results of the preregistered approach were known |
+| Original wording | "1,000 random permutations of the cords of `QU1001` must come out `compatible` in at most **1 %** of cases under each segmentation. If more, the gate is too permissive and is tightened before touching the corpus." (section 7) |
+| Description | (a) The preregistered result is kept as is: 0/605 and the failed control, with the figures above. (b) The binary gate G1-G4 is declared non-specific; its counts are reported as descriptive and are not evidence for or against a match. (c) The primary evidence becomes the continuous score, the per-record p-value, Benjamini-Hochberg correction, the global test and the harder null, all of section 6, which were preregistered as secondary. They are labeled "preregistered secondary analysis promoted to primary (Amendment 1)". No threshold, statistic or null of section 6 is changed. |
+| Reader impact | 0/605 must not be read as a calibrated test: the gate that produced it accepts about one in nine reorderings of the positive control. The headline claim rests on analyses whose definitions were fixed before the corpus was opened, but whose promotion to primary was decided after the gate result was known, so the choice of primary analysis is data-dependent. The preregistered counts remain in the report for comparison |
+
+**Consequence for the null of section 6.** Under N0 (shuffle of cords within the record), the
+`round` component of the score is invariant to the permutation and `sum` almost is, so the
+per-record p-values under N0 rest mainly on `color` and `structure`. This is why Amendment 2 also
+reports N2 and N3. No definition of section 6 is changed.
+
+**Rejected alternative (A): tightening G3 to contiguous blocks.** Not adopted, for three reasons.
+First, it breaks the positive control: in `QU1001` the state cords (1-6 and 25) and the local cords
+(7-21 and 26) are interleaved, so a contiguous-block G3 rejects the model itself (Open issues 6
+records the non-contiguity). Second, it cannot change the 0/605 result, since the gate only becomes
+stricter; it would repair the control at no cost to the headline and add no evidence. Third, it is
+a post hoc choice among many possible tightenings (block shape, tolerance, residual rule), each a
+researcher degree of freedom of the kind that preregistration exists to remove (Steegen et al.
+2016). It is kept only as row R1 of the table of specifications of Amendment 2, reported and not
+chosen.
+
+**What 0/605 does not imply.** It does not prove that the structure is absent from the corpus: 150
+records are `not_evaluable` and their status is unknown, and an absence of matches under one rule is
+not an absence of structure (the tolerance of section 5 was a proposal, not the organizers' rule).
+It also does not show that the gate would find a true match: sensitivity rests on a single positive
+control, a modern reconstruction whose cords were reordered, so there is no independent example of
+a record that must pass. Amendment 2 measures how fast the control stops passing when it is
+degraded, which bounds sensitivity but does not replace a second positive control.
+
+**Amendment 2: post hoc sensitivity analysis, frozen before execution. Dated 2026-11-28 00:35 (America/Lima, UTC-5).**
+
+**Status.** Written and committed before any of the analyses below has been run. It is a
+sensitivity analysis: it describes how the preregistered rule behaves under alternative nulls and
+alternative specifications. It never replaces the primary analysis of Amendment 1 and does not
+change the preregistered result. The design follows the use of a family of null models with an
+empirical false positive rate (Gotelli 2000), the reporting of all reasonable specifications
+(Steegen et al. 2016; Simonsohn et al. 2020), nulls built from the hypothesis under test (Winkler
+et al. 2014) and the declaration of the question each sensitivity analysis answers (ICH E9(R1)).
+Deviation guidance: Lakens 2024, doi:10.1525/collabra.117094.
+
+| Field | Entry |
+|---|---|
+| Type | Addition of an analysis (sensitivity) |
+| Reason | The single preregistered null (section 6) and the single negative control (section 7) do not show which gate is non-specific, or how sensitive the gate is |
+| Timing | After results of the preregistered approach were known; before any result of this amendment |
+| Original wording | None: these analyses do not exist in section 6 or 7 |
+| Description | The family of nulls, the table of specifications and the sensitivity curve below |
+| Reader impact | Adds tables; changes no preregistered number |
+
+**Common settings.** 1,000 replicates per null, seed 1549, one independent stream per record, per
+null and per replicate; S1 and S2 reported separately; every rate carries a 95 % Clopper-Pearson
+interval. `QU1001` and the corpus are analyzed with the same code as the preregistered run.
+
+**A. Family of nulls.** Each null states what it keeps and what it breaks.
+
+| Null | Operation | Keeps | Breaks |
+|---|---|---|---|
+| N0 | Shuffle of whole cords within the record (the null of section 6) | Multiset of colors and of values; group boundaries and spacings | Order of colors and values along the record |
+| N1 | N0 stratified by color composition: records are grouped by number of distinct colors and by color balance (share of the most frequent color); N0 within each stratum, rate reported per stratum | As N0, plus the color composition class | Order, within a class |
+| N2 | The harder null of section 6: values shuffled among cords; colors and group boundaries fixed | Color sequence, so G1 passes as often as in the original; boundaries | Which value sits in which cord and group |
+| N3 | Between records: the values of the record are replaced by those of another evaluable record of the corpus with the same number of level-1 cords (the nearest number if none), colors and boundaries fixed | Colors; boundaries; a real value distribution of the corpus | The link between the record's colors and its values |
+
+For each null, the empirical false positive rate is reported, with 95 % interval, for the
+**complete gate** and for each gate **conditioned on the previous ones**: G1; G2 given G1; G3 given
+G1 and G2. This shows which gate carries the false positives. Each rate is reported for `QU1001` and
+for the corpus (mean over evaluable records, and its distribution).
+
+**B. Score threshold calibrated from the null.** For `QU1001`, the 99th percentile of the score
+distribution under N0 and under N2 (target false positive rate of 1 %) is reported next to the
+observed score of `QU1001`. The calibrated threshold is a reading aid; it does not replace the
+p-values of section 6.
+
+**C. Table of specifications.** One change per row relative to R0. All rows are reported; none is
+chosen. The relaxed rows (R4-R6) are the ones that can produce positives.
+
+| Row | Change relative to R0 | Direction |
+|---|---|---|
+| R0 | Preregistered rule | Reference |
+| R1 | G3 with contiguous blocks | Stricter |
+| R2 | G2 at least 80 % multiples of 40 | Stricter |
+| R3 | G3 difference at most 5 % | Stricter |
+| R4 | G1 with 5 alternating groups instead of 6 | Relaxed |
+| R5 | G2 at least 60 % multiples of 40 | Relaxed |
+| R6 | G3 difference at most 15 % | Relaxed |
+
+For each row and for S1 and S2: the number of compatible records in the corpus; whether `QU1001` is
+`compatible`; the false positive rate under N0 and under N2, each with its 95 % interval.
+
+**D. Sensitivity curve.** `QU1001` is degraded progressively in two ways, 200 replicates per level,
+with the same seed rule. (i) k random swaps of two cords, k = 0..13 (13 disjoint swaps can move all
+26 cords). (ii) Noise on values: each value is multiplied by a random factor in 1 +/- e for e in
+{0, 2.5, 5, 10, 20, 40} %, without rounding. For each level, the fraction of replicates that remain
+`compatible` and the mean score are reported, with 95 % intervals. The curve shows how much disorder
+and noise the gate tolerates, so that 0/605 can be read against it.
+
+**E. Rules.** No row, null, statistic, level or replicate count is added or removed after any result
+of this amendment is seen. Any change is an Amendment 3, dated, with its own deviation table. The
+results of this amendment are reported in full, whatever they are, next to the primary analysis of
+Amendment 1 and never in its place.
+
+**References.** Willroth & Atherton 2024, doi:10.1177/25152459231213802. Lakens 2024,
+doi:10.1525/collabra.117094. Steegen et al. 2016, Perspectives on Psychological Science (multiverse
+analysis). Simonsohn et al. 2020, doi:10.1038/s41562-020-0912-z (specification curve). Winkler et
+al. 2014, NeuroImage (permutation inference). Gotelli 2000, Ecology (null model analysis). Lipsitch
+et al. 2010, Epidemiology (negative controls). ICH E9(R1) (estimands and sensitivity analysis).
