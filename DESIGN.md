@@ -158,7 +158,16 @@ current journey step, the challenge header); it never paints a cord and never me
 | `--purple-soft` | `#EDE4F1` | `#2A2133` | Callouts, goal box, hint pill (`--ink` 13.94 / 12.89, `--ink-muted` 5.90 / 5.72) |
 | `--card` | `#FFFAF2` | `#1F1A16` | Challenge cards (`--gold` 5.99 on light `--card`) |
 
-**Challenge 1 layout.** Three columns at ≥ 1181 px (journey rail 272 px · tabs · challenge panel ≤ 500 px), rail across the
+**One palette for the page.** The chapter washes `--w1`..`--w5` move to cream, gold and lilac tints; the chapter accents
+`--indigo` and `--chillca` become the purple ink; the dark theme moves to an aubergine night (`--bg #17121B`, `--surface
+#211A26`, `--line #3B3142`). Lowest computed contrast of every ink on every background: light 5.03:1 (`--gold` on `--w1`),
+dark 5.72:1 (`--ink-muted` on `--purple-soft`). Chapter kickers use the challenge style (gold serif), buttons and the pressed
+Real/Shuffled toggle use the purple. Data colors keep their meaning.
+
+**The guide.** `web/public/guia.svg` is original vector art drawn for the project (a young Andean woman with a purple shawl and
+a book), decorative (`alt=""`): her words are in the rail bubble, which names the current step and says one line about it.
+
+**Challenge 1 layout.** Three columns at ≥ 1181 px (journey rail 272 px, fixed on the left for the whole page and following the scroll · tabs · challenge panel ≤ 500 px), rail across the
 top with two columns below at 821–1180 px, one column at ≤ 820 px. The journey maps the five steps to what exists:
 Learn → the challenge, Explore → chapters 0–1, Solve → chapters 2–4, Share → chapter 5, Go further → the corpus search.
 The History tab lists only milestones whose reference was checked against a DOI record or a publisher page.
