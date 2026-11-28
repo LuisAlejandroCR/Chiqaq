@@ -27,15 +27,16 @@ khipu records what the Huánuco model records ([PREREGISTRO.md](PREREGISTRO.md),
 | Data contract and fixtures | done | `contracts/`, `python contracts/validate.py` |
 | Acceptance specs | done | `docs/specs/` |
 | Analysis pipeline: download, load, rule, null, export | done, 246 tests pass | `pipeline/`, `tests/` |
-| Sensitivity analysis and bounds (Amendments 2 and 3) | done, exploratory | `docs/amendment-3/` |
-| Web explorer, real run connected, ranking shown empty | in progress | `web/` |
+| Sensitivity analysis and bounds (Amendments 2 and 3) | done, exploratory | `pipeline/sensitivity.py` (Amendment 2; outputs not committed), `docs/amendment-3/` |
+| Web explorer, real run connected, ranking shown empty | deployed at <https://chiqaq.pages.dev> | `web/` |
 | ESP32-S3 "light khipu" | draft in the repo | `firmware/`, `hardware/` |
 
 ## Result
 
 The result is reported as obtained, not interpreted beyond what the controls allow. Every figure
-below comes from `web/public/data/corpus.json` (written by `python -m pipeline run`, corpus pinned to
-`open-quipu/quipus@3b88bc3`) or from [PREREGISTRO.md](PREREGISTRO.md).
+below comes from the JSON files in `web/public/data/`, from `docs/amendment-3/`, or from
+[PREREGISTRO.md](PREREGISTRO.md). `corpus.json` is condensed from the `summary.json` written by
+`python -m pipeline run` (corpus pinned to `open-quipu/quipus@3b88bc3`).
 
 | Quantity | Value | Source |
 |---|---|---|
@@ -43,18 +44,20 @@ below comes from `web/public/data/corpus.json` (written by `python -m pipeline r
 | Compatible | **0** (under both segmentations, S1 and S2) | `corpus.json`, `segmentations` |
 | Not compatible | 455 | same |
 | Not evaluable | 150 (68 color missing, 38 null value in the candidate stretch, 26 null value in a block, 18 no level-1 cords) | same |
-| Records that survive Benjamini-Hochberg correction (q = 0.05) | 0 | `corpus.json`, `survivors_bh` |
-| Global test, `p_global` | 1.0 | `corpus.json`, `p_global`; definition in PREREGISTRO.md section 6 |
+| Records that survive Benjamini-Hochberg correction (q = 0.05) | 0 | `corpus.json`, `segmentations.*.survivors_bh` |
+| Global test, `p_global` | 1.0 (trivially 1 when the observed count is 0) | `corpus.json`, `segmentations.*.p_global`; definition in PREREGISTRO.md section 6 |
 | Lowest per-record p | 0.003 (`QU0504`, `KH0519`, S2), BH-adjusted p = 1.0 | `corpus.json`, `lowest_p` |
 | Positive control `QU1001` | compatible and strong under S1 and S2, as required | `corpus.json`, `control`; PREREGISTRO.md section 7 |
-| `QU1001` against its own permutations | p ≈ 0.30 (S1 0.305, S2 0.326) | `web/public/data/QU1001.S1.json`, `QU1001.S2.json`; PREREGISTRO.md Amendment 3, part C item 10 |
-| Negative control (limit preregistered: at most 1 %) | **failed**: S1 6.1 % (61/1,000, 95 % interval 4.7-7.8 %); S2 10.2 % (102/1,000, 8.4-12.2 %), under the null of section 6 | PREREGISTRO.md, Erratum 1 |
+| `QU1001` against its own permutations | p ≈ 0.3 (S1 0.305, S2 0.326) | `web/public/data/QU1001.S1.json`, `QU1001.S2.json`; PREREGISTRO.md Amendment 3, part C item 10 |
+| Negative control (limit preregistered: at most 1 %) | **failed**: S1 6.1 % (61/1,000, 95 % interval 4.7-7.8 %); S2 10.2 % (102/1,000, 8.4-12.2 %) under the null of section 6, and 10.8 % (108/1,000) with the procedure of Amendment 1 | PREREGISTRO.md, Erratum 1 |
 | Upper bound on the pass rate given 0/605 (one-sided 95 %) | 0.317 % (Jeffreys), 0.494 % (Clopper-Pearson); exploratory | PREREGISTRO.md, Amendment 3 part A; `docs/amendment-3/cotas_y_curva_k_out.json` |
 
 **Reading.** With this rule, as preregistered, there is no evidence of the signature in the corpus;
 the controls show the rule is too permissive to separate signal from chance. The binary gate
 accepts a share of shuffled copies of the positive control that is far above the 1 % limit, so 0/605
-is descriptive and is not a calibrated test (PREREGISTRO.md, Amendment 1 and Erratum 1). Because of
+is descriptive and is not a calibrated test (PREREGISTRO.md, Amendment 1 and Erratum 1). The promoted per-record
+p-values would not flag the positive control either (`QU1001` p ≈ 0.3 against its own
+permutations), so the null result has no demonstrated sensitivity. Because of
 this, the preregistered per-record p-values, BH correction and global test (section 6) were promoted
 to primary in Amendment 1; that choice was made after the gate result was known and is declared as
 such there. The original text of the preregistration is not edited; changes are dated amendments.
@@ -74,7 +77,7 @@ such there. The original text of the preregistration is not edited; changes are 
   (PREREGISTRO.md, Amendment 3 part B; `docs/amendment-3/auditoria_seleccion_out.json`).
 - **Not redistributed.** The corpus is not stored in this repo; `data/`, `*.sqlite`, `*.csv` and
   `*.zip` are git-ignored (`.gitignore`), and `scripts/check_public.sh` fails if any is tracked.
-  The event rules forbid redistributing the dataset outside the event.
+  The event rules forbid redistributing the dataset outside the event (<https://hackatonquipu.com/bases>, intellectual property and data).
 
 ## Limits
 
@@ -99,13 +102,13 @@ such there. The original text of the preregistration is not edited; changes are 
 
 ## Deployment
 
-The web explorer is static and is deployed on **Cloudflare Pages**; steps in
+The web explorer is static and is deployed on **Cloudflare Pages** at <https://chiqaq.pages.dev>; steps in
 [docs/deploy.md](docs/deploy.md). Security headers, including a strict Content-Security-Policy,
 are served from `web/public/_headers`.
 
 ## How to run
 
-Requires Python 3 and, for the web explorer, Node 22 ([docs/deploy.md](docs/deploy.md)).
+Requires Python 3.12 and, for the web explorer, Node 22 ([docs/deploy.md](docs/deploy.md)).
 
 ```sh
 pip install -r requirements.txt
