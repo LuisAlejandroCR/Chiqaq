@@ -20,7 +20,7 @@ constexpr float WIND = 0.04f;
 constexpr float CALM_DAMPING = 0.94f;
 
 // Physics runs at a fixed 60 Hz step, independent of the render rate.
-constexpr uint32_t SIM_STEP_MS = 1000 / 60;  // 16 ms (the 0.67 ms drift is kept out of the accumulator)
+constexpr uint32_t SIM_STEP_US = 16667;  // 60 Hz, accumulated in microseconds
 constexpr int MAX_SIM_STEPS_PER_TICK = 4;
 
 // cubic-bezier(.2,.8,.2,1): things arriving.
@@ -32,9 +32,12 @@ float cubic_bezier(float x1, float y1, float x2, float y2, float t);
 
 inline float clamp01(float v) { return v < 0.f ? 0.f : (v > 1.f ? 1.f : v); }
 
+// True when now is at or past t, correct across the 49-day millis() wrap.
+inline bool reached(uint32_t now, uint32_t t) { return static_cast<int32_t>(now - t) >= 0; }
+
 // Progress of an interval [start, start+dur] at time now, clamped to [0,1]. now < start gives 0.
 inline float progress(uint32_t now, uint32_t start, uint32_t dur) {
-  if (now <= start) return 0.f;
+  if (!reached(now, start)) return 0.f;  // wrap-safe: compares as a signed difference
   if (dur == 0 || now - start >= dur) return 1.f;
   return static_cast<float>(now - start) / static_cast<float>(dur);
 }

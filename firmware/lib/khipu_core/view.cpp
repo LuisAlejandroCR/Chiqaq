@@ -236,7 +236,7 @@ ParseResult parse_view(const char* json, size_t len, KhipuView& out) {
 
     // Expected sum from the cords in range; a null value makes the sum null (never imputed).
     bool any = false, any_null = false;
-    uint32_t acc = 0;
+    uint64_t acc = 0;
     int first = -1, last = -1;
     for (int i = 0; i < out.n_cords; ++i) {
       const uint32_t ord = out.cords[i].order;
@@ -249,6 +249,8 @@ ParseResult parse_view(const char* json, size_t len, KhipuView& out) {
     if (!any) return fail(ParseError::GroupSum, "groups");
     o.i0 = static_cast<int16_t>(first);
     o.i1 = static_cast<int16_t>(last);
+    // Values and sums are limited to 2^31-1 on the device: refuse, never wrap or clip.
+    if (acc > 2147483647ULL) return fail(ParseError::Range, "sum");
     JsonVariantConst sum = g["sum"];
     if (sum.isNull()) {
       if (!any_null) return fail(ParseError::GroupSum, "sum");
@@ -256,9 +258,9 @@ ParseResult parse_view(const char* json, size_t len, KhipuView& out) {
     } else {
       if (!sum.is<long>()) return fail(ParseError::Type, "sum");
       if (sum.as<long>() < 0) return fail(ParseError::Range, "sum");
-      if (any_null || static_cast<uint32_t>(sum.as<long>()) != acc) return fail(ParseError::GroupSum, "sum");
+      if (any_null || static_cast<uint64_t>(sum.as<long>()) != acc) return fail(ParseError::GroupSum, "sum");
       o.has_sum = true;
-      o.sum = acc;
+      o.sum = static_cast<uint32_t>(acc);
     }
   }
   out.n_groups = static_cast<uint8_t>(groups.size());

@@ -40,6 +40,7 @@ struct Knot {
 constexpr int MAX_KNOTS = 32;
 // Knots for a value: single knots for thousands, hundreds, tens (digit count each), the units as one
 // long knot (2-9) or a figure-eight (1). Returns the number written (0 for value 0).
-int knots_for_value(uint32_t value, Knot* out);
+// Values above 9999 do not fit four places: they are drawn as 9999 and *saturated is set.
+int knots_for_value(uint32_t value, Knot* out, bool* saturated = nullptr);
 
 }  // namespace khipu

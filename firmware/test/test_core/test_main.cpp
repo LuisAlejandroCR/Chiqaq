@@ -240,18 +240,31 @@ void test_parse_null_summary() {
 }
 
 void test_parse_rejects_every_invalid_fixture() {
-  static const char* names[] = {
-      "compatible_with_reason_set.json",   "duplicate_cord_order.json",
-      "group_sum_does_not_match_cords.json", "not_evaluable_with_rank.json",
-      "not_evaluable_without_reason.json", "null_cord_summed_as_zero.json",
-      "p_value_above_one.json",            "placeholder_false_with_placeholder_id.json",
-      "placeholder_flag_missing.json",     "rgb_channel_out_of_range.json",
-      "status_not_in_enum.json",           "value_empty_string_instead_of_null.json",
-      "value_negative.json"};
-  for (const char* n : names) {
+  struct Case {
+    const char* name;
+    ParseError want;
+  };
+  static const Case cases[] = {
+      {"compatible_with_reason_set.json", ParseError::Consistency},
+      {"duplicate_cord_order.json", ParseError::Order},
+      {"group_sum_does_not_match_cords.json", ParseError::GroupSum},
+      {"not_evaluable_with_rank.json", ParseError::Consistency},
+      {"not_evaluable_without_reason.json", ParseError::Consistency},
+      {"null_cord_summed_as_zero.json", ParseError::GroupSum},
+      {"p_value_above_one.json", ParseError::Range},
+      {"placeholder_false_with_placeholder_id.json", ParseError::Consistency},
+      {"placeholder_flag_missing.json", ParseError::Missing},
+      {"rgb_channel_out_of_range.json", ParseError::Range},
+      {"status_not_in_enum.json", ParseError::Enum},
+      {"value_empty_string_instead_of_null.json", ParseError::Type},
+      {"value_negative.json", ParseError::Range}};
+  for (const Case& c : cases) {
     KhipuView v;
-    ParseResult r = parse_fixture("invalid", n, v);
-    TEST_ASSERT_FALSE_MESSAGE(r.ok(), n);
+    ParseResult r = parse_fixture("invalid", c.name, v);
+    char msg[160];
+    snprintf(msg, sizeof msg, "%s: got %s (%s), want %s", c.name, parse_error_name(r.error), r.detail,
+             parse_error_name(c.want));
+    TEST_ASSERT_TRUE_MESSAGE(r.error == c.want, msg);
   }
 }
 
@@ -319,8 +332,7 @@ struct Rig {
 
   void begin() { m.begin(now); }
   void run(uint32_t ms) {
-    const uint32_t end = now + ms;
-    while (now < end) {
+    for (uint32_t spent = 0; spent < ms; spent += 16) {  // counts elapsed time, so it survives the millis() wrap
       now += 16;
       m.tick(now);
       Tone t = m.take_tone();
@@ -523,6 +535,134 @@ void test_machine_shuffle_is_deterministic() {
   TEST_ASSERT_EQUAL_UINT32_ARRAY(a, b, 8);
 }
 
+// ---------------------------------------------------------------- review follow-ups
+
+static std::string mk(const std::string& cords, const std::string& groups, const std::string& nul = "null",
+                      const std::string& score = "null") {
+  return "{\"id\":\"QU1001\",\"kh\":null,\"status\":\"compatible\",\"reason\":null,\"cords\":[" + cords +
+         "],\"groups\":[" + groups + "],\"score\":" + score + ",\"null\":" + nul + ",\"rank\":null,\"placeholder\":false}";
+}
+static std::string cord(int order, const std::string& value, const std::string& rgb = "[1,2,3]") {
+  return "{\"order\":" + std::to_string(order) + ",\"color\":\"W\",\"rgb\":" + rgb + ",\"value\":" + value +
+         ",\"group_s1\":1,\"group_s2\":1}";
+}
+static ParseResult parse_str(const std::string& s, KhipuView& v) { return parse_view(s.data(), s.size(), v); }
+
+void test_button_long_press_comes_out_near_800ms() {
+  Button b;
+  uint32_t t = 0;
+  for (int i = 0; i < 100; ++i) b.update(++t, false);
+  const uint32_t t0 = t;
+  uint32_t at = 0;
+  for (int i = 0; i < 2000 && !at; ++i) {
+    if (b.update(++t, true) == ButtonEvent::Long) at = t - t0;
+  }
+  TEST_ASSERT_TRUE(at > 0);
+  TEST_ASSERT_TRUE_MESSAGE(at >= 780 && at <= 880, "long press must come out near 800 ms (not 400, not 1100)");
+}
+
+void test_parse_edge_inputs() {
+  KhipuView v;
+  // empty bins: parses, but there is no chance data
+  TEST_ASSERT_TRUE(parse_str(mk(cord(1, "5"), "", "{\"n\":1000,\"bins\":[],\"observed\":0.5,\"p\":0.1,\"p_bh\":0.2}"), v).ok());
+  TEST_ASSERT_TRUE(v.nul.present);
+  TEST_ASSERT_EQUAL(0, v.nul.n_bins);
+  // truncated line
+  const std::string full = read_file(std::string(FIXTURE_DIR) + "/valid/QU1001.json");
+  TEST_ASSERT_EQUAL(ParseError::Json, parse_view(full.data(), full.size() / 2, v).error);
+  // null where an object or array belongs
+  TEST_ASSERT_EQUAL(ParseError::Type, parse_str("{\"id\":\"QU1001\",\"kh\":null,\"status\":\"compatible\",\"reason\":null,\"cords\":null,\"groups\":[],\"score\":null,\"null\":null,\"rank\":null,\"placeholder\":false}", v).error);
+  TEST_ASSERT_EQUAL(ParseError::Type, parse_str(mk(cord(1, "5"), "", "5"), v).error);
+  TEST_ASSERT_EQUAL(ParseError::Type, parse_str(mk(cord(1, "5"), "", "null", "\"x\""), v).error);
+  // empty rgb
+  TEST_ASSERT_EQUAL(ParseError::Type, parse_str(mk(cord(1, "5", "[]"), ""), v).error);
+  // value 0 is a real value, not "no value"
+  TEST_ASSERT_TRUE(parse_str(mk(cord(1, "0"), ""), v).ok());
+  TEST_ASSERT_TRUE(v.cords[0].has_value);
+  TEST_ASSERT_EQUAL_UINT32(0, v.cords[0].value);
+  // 2^31-1 is accepted as a value
+  TEST_ASSERT_TRUE(parse_str(mk(cord(1, "2147483647"), ""), v).ok());
+  TEST_ASSERT_EQUAL_UINT32(2147483647u, v.cords[0].value);
+  // a group sum that does not fit the device is refused with Range, never wrapped
+  const std::string two = cord(1, "2147483647") + "," + cord(2, "2147483647");
+  ParseResult r = parse_str(mk(two, "{\"seg\":\"S2\",\"from\":1,\"to\":2,\"sum\":4294967294}"), v);
+  TEST_ASSERT_EQUAL(ParseError::Range, r.error);
+  // a wrong small sum for the same group is rejected too (no accepted wrap-around)
+  r = parse_str(mk(two, "{\"seg\":\"S2\",\"from\":1,\"to\":2,\"sum\":2147483646}"), v);
+  TEST_ASSERT_TRUE(r.error != ParseError::Ok);
+}
+
+void test_knots_saturation_is_flagged() {
+  Knot k[MAX_KNOTS];
+  bool sat = true;
+  knots_for_value(9999, k, &sat);
+  TEST_ASSERT_FALSE(sat);
+  knots_for_value(10000, k, &sat);
+  TEST_ASSERT_TRUE(sat);  // a value past the 4 Locke places must be flagged, never silently clipped
+  knots_for_value(0, k, &sat);
+  TEST_ASSERT_FALSE(sat);
+}
+
+void test_machine_view_arriving_during_drop_in_is_shown() {
+  Rig r;
+  r.begin();
+  r.m.on_view(load("valid", "placeholder_not_compatible.json"), r.now);
+  for (int i = 0; i < 400 && r.m.state() != State::Read; ++i) r.run(50);
+  r.m.on_short_press(r.now);
+  r.run(100);
+  r.m.on_view(load("valid", "placeholder_compatible_full.json"), r.now);
+  // wait until that view is the one dropping in, then send a third while it is still dropping
+  for (int i = 0; i < 400 && !(r.m.state() == State::Next && strcmp(r.m.view().id, "PLACEHOLDER-COMPATIBLE") == 0); ++i) r.run(16);
+  TEST_ASSERT_EQUAL(State::Next, r.m.state());
+  r.m.on_view(load("valid", "placeholder_not_evaluable.json"), r.now);
+  r.run(12000);
+  TEST_ASSERT_EQUAL_STRING("PLACEHOLDER-NOT-EVALUABLE", r.m.view().id);
+  TEST_ASSERT_EQUAL(State::NotEvaluable, r.m.state());
+}
+
+void test_machine_empty_bins_have_no_chance() {
+  Rig r;
+  r.begin();
+  KhipuView v;
+  const std::string s = mk(cord(1, "5") + "," + cord(2, "6"), "", "{\"n\":1000,\"bins\":[],\"observed\":0.5,\"p\":0.1,\"p_bh\":0.2}");
+  TEST_ASSERT_TRUE(parse_str(s, v).ok());
+  r.m.on_view(v, r.now);
+  for (int i = 0; i < 400 && r.m.state() != State::Read; ++i) r.run(50);
+  r.m.on_long_press(r.now);
+  TEST_ASSERT_EQUAL(State::Read, r.m.state());  // nothing to show: no invented histogram
+}
+
+void test_machine_survives_clock_wrap() {
+  Rig r;
+  r.now = 0xFFFFF000u;  // 4096 ms before millis() wraps
+  r.begin();
+  r.m.on_view(load("valid", "placeholder_compatible_full.json"), r.now);
+  for (int i = 0; i < 400 && r.m.state() != State::Read; ++i) r.run(50);
+  TEST_ASSERT_EQUAL(State::Read, r.m.state());
+  r.run(6000);
+  TEST_ASSERT_EQUAL(State::Idle, r.m.state());
+  uint32_t shown = 0;
+  for (int g = 0; g < r.m.view().n_groups; ++g) {
+    if (r.m.view().groups[g].has_sum) {
+      TEST_ASSERT_TRUE(r.m.group_sum_display(g, r.now, &shown));
+      TEST_ASSERT_EQUAL_UINT32(r.m.view().groups[g].sum, shown);
+    }
+  }
+  TEST_ASSERT_TRUE(r.now < 0x80000000u);  // the clock did wrap on the way
+}
+
+void test_physics_runs_at_60hz_regardless_of_tick_rate() {
+  Rig r;
+  r.begin();
+  for (int i = 0; i < 300; ++i) {  // 1500 ms in 5 ms ticks, still inside Boot
+    r.now += 5;
+    r.m.tick(r.now);
+  }
+  TEST_ASSERT_EQUAL(State::Boot, r.m.state());
+  const uint32_t f = r.m.ropes().frames();
+  TEST_ASSERT_TRUE_MESSAGE(f >= 89 && f <= 91, "1500 ms must be 90 physics frames (60 Hz), not 93 (16 ms steps)");
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_easing_endpoints_and_monotonic);
@@ -548,5 +688,12 @@ int main(int, char**) {
   RUN_TEST(test_machine_next_without_data_goes_no_link);
   RUN_TEST(test_machine_chance_shuffles_and_lands);
   RUN_TEST(test_machine_shuffle_is_deterministic);
+  RUN_TEST(test_button_long_press_comes_out_near_800ms);
+  RUN_TEST(test_parse_edge_inputs);
+  RUN_TEST(test_knots_saturation_is_flagged);
+  RUN_TEST(test_machine_view_arriving_during_drop_in_is_shown);
+  RUN_TEST(test_machine_empty_bins_have_no_chance);
+  RUN_TEST(test_machine_survives_clock_wrap);
+  RUN_TEST(test_physics_runs_at_60hz_regardless_of_tick_rate);
   return UNITY_END();
 }

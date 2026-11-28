@@ -58,6 +58,8 @@ class RopeField {
   bool all_hanging_or_hidden() const;
   // Largest distance a cord point moved in the last step, a settledness measure (px/frame).
   float last_motion() const { return motion_; }
+  // Simulation frames run since configure().
+  uint32_t frames() const { return frame_; }
 
  private:
   Rope r_[MAX_CORDS];

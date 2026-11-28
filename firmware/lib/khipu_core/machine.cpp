@@ -257,7 +257,8 @@ void Machine::tick(uint32_t now) {
         }
         const uint32_t done = static_cast<uint32_t>(view_.n_cords) * DROP_STAGGER_MS + SETTLE_MS;
         if (now - drop_t0_ >= done) {
-          if (view_.status == Status::NotEvaluable) enter(State::NotEvaluable, now);
+          if (has_pending_) begin_transition(now, false);  // a newer view arrived while this one dropped in
+          else if (view_.status == Status::NotEvaluable) enter(State::NotEvaluable, now);
           else enter(State::Read, now);
         }
       }
@@ -267,7 +268,7 @@ void Machine::tick(uint32_t now) {
       if (read_complete(now) && now - last_input_ >= IDLE_AFTER_MS) enter(State::Idle, now);
       break;
     case State::Idle:
-      if (now >= next_pluck_ && view_.n_cords > 0) {
+      if (reached(now, next_pluck_) && view_.n_cords > 0) {
         field_.pluck(static_cast<int>(rnd() % view_.n_cords), 3.0f);
         next_pluck_ = now + PLUCK_EVERY_MS - 1500 + rnd() % 3000;
       }
@@ -306,13 +307,14 @@ void Machine::tick(uint32_t now) {
 
   // Fixed 60 Hz physics, bounded work per tick.
   uint32_t elapsed = now - last_tick_;
+  if (elapsed > 1000) elapsed = 1000;  // a long stall must not overflow the microsecond accumulator
   last_tick_ = now;
-  sim_acc_ += elapsed;
+  sim_acc_ += elapsed * 1000u;  // microseconds: 60 Hz without rounding the step to 16 ms
   int steps = 0;
   const bool calm = state_ == State::NotEvaluable;  // hangs still: no wind, extra damping
-  while (sim_acc_ >= SIM_STEP_MS && steps < MAX_SIM_STEPS_PER_TICK) {
+  while (sim_acc_ >= SIM_STEP_US && steps < MAX_SIM_STEPS_PER_TICK) {
     field_.step(calm ? 0.f : 1.f, calm ? CALM_DAMPING : DAMPING);
-    sim_acc_ -= SIM_STEP_MS;
+    sim_acc_ -= SIM_STEP_US;
     ++steps;
   }
   if (steps == MAX_SIM_STEPS_PER_TICK) sim_acc_ = 0;  // drop the backlog instead of spiraling
@@ -363,7 +365,7 @@ bool Machine::group_sum_display(int g, uint32_t now, uint32_t* shown) const {
     if (view_.groups[k].seg == gv.seg) ++rank;
   }
   const uint32_t start = read_t0_ + static_cast<uint32_t>(rank) * READ_STAGGER_MS;
-  if (read_final_ || state_ != State::Read || now >= start + T_SLOW) {
+  if (read_final_ || state_ != State::Read || reached(now, start + T_SLOW)) {
     *shown = gv.sum;
     return true;
   }

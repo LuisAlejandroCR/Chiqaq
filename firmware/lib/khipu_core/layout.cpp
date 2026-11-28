@@ -27,8 +27,12 @@ void layout_slots(const KhipuView& v, float* out) {
   }
 }
 
-int knots_for_value(uint32_t value, Knot* out) {
-  if (value > 9999) value = 9999;
+int knots_for_value(uint32_t value, Knot* out, bool* saturated) {
+  if (saturated) *saturated = false;
+  if (value > 9999) {
+    value = 9999;  // only 4 Locke places exist: the caller is told, so it can mark the cord
+    if (saturated) *saturated = true;
+  }
   const uint32_t thousands = value / 1000, hundreds = (value / 100) % 10, tens = (value / 10) % 10,
                  units = value % 10;
   int n = 0;
