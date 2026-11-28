@@ -27,9 +27,12 @@ export function buildPrereg(host: HTMLElement): void {
   add('rule', 'fixed before the corpus run');
   card.append(dl);
   const a = __AMEND__;
-  const when = a.date ? `${a.date} (commit ${a.hash.slice(0, 7)})` : 'PLACEHOLDER';
-  card.append(
-    el('p', 'amend', `Amended on ${when} after the negative control failed — see PREREGISTRO.md, Amendments.`),
-  );
+  // an amendment found only on a branch that has not reached this one yet is announced as pending, not as part of this build
+  const line = !a.date
+    ? 'Amended on PLACEHOLDER after the negative control failed — see PREREGISTRO.md, Amendments.'
+    : a.inHead
+      ? `Amended on ${a.date} (commit ${a.hash.slice(0, 7)}) after the negative control failed — see PREREGISTRO.md, Amendments.`
+      : `Amended after the negative control failed: amendment pending merge (commit ${a.hash.slice(0, 7)}, ${a.date}).`;
+  card.append(el('p', 'amend', line));
   host.append(card);
 }
