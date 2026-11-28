@@ -1,15 +1,62 @@
-# conftest.py: shared fixtures of the analysis tests: the QU1001 control, a toy compatible record,
-# a loader for contracts/validate.py and a small Record factory.
+# conftest.py: shared pytest helpers of the contract tests (fixture loading, validate-from-dict through the real
+# contracts/validate.py check()) and of the analysis tests (the QU1001 control, toy compatible records, a
+# validate.py loader, a small Record factory and a shared sensitivity run).
+import copy
 import importlib.util
 import json
+import tempfile
 from pathlib import Path
 
 import pytest
 
+from contracts import validate as _contract_validate
 from pipeline.load import Cord, Record, cords_from_view
 
-ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "contracts" / "fixtures" / "valid" / "QU1001.json"
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = ROOT / "contracts" / "fixtures"
+FIXTURE = FIXTURES / "valid" / "QU1001.json"
+VALID_FILES = sorted((FIXTURES / "valid").glob("*.json"))
+INVALID_FILES = sorted((FIXTURES / "invalid").glob("*.json"))
+
+# ---- contract tests (tests/unit, tests/invariant, tests/fuzz) ----
+
+_TMP = tempfile.TemporaryDirectory(prefix="chiqaq-qa-")
+_PATH = Path(_TMP.name) / "view.json"
+
+
+def check_view(view):
+    """Run validate.check() on a Python object through a real file, as the CLI does."""
+    _PATH.write_text(json.dumps(view), encoding="utf-8")
+    return _contract_validate.check(_PATH)
+
+
+def check_bytes(raw):
+    """Run validate.check() on raw bytes written to a file."""
+    _PATH.write_bytes(raw)
+    return _contract_validate.check(_PATH)
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def valid_view():
+    """A fresh deep copy of a fully populated valid view (compatible, with score and null)."""
+    return copy.deepcopy(load(FIXTURES / "valid" / "placeholder_compatible_full.json"))
+
+
+@pytest.fixture
+def qu1001():
+    return copy.deepcopy(load(FIXTURE))
+
+
+@pytest.fixture
+def not_evaluable_view():
+    return copy.deepcopy(load(FIXTURES / "valid" / "placeholder_not_evaluable.json"))
+
+
+# ---- analysis tests (tests/null, tests/ranking, tests/sensitivity, tests/controls) ----
 
 
 def _load_validate():
