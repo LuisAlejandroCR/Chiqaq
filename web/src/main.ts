@@ -1,0 +1,54 @@
+// main.ts: boots the explorer: theme, loading cord, data, header with the progress cord, the chapters and their entrance choreography.
+import './style.css';
+import './v3.css';
+import { loadViews } from './data';
+import { buildHeader, initTheme } from './header';
+import { buildHero } from './hero';
+import { buildSignature } from './signature';
+import { buildPrereg } from './prereg';
+import { buildCorpus } from './corpus';
+import { buildChance } from './chance';
+import { buildFive } from './five';
+import { initReveal } from './reveal';
+import { loadingCord } from './states';
+import { anchors } from './anchors';
+import { initAtmosphere } from './atmosphere';
+import { initSpine } from './spine';
+import { wake } from './scroll';
+
+initTheme();
+
+async function boot(): Promise<void> {
+  const loading = loadingCord();
+  try {
+    await build();
+  } catch (err) {
+    const box = document.createElement('p');
+    box.className = 'errbox';
+    box.setAttribute('role', 'alert');
+    box.textContent = `The explorer could not be built: ${err instanceof Error ? err.message : 'unknown error'}.`;
+    document.querySelector('main')?.prepend(box);
+  } finally {
+    loading.done();
+  }
+}
+
+async function build(): Promise<void> {
+  const views = await loadViews();
+  const model = views.find((v) => v.id === 'QU1001') ?? views.find((v) => !v.placeholder) ?? null;
+  const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
+  buildHeader(get('top'), views);
+  buildHero(get('ch0'), model);
+  buildSignature(get('ch1'), model);
+  buildPrereg(get('ch2'));
+  buildCorpus(get('ch3'), views);
+  buildChance(get('ch4'), views);
+  buildFive(get('ch5'), views);
+  initReveal();
+  anchors.model = model;
+  initAtmosphere();
+  initSpine();
+  wake();
+}
+
+void boot();

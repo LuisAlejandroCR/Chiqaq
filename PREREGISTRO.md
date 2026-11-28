@@ -356,3 +356,52 @@ doi:10.1525/collabra.117094. Steegen et al. 2016, Perspectives on Psychological 
 analysis). Simonsohn et al. 2020, doi:10.1038/s41562-020-0912-z (specification curve). Winkler et
 al. 2014, NeuroImage (permutation inference). Gotelli 2000, Ecology (null model analysis). Lipsitch
 et al. 2010, Epidemiology (negative controls). ICH E9(R1) (estimands and sensitivity analysis).
+
+## Errata
+
+**Erratum 1 (2026-11-28): the negative control reported in Amendment 1 was not computed under the null of section 6. Dated 2026-11-28 (America/Lima, UTC-5).**
+
+**What was reported.** Amendment 1 reports that, of 1,000 permutations of the cords of `QU1001`
+(seed 1549), 10.7 % (S1) and 10.8 % (S2) came out `compatible`. Those figures are left as written;
+this erratum does not edit them.
+
+**How they were computed.** The figures come from a single `random.Random(1549)` stream that
+shuffled the list of cord objects 1,000 times (commit `da77b17`, `tests/unit/test_pipeline_rule.py`;
+kept on the analysis branch as `legacy_control_rate` in `pipeline/sensitivity.py`). Each cord object
+carries its S1 group id, so the group id travelled with its cord.
+
+**Why this differs from section 6.** Section 6 permutes whole cords (color and value together) with
+the group boundaries and spacings fixed at their positions, and with one independent stream per
+record and per replicate. In the procedure above the S1 boundaries moved with the cords: the seven
+S1 groups of `QU1001` were broken into about 21 runs on average (21.4 over the 1,000 shuffles). S1
+then saw many small groups, and G3 found two blocks within 10 % far more easily than with the
+groups fixed. S2 is not affected, because S2 groups are recomputed from the colors after the
+shuffle: on the same 1,000 shuffles, fixing the group ids changes the S2 result of no replicate and
+the S1 result of 51 (107 compatible with the ids travelling, 56 with the ids fixed).
+
+**Figures under the null of section 6.** Null N0 of Amendment 2 is the section 6 null
+(`permute_cords`: the group id stays at its position; one stream per record and per replicate,
+seed 1549). On `QU1001`, 1,000 replicates, complete gate, 95 % Clopper-Pearson intervals:
+
+| Segmentation | Compatible | Rate | 95 % interval |
+|---|---|---|---|
+| S1 | 61 / 1,000 | 6.1 % | 4.7-7.8 % |
+| S2 | 102 / 1,000 | 10.2 % | 8.4-12.2 % |
+
+**What does not change.** The preregistered limit was at most 1 %. The negative control fails under
+both methods and under both segmentations, so the conclusion of Amendment 1 (the binary gate
+G1-G4 is not specific) and its decision (the preregistered secondary analysis of section 6 is
+promoted to primary) stand. No definition, threshold, seed or null of section 6 or of Amendment 2
+is changed by this erratum.
+
+**What is corrected in the reading.** The sentence of Amendment 1 that G3 "almost always finds two
+blocks within 10 %" was partly driven by the split S1 groups. With the shuffle above, G3 passed in
+107 of the 109 replicates that passed G1 and G2 under S1. Under N0, G3 passes in 61 of 104 under S1
+(58.7 %, 95 % interval 48.6-68.2 %) and in 102 of 104 under S2 (98.1 %). The explanation holds for
+S2; for S1, G3 passes in a little over half of the cases that reach it. Likewise, "about one in
+nine reorderings" holds for S2 (about one in ten under N0); under S1 it is about one in sixteen.
+
+**Figure cited from now on.** For S1, 6.1 % (61/1,000, 95 % interval 4.7-7.8 %), under the null of
+section 6. For S2, both figures: 10.8 % (108/1,000, procedure of Amendment 1) and 10.2 % (102/1,000,
+95 % interval 8.4-12.2 %, null of section 6). For S2 the two methods permute the same thing and
+differ only in the random stream.
