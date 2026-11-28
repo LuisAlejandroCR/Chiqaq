@@ -1,7 +1,8 @@
 // header.ts: fixed top bar: brand, the progress cord (one knot per chapter), search, Real|Shuffled toggle and theme switch.
 import type { KhipuView } from './types';
 import { el, svg, cssVar, reduced } from './util';
-import { closeState, showNotEvaluable, showNotFound } from './states';
+import { closeState, shown, showNotEvaluable, showNotFound } from './states';
+import { isModel } from './model';
 
 export const CHAPTERS = [
   { id: 'ch0', title: 'A record that hangs' },
@@ -117,6 +118,7 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
   input.placeholder = 'Search QU/KH…';
   input.setAttribute('aria-label', 'Search a QU or KH code');
   input.autocomplete = 'off';
+  let hideTimer = 0;
   const msg = el('div', 'search-msg');
   msg.setAttribute('role', 'status');
   msg.hidden = true;
@@ -134,6 +136,7 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     if (!q) return;
     const v = views.find((x) => x.id.toUpperCase() === q || (x.kh ?? '').toUpperCase() === q);
     msg.hidden = true;
+    if (hideTimer) window.clearTimeout(hideTimer);
     if (!v) {
       showNotFound(input.value.trim());
       return;
@@ -143,15 +146,20 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
       showNotEvaluable(v);
       return;
     }
-    if (v.score !== null && v.id !== 'QU1001') {
+    const label = v.placeholder ? 'QU••••' : v.id;
+    if (isModel(v)) {
+      scrollToId('ch0');
+      msg.textContent = `${label}: the public model, shown at the top.`;
+    } else if (shown.has(v.id)) {
       document.dispatchEvent(new CustomEvent('selectkhipu', { detail: v.id }));
       scrollToId('ch5');
+      msg.textContent = `${label}: ${v.status.replace('_', ' ')}.${v.placeholder ? ' PLACEHOLDER view.' : ''}`;
     } else {
-      scrollToId(v.null ? 'ch4' : 'ch0');
+      msg.textContent = `${label} is evaluable but is not among the khipus shown in this page.`;
     }
-    msg.textContent = `${v.placeholder ? 'QU••••' : v.id}: ${v.status.replace('_', ' ')}.${v.placeholder ? ' PLACEHOLDER view.' : ''}`;
     msg.hidden = false;
-    window.setTimeout(() => (msg.hidden = true), 6000);
+    if (hideTimer) window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(() => (msg.hidden = true), 6000);
   });
 
   const seg = el('div', 'seg');

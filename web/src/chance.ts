@@ -77,12 +77,13 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   chart.append(legend);
   const bead = svg('circle', { class: 'bead', r: beadR, cx: -10, cy: -10 });
   chart.append(bead);
-  const realX = X0 + Math.min(1, Math.max(0, nl.observed)) * PLOT_W;
+  // a placeholder view carries no real position: the knot sits at the middle and says so
+  const realX = view.placeholder ? X0 + PLOT_W * 0.5 : X0 + Math.min(1, Math.max(0, nl.observed)) * PLOT_W;
   const realLine = svg('line', { class: 'real-line', x1: realX, y1: 40, x2: realX, y2: BASE_Y - 8 });
   const realKnot = svg('circle', { class: 'real-knot', cx: realX, cy: BASE_Y - 8, r: 8 });
   const anchorEnd = realX > X0 + PLOT_W * 0.6;
   const realLbl = svg('text', { class: 'real-lbl', x: realX + (anchorEnd ? -12 : 12), y: 34, 'text-anchor': anchorEnd ? 'end' : 'start' });
-  realLbl.textContent = view.placeholder ? 'real' : `real ${nl.observed}`;
+  realLbl.textContent = view.placeholder ? 'real · PLACEHOLDER' : `real ${nl.observed}`;
   const realSub = svg('text', { class: 'tick', x: realX + (anchorEnd ? -12 : 12), y: 52, 'text-anchor': anchorEnd ? 'end' : 'start' });
   realSub.textContent = view.placeholder ? 'p = PLACEHOLDER' : `p ${nl.p} · BH ${nl.p_bh}`;
   const real = svg('g');

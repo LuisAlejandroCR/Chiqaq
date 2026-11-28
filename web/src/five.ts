@@ -3,6 +3,7 @@ import type { Cord, KhipuView } from './types';
 import { beadStack, cordX, drawMini } from './mini';
 import { mode as currentMode } from './header';
 import { isModel } from './model';
+import { shown } from './states';
 import { countTo, el, mulberry32, reduced, shuffled, svg } from './util';
 
 const maskId = (v: KhipuView): string => (v.placeholder ? 'QU••••' : v.id);
@@ -12,6 +13,11 @@ const maskKh = (v: KhipuView): string => (v.kh ? (v.placeholder ? 'KH•••�
 function silhouette(n: number): KhipuView {
   const cords: Cord[] = Array.from({ length: n }, (_, i) => ({ order: i + 1, color: null, rgb: null, value: null, group_s1: null, group_s2: null }));
   return { id: '', kh: null, status: 'not_evaluable', reason: null, cords, groups: [], score: null, null: null, rank: null, placeholder: true };
+}
+
+function whyNot(v: KhipuView): string {
+  if (v.placeholder) return 'PLACEHOLDER';
+  return v.status === 'compatible' ? `ranked #${v.rank ?? '?'}, below the top five` : v.status.replace('_', ' ') + ' with the rule';
 }
 
 const COMPONENTS: { key: 'sum' | 'structure' | 'color' | 'round'; label: string }[] = [
@@ -80,7 +86,8 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
   apart.append(rule, mkCard(sixth, '#6'));
   row.append(apart);
   host.append(row);
-  host.append(el('p', 'why mono', `Why not top 5: ${sixth && !sixth.placeholder ? 'see the reading panel' : 'PLACEHOLDER'}`));
+  host.append(el('p', 'why mono', `Why not top 5: ${sixth ? whyNot(sixth) : 'PLACEHOLDER'}`));
+  [...top, sixth].forEach((v) => v && shown.add(v.id));
 
   const panel = el('div', 'reading panel');
   panel.setAttribute('aria-live', 'polite');
@@ -128,12 +135,13 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
     );
     cordEls = art.cords;
     const useSeg = v.groups.some((g) => g.seg === 'S2') ? 'S2' : 'S1';
-    const idx = (order: number): number => Math.max(0, v.cords.findIndex((c) => c.order === order));
+    const idx = (order: number): number => v.cords.findIndex((c) => c.order === order);
     const sums: { t: SVGTextElement; value: number }[] = [];
     bracketEls = [];
     art.el.setAttribute('viewBox', `0 0 ${W} ${H + 58}`);
     const segGroups = v.groups.filter((g) => g.seg === useSeg);
     segGroups.forEach((g) => {
+      if (idx(g.from) < 0 || idx(g.to) < 0) return;
       const x1 = cordX(idx(g.from), n, geo) - 8;
       const x2 = cordX(idx(g.to), n, geo) + 8;
       const y = H + 6;
@@ -164,12 +172,13 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
       const rowEl = el('div', 'bar-row');
       const head = el('div', 'bar-head mono');
       head.append(el('span', undefined, c.label), el('span', 'bar-val', val === null ? 'n/a' : v.placeholder ? 'PLACEHOLDER' : val.toFixed(2)));
-      const track = el('div', val === null ? 'bar-track none' : 'bar-track');
+      const hollow = val === null || v.placeholder;
+      const track = el('div', hollow ? 'bar-track none' : 'bar-track');
       const fill = el('div', c.key === 'sum' ? 'bar-fill gold' : 'bar-fill');
       track.append(fill);
       rowEl.append(head, track);
       right.append(rowEl);
-      bars.push({ fill, w: val === null ? 0 : Math.max(0, Math.min(1, val)) });
+      bars.push({ fill, w: hollow ? 0 : Math.max(0, Math.min(1, val)) });
     });
     const missing: string[] = [];
     COMPONENTS.forEach((c) => {
@@ -177,6 +186,7 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
     });
     const empties = v.cords.filter((c) => c.value === null).length;
     if (empties) missing.push(`${empties} cord${empties === 1 ? '' : 's'} without a value`);
+    if (v === sixth) right.append(el('p', 'missing', `Why not top 5: ${whyNot(v)}`));
     right.append(el('p', 'missing', `What is missing: ${missing.length ? missing.join('; ') : 'nothing flagged'}`));
 
     const foot = el('div', 'rd-null');

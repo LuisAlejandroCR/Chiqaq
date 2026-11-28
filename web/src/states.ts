@@ -18,6 +18,13 @@ export function describeReason(reason: string | null): string {
 let card: HTMLElement | null = null;
 let returnTo: HTMLElement | null = null;
 
+/** Ids of the khipus the page can show in chapter 5; the search uses it to answer honestly. */
+export const shown = new Set<string>();
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && card) closeState();
+});
+
 export function closeState(): void {
   card?.remove();
   card = null;
@@ -35,9 +42,6 @@ function open(title: string, body: Element[]): void {
   close.type = 'button';
   close.addEventListener('click', closeState);
   c.append(...body, close);
-  c.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeState();
-  });
   document.body.append(c);
   card = c;
   // moved after the key event that opened the card, so that the same Enter does not press Close

@@ -15,6 +15,20 @@ initTheme();
 
 async function boot(): Promise<void> {
   const loading = loadingCord();
+  try {
+    await build();
+  } catch (err) {
+    const box = document.createElement('p');
+    box.className = 'errbox';
+    box.setAttribute('role', 'alert');
+    box.textContent = `The explorer could not be built: ${err instanceof Error ? err.message : 'unknown error'}.`;
+    document.querySelector('main')?.prepend(box);
+  } finally {
+    loading.done();
+  }
+}
+
+async function build(): Promise<void> {
   const views = await loadViews();
   const model = views.find((v) => v.id === 'QU1001') ?? views.find((v) => !v.placeholder) ?? null;
   const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
@@ -26,7 +40,6 @@ async function boot(): Promise<void> {
   buildChance(get('ch4'), views);
   buildFive(get('ch5'), views);
   initReveal();
-  loading.done();
 }
 
 void boot();
