@@ -142,6 +142,13 @@ export function lossCounts(c: Corpus, seg: 'S1' | 'S2'): { color: number; value:
   return { color: r.color_missing ?? 0, value, records: c.records };
 }
 
+/** Sections of the page in order, and the journey step each one belongs to (0 Learn ... 4 Go further). */
+export const SECTION_IDS = ['reto', 'ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'search'];
+const STEP_OF: Record<string, number> = { reto: 0, ch0: 1, ch1: 1, ch2: 2, ch3: 2, ch4: 2, ch5: 3, search: 4 };
+export function stepForSection(id: string): number {
+  return STEP_OF[id] ?? 0;
+}
+
 /** Slot of every cord: left block first, then right block, each in recorded order. */
 export function slots(s: RetoState): { slotOf: number[]; nLeft: number } {
   const idx = s.cords.map((_, i) => i);

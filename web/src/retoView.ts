@@ -2,9 +2,9 @@
 // and the "Complete the khipu" panel) that collapse to one column on a phone. The panel reuses KhipuCanvas on the real QU1001
 // cords; every control is a native button (keyboard, screen reader, 44 px), and the canvas drag is only a shortcut.
 import type { Corpus, KhipuView } from './types';
-import { buildGuide } from './guide';
+import { buildGuide, guideImg } from './guide';
 import { KhipuCanvas } from './khipuCanvas';
-import { digit, focusAfterStep, initialState, move, slots, step, totals, verify } from './reto';
+import { SECTION_IDS, digit, focusAfterStep, initialState, move, slots, step, stepForSection, totals, verify } from './reto';
 import type { RetoState, Side } from './reto';
 import { DECIMAL_REF, TIMELINE } from './timeline';
 import type { Reference } from './timeline';
@@ -51,10 +51,14 @@ function refLink(r: Reference): HTMLElement {
   return p;
 }
 
+/** The journey rail: inline at the top of the challenge on small screens, a fixed left column on wide ones. It follows the
+ *  scroll: the step of the section being read is marked as current, and the guide says one line about it. */
 function buildRail(): HTMLElement {
   const rail = el('aside', 'reto-rail soft-card');
+  rail.setAttribute('aria-label', t('journey.aria'));
   const head = el('div', 'rail-head');
-  head.append(el('p', 'rail-kicker', t('reto.kicker')), el('span', 'rail-step mono', t('reto.step', { i: 1, n: STEPS.length })));
+  const badge = el('span', 'rail-step mono', t('reto.step', { i: 1, n: STEPS.length }));
+  head.append(el('p', 'rail-kicker', t('reto.kicker')), badge);
   const h2 = el('h2', 'rail-title', t('reto.title'));
   h2.id = 'hr';
   const place = el('p', 'rail-place');
@@ -62,22 +66,69 @@ function buildRail(): HTMLElement {
   const nav = el('nav', 'journey');
   nav.setAttribute('aria-label', t('journey.aria'));
   const ol = el('ol');
+  const links: HTMLAnchorElement[] = [];
+  const marks: HTMLElement[] = [];
   STEPS.forEach((s, i) => {
     const li = el('li');
     const a = el('a');
     a.href = s.href;
-    if (i === 0) a.setAttribute('aria-current', 'step');
     const n = el('span', 'jn mono', String(i + 1));
     n.setAttribute('aria-hidden', 'true');
     const txt = el('span', 'jt');
+    const mark = el('span', 'sr-only', ` (${t('journey.current')})`);
     txt.append(el('b', undefined, t(`journey.${s.key}` as Key)), el('small', undefined, t(`journey.${s.key}.sub` as Key)));
-    if (i === 0) txt.append(el('span', 'sr-only', ` (${t('journey.current')})`));
     a.append(n, txt);
     li.append(a);
     ol.append(li);
+    links.push(a);
+    marks.push(mark);
   });
   nav.append(ol);
-  rail.append(head, h2, place, nav);
+  const guide = el('div', 'rail-guide');
+  const bubble = el('p', 'rail-bubble');
+  const say = el('span', 'rail-say');
+  const hello = el('b', 'rail-hello');
+  bubble.append(hello, say);
+  guide.append(bubble, guideImg('rail-girl'));
+  rail.append(head, h2, place, nav, guide);
+
+  let current = -1;
+  const setStep = (k: number): void => {
+    if (k === current) return;
+    current = k;
+    links.forEach((a, i) => {
+      if (i === k) {
+        a.setAttribute('aria-current', 'step');
+        a.querySelector('.jt')?.append(marks[i]);
+      } else {
+        a.removeAttribute('aria-current');
+        marks[i].remove();
+      }
+      a.classList.toggle('done', i < k);
+    });
+    badge.textContent = t('reto.step', { i: k + 1, n: STEPS.length });
+    hello.textContent = k === 0 ? t('railguide.hello') : t(`journey.${STEPS[k].key}` as Key);
+    say.textContent = t(`railguide.s${k}` as Key);
+    rail.dataset.step = String(k);
+  };
+  setStep(0);
+  let raf = 0;
+  const read = (): void => {
+    raf = 0;
+    const line = window.innerHeight * 0.4;
+    let id = 'reto';
+    for (const sid of SECTION_IDS) {
+      const e = document.getElementById(sid);
+      if (e && e.getBoundingClientRect().top <= line) id = sid;
+    }
+    setStep(stepForSection(id));
+  };
+  window.addEventListener('scroll', () => {
+    if (!raf) raf = requestAnimationFrame(read);
+  }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (!raf) raf = requestAnimationFrame(read);
+  });
   return rail;
 }
 

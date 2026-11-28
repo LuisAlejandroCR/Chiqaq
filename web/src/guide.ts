@@ -4,24 +4,15 @@ import type { Corpus } from './types';
 import { hintTexts } from './reto';
 import { t } from './i18n';
 import type { Key } from './i18n';
-import { el, svg } from './util';
+import { el } from './util';
 
-/** The guide: a figure with a wide-brimmed hat, drawn in theme colors; decoration only. */
-function avatar(): SVGSVGElement {
-  const s = svg('svg', { viewBox: '0 0 80 80', width: 80, height: 80, class: 'guide-avatar', 'aria-hidden': 'true', focusable: 'false' });
-  const clip = svg('clipPath', { id: 'guide-clip' });
-  clip.append(svg('circle', { cx: 40, cy: 40, r: 37 }));
-  s.append(clip);
-  const g = svg('g', { 'clip-path': 'url(#guide-clip)' });
-  g.append(
-    svg('circle', { cx: 40, cy: 40, r: 37, class: 'ga-bg' }),
-    svg('ellipse', { cx: 40, cy: 84, rx: 24, ry: 18, class: 'ga-body' }),
-    svg('circle', { cx: 40, cy: 45, r: 12, class: 'ga-head' }),
-    svg('path', { d: 'M24 33a16 13 0 0 1 32 0z', class: 'ga-hat' }),
-    svg('rect', { x: 14, y: 31, width: 52, height: 5, rx: 1.5, class: 'ga-brim' }),
-  );
-  s.append(g, svg('circle', { cx: 40, cy: 40, r: 37, class: 'ga-ring' }));
-  return s;
+/** Guide drawing (web/public/guia.svg, original vector art of the project), decorative: its words are in the bubble. */
+export function guideImg(cls: string): HTMLImageElement {
+  const img = el('img', cls);
+  img.src = `${import.meta.env.BASE_URL}guia.svg`;
+  img.alt = '';
+  img.decoding = 'async';
+  return img;
 }
 
 export function buildGuide(corpus: Corpus | null): HTMLElement {
@@ -55,6 +46,9 @@ export function buildGuide(corpus: Corpus | null): HTMLElement {
   label();
   const body = el('div', 'guide-body');
   body.append(bubble, list, btn);
-  card.append(avatar(), body);
+  const face = el('span', 'guide-face');
+  face.setAttribute('aria-hidden', 'true');
+  face.append(guideImg('guide-face-img'));
+  card.append(face, body);
   return card;
 }
