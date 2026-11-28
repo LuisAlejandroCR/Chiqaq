@@ -1,5 +1,6 @@
 // data.ts: loads khipu views from data/ (pipeline output) and falls back to fixtures/ while data/ is empty.
 import type { Corpus, KhipuView } from './types';
+import { t } from './i18n';
 
 const BASE = import.meta.env.BASE_URL;
 const DEFAULT_NAMES = ['QU1001', 'placeholder_compatible_full', 'placeholder_not_compatible', 'placeholder_not_evaluable'];
@@ -33,7 +34,7 @@ export async function loadViews(): Promise<KhipuView[]> {
 }
 
 export function describeCordValue(v: number | null): string {
-  return v === null ? 'empty' : String(v);
+  return v === null ? t('cord.empty') : String(v);
 }
 
 function isCorpus(x: unknown): x is Corpus {

@@ -2,17 +2,12 @@
 import type { KhipuView } from './types';
 import { el, svg, reduced } from './util';
 import { clamp01, lerp, onScroll, state as scrollState, wake } from './scroll';
-import { closeState, shown, showNotEvaluable, showNotFound } from './states';
+import { closeState, shown, showNotEvaluable } from './states';
 import { isModel } from './model';
+import { LANGS, chooseLang, getLang, t } from './i18n';
+import type { Key } from './i18n';
 
-export const CHAPTERS = [
-  { id: 'ch0', title: 'A record that hangs' },
-  { id: 'ch1', title: 'The signature' },
-  { id: 'ch2', title: 'Sealed before looking' },
-  { id: 'ch3', title: 'The corpus' },
-  { id: 'ch4', title: 'Chance' },
-  { id: 'ch5', title: 'The five' },
-];
+export const CHAPTERS = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((id, i) => ({ id, title: t(`ch${i}.title` as Key) }));
 
 export type Mode = 'real' | 'shuffled';
 export let mode: Mode = 'real';
@@ -49,7 +44,7 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
   // ---- progress cord ----
   // A continuous cord: it fills as the page scrolls, ties a knot as each chapter is passed, and sags and swings with scroll speed.
   const prog = el('nav', 'progress');
-  prog.setAttribute('aria-label', 'Chapters');
+  prog.setAttribute('aria-label', t('chapters.aria'));
   const board = svg('svg', { 'aria-hidden': 'true' });
   const baseP = svg('path', { class: 'pc-base', fill: 'none' });
   const fillP = svg('path', { class: 'pc-fill', fill: 'none' });
@@ -58,7 +53,7 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
   const stops = CHAPTERS.map((c, i) => {
     const b = el('button', 'stop');
     b.type = 'button';
-    b.setAttribute('aria-label', `Chapter ${i}: ${c.title}`);
+    b.setAttribute('aria-label', t('chapters.stop', { i, title: c.title }));
     b.title = c.title;
     b.addEventListener('click', () => scrollToId(c.id));
     prog.append(b);
@@ -155,17 +150,17 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
   search.addEventListener('submit', (e) => e.preventDefault());
   const input = el('input');
   input.type = 'search';
-  input.placeholder = 'Search QU/KH…';
-  input.setAttribute('aria-label', 'Search a QU or KH code');
+  input.placeholder = t('hsearch.placeholder');
+  input.setAttribute('aria-label', t('hsearch.aria'));
   input.autocomplete = 'off';
   let hideTimer = 0;
   const msg = el('div', 'search-msg');
   msg.setAttribute('role', 'status');
   msg.hidden = true;
   search.append(input, msg);
-  const sToggle = el('button', 'iconbtn search-toggle', 'Find');
+  const sToggle = el('button', 'iconbtn search-toggle', t('hsearch.find'));
   sToggle.type = 'button';
-  sToggle.setAttribute('aria-label', 'Search a QU or KH code');
+  sToggle.setAttribute('aria-label', t('hsearch.aria'));
   sToggle.addEventListener('click', () => {
     search.classList.toggle('open');
     if (search.classList.contains('open')) input.focus();
@@ -178,7 +173,8 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     msg.hidden = true;
     if (hideTimer) window.clearTimeout(hideTimer);
     if (!v) {
-      showNotFound(input.value.trim());
+      // not an exact QU/KH code of this page: the question goes to the index search
+      document.dispatchEvent(new CustomEvent('askcorpus', { detail: input.value.trim() }));
       return;
     }
     closeState();
@@ -189,13 +185,13 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     const label = v.placeholder ? 'QU••••' : v.id;
     if (isModel(v)) {
       scrollToId('ch0');
-      msg.textContent = `${label}: the public model, shown at the top.`;
+      msg.textContent = t('hsearch.model', { label });
     } else if (shown.has(v.id)) {
       document.dispatchEvent(new CustomEvent('selectkhipu', { detail: v.id }));
       scrollToId('ch5');
-      msg.textContent = `${label}: ${v.status.replace('_', ' ')}.${v.placeholder ? ' PLACEHOLDER view.' : ''}`;
+      msg.textContent = t('hsearch.shown', { label, status: t(`status.${v.status}` as Key), ph: v.placeholder ? t('hsearch.phView') : '' });
     } else {
-      msg.textContent = `${label} is evaluable but is not among the khipus shown in this page.`;
+      msg.textContent = t('hsearch.notShown', { label });
     }
     msg.hidden = false;
     if (hideTimer) window.clearTimeout(hideTimer);
@@ -204,7 +200,7 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
 
   const seg = el('div', 'seg');
   seg.setAttribute('role', 'group');
-  seg.setAttribute('aria-label', 'Cord order');
+  seg.setAttribute('aria-label', t('seg.cordOrder'));
   const mk = (label: string, m: Mode): HTMLButtonElement => {
     const b = el('button', undefined, label);
     b.type = 'button';
@@ -215,8 +211,8 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     });
     return b;
   };
-  const bReal = mk('Real', 'real');
-  const bShuf = mk('Shuffled', 'shuffled');
+  const bReal = mk(t('mode.real'), 'real');
+  const bShuf = mk(t('mode.shuffled'), 'shuffled');
   bReal.setAttribute('aria-pressed', 'true');
   bShuf.setAttribute('aria-pressed', 'false');
   seg.append(bReal, bShuf);
@@ -225,8 +221,8 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
   themeBtn.type = 'button';
   const label = (): void => {
     const dark = document.documentElement.dataset.theme === 'dark';
-    themeBtn.textContent = dark ? 'Light' : 'Dark';
-    themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    themeBtn.textContent = dark ? t('theme.toLight') : t('theme.toDark');
+    themeBtn.setAttribute('aria-label', dark ? t('theme.toLight.aria') : t('theme.toDark.aria'));
   };
   label();
   themeBtn.addEventListener('click', () => {
@@ -237,6 +233,20 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     document.dispatchEvent(new Event('themechange'));
   });
 
-  controls.append(search, sToggle, seg, themeBtn);
+  // language selector: two touch-sized buttons; the pick is remembered and the page rebuilds in that language
+  const lang = el('div', 'seg lang');
+  lang.setAttribute('role', 'group');
+  lang.setAttribute('aria-label', t('lang.label'));
+  LANGS.forEach((l) => {
+    const b = el('button', undefined, l.toUpperCase());
+    b.type = 'button';
+    b.lang = l;
+    b.setAttribute('aria-label', t(`lang.${l}` as Key));
+    b.setAttribute('aria-pressed', String(getLang() === l));
+    b.addEventListener('click', () => chooseLang(l));
+    lang.append(b);
+  });
+
+  controls.append(search, sToggle, seg, themeBtn, lang);
   host.append(brand, prog, controls);
 }

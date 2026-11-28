@@ -1,18 +1,15 @@
-// states.ts: empty states: "no khipu found", "not evaluable" result card, and the loading cord. Always plain about why, never silent.
+// states.ts: empty states: the "not evaluable" result card, and the loading cord. Always plain about why, never silent.
 import type { KhipuView } from './types';
 import { drawMini } from './mini';
-import { el, svg } from './util';
+import { el } from './util';
+import { t } from './i18n';
+import type { Key } from './i18n';
 
-const REASONS: Record<string, string> = {
-  color_missing: 'a cord has no recorded color, so the color runs cannot be read',
-  no_level1_cords: 'no first-level cords were recorded',
-  null_value_in_block: 'a cord inside a block has no value',
-  null_value_in_candidate_stretch: 'a cord inside the candidate stretch has no value',
-};
+const REASON_KEYS = ['color_missing', 'no_level1_cords', 'null_value_in_block', 'null_value_in_candidate_stretch'];
 
 export function describeReason(reason: string | null): string {
-  if (!reason) return 'no reason was recorded';
-  return REASONS[reason] ?? 'the data does not allow a reading';
+  if (!reason) return t('reason.none');
+  return REASON_KEYS.includes(reason) ? t(`reason.${reason}` as Key) : t('reason.other');
 }
 
 let card: HTMLElement | null = null;
@@ -38,7 +35,7 @@ function open(title: string, body: Element[]): void {
   const c = el('aside', 'state-card');
   c.setAttribute('role', 'dialog');
   c.setAttribute('aria-label', title);
-  const close = el('button', 'btn state-close', 'Close');
+  const close = el('button', 'btn state-close', t('state.close'));
   close.type = 'button';
   close.addEventListener('click', closeState);
   c.append(...body, close);
@@ -48,31 +45,19 @@ function open(title: string, body: Element[]): void {
   window.setTimeout(() => close.focus(), 60);
 }
 
-/** State 1: a search that matches nothing. */
-export function showNotFound(query: string): void {
-  const s = svg('svg', { class: 'state-cord', viewBox: '0 0 24 120', width: 24, height: 120, 'aria-hidden': 'true' });
-  s.append(svg('circle', { cx: 12, cy: 8, r: 5, class: 'ring' }));
-  s.append(svg('line', { x1: 12, y1: 16, x2: 12, y2: 116, class: 'dot' }));
-  const h = el('h3', undefined, `No khipu found for “${query}”`);
-  const p = el('p', 'state-sub', 'Only the khipus drawn on this page can be searched. Enter a QU or KH code that appears here.');
-  const wrap = el('div', 'state-body center');
-  wrap.append(s, h, p);
-  open(`No khipu found for ${query}`, [wrap]);
-}
-
 /** State 2: found, but it cannot be evaluated; shown, greyed, with its reason. */
 export function showNotEvaluable(v: KhipuView): void {
   const head = el('p', 'mono state-head');
   const ph = v.placeholder;
-  head.textContent = `${ph ? 'QU••••' : v.id}${v.kh ? ` / ${ph ? 'KH••••' : v.kh}` : ''} · NOT EVALUABLE${ph ? ' (PLACEHOLDER)' : ''}`;
+  head.textContent = `${ph ? 'QU••••' : v.id}${v.kh ? ` / ${ph ? 'KH••••' : v.kh}` : ''} · ${t('state.notEvaluableHead')}${ph ? ' (PLACEHOLDER)' : ''}`;
   const art = drawMini(v, { w: 560, h: 150, cordW: 2, muted: true, padX: 18, top: 10 });
   art.el.setAttribute('class', 'mini state-mini');
   const reason = el('p', 'state-reason');
-  const b = el('strong', undefined, 'Reason: ');
+  const b = el('strong', undefined, t('state.reason'));
   reason.append(b, document.createTextNode(`${describeReason(v.reason)}`));
   const code = el('span', 'mono state-code', ` (${v.reason ?? 'none'})`);
   reason.append(code);
-  open(`${v.id} is not evaluable`, [head, art.el, reason]);
+  open(t('state.notEvaluableTitle', { id: v.id }), [head, art.el, reason]);
 }
 
 /** State 3: loading. The primary cord draws itself; replaced when the data arrives. */
@@ -82,7 +67,7 @@ export function loadingCord(): { done: () => void } {
   const line = el('div', 'loading-cord');
   line.setAttribute('aria-hidden', 'true');
   line.append(el('span', 'loading-done'));
-  box.append(line, el('p', 'mono', 'Loading corpus…'));
+  box.append(line, el('p', 'mono', t('loading')));
   document.querySelector('main')?.prepend(box);
   return {
     done: () => {

@@ -3,6 +3,7 @@
 import type { KhipuView, Rgb } from './types';
 import { Rope, windAt } from './physics';
 import { cordText } from './model';
+import { t } from './i18n';
 import { cssVar, easeIO, el, reduced, reducedMotionQuery } from './util';
 
 const N_POINTS = 10;
@@ -105,7 +106,7 @@ export class KhipuCanvas {
     this.canvas.setAttribute('aria-roledescription', 'khipu');
     this.canvas.setAttribute(
       'aria-label',
-      `${opts.label}. ${view.cords.length} cords. Use the left and right arrow keys to move along the primary cord, Enter to pluck.`,
+      t('canvas.aria', { label: opts.label, n: view.cords.length }),
     );
     this.canvas.setAttribute('aria-owns', this.list.id);
     this.track.append(this.canvas, this.tip);
