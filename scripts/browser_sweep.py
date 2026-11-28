@@ -46,7 +46,10 @@ def main():
                 errors = []
                 page.on("console", lambda m, e=errors: e.append(m.text) if m.type == "error" else None)
                 page.on("pageerror", lambda x, e=errors: e.append(str(x)))
-                problems = check(page, errors)
+                try:
+                    problems = check(page, errors)
+                except Exception as exc:  # timeout, navigation failure
+                    problems = [f"{type(exc).__name__}: {str(exc).splitlines()[0]}"]
                 print(f"{name} {width}px: {'PASS' if not problems else 'FAIL ' + '; '.join(problems)}")
                 failed = failed or bool(problems)
                 ctx.close()

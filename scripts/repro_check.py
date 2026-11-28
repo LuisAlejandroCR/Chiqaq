@@ -1,9 +1,11 @@
 # repro_check.py: re-runs the primary pipeline and the Amendment 3 scripts from scratch into a scratch
 # directory and compares them field by field with the committed files; never writes inside the repo.
-# Usage: python scripts/repro_check.py [--run] [--out DIR] [--sensitivity-log FILE]. Without --run it
-# compares an existing output directory (default: a previous run in --out). Ends with RESULT: PASS|FAIL.
+# Usage: python scripts/repro_check.py --out DIR [--run] [--run-sensitivity] [--no-sensitivity]. Without --run
+# it compares an existing output directory. A missing sensitivity report is a FAIL unless --no-sensitivity,
+# which ends as `RESULT: PASS (without sensitivity)`. Ends with RESULT: PASS|FAIL.
 # Needs the pinned corpus in data/ (python -m pipeline run downloads it, hash-checked) and scipy/numpy.
 import argparse
+import re
 import json
 import shutil
 import subprocess
@@ -69,19 +71,25 @@ def compare_primary(out):
 
 
 def compare_sensitivity(out):
-    """Amendment 2 outputs are not committed; the committed reference is the Erratum 1 table in PREREGISTRO.md."""
+    """Amendment 2 outputs are not committed. References: the Erratum 1 table in PREREGISTRO.md (counts and
+    intervals of the N0 gate on QU1001) and web/public/data/corpus.json (R0 baskets)."""
     report = out / "sensitivity" / "report.md"
     if not report.exists():
-        print("skip sensitivity: run `python -m pipeline sensitivity --out DIR` first (about 16 min)")
+        print("sensitivity report missing: run `python -m pipeline sensitivity --out DIR` (about 16 min) or pass --no-sensitivity")
+        failures.append("sensitivity report missing")
         return
-    text, prereg = report.read_text(encoding="utf-8"), (ROOT / "PREREGISTRO.md").read_text(encoding="utf-8")
-    for label, frag, row in (("S1", "gate 0.061 [0.04698, 0.07767] (61/1000", "| S1 | 61 / 1,000 | 6.1 % | 4.7-7.8 % |"),
-                             ("S2", "gate 0.102 [0.08394, 0.1224] (102/1000", "| S2 | 102 / 1,000 | 10.2 % | 8.4-12.2 % |")):
-        check(f"sensitivity N0 QU1001 {label} gate", frag in text, True)
-        check(f"PREREGISTRO erratum row {label}", row in prereg, True)
+    text, prereg, corpus = report.read_text(encoding="utf-8"), (ROOT / "PREREGISTRO.md").read_text(encoding="utf-8"), load(WEB / "corpus.json")
     for seg in ("S1", "S2"):
-        check(f"sensitivity R0 {seg} baskets", f"| R0 | Preregistered rule | Reference | {seg} | 0 / 455 / 150 |" in text, True)
-    check("sensitivity corpus N0 S1 compatible", "gate 2.198e-06 [5.564e-08, 1.225e-05] (1/455000" in text, True)
+        row = re.search(rf"^\| {seg} \| (\d+) / ([\d,]+) \| [\d.]+ % \| ([\d.]+)-([\d.]+) %", prereg, re.M)
+        got = re.search(rf"^- N0 QU1001 {seg}: .*?gate [\d.e-]+ \[([\d.e-]+), ([\d.e-]+)\] \((\d+)/(\d+)", text, re.M)
+        if not row or not got:
+            check(f"sensitivity {seg}: reference and report rows found", bool(row and got), True)
+            continue
+        want = (int(row[1]), int(row[2].replace(",", "")), float(row[3]), float(row[4]))
+        have = (int(got[3]), int(got[4]), round(float(got[1]) * 100, 1), round(float(got[2]) * 100, 1))
+        check(f"sensitivity N0 QU1001 {seg} (count, n, ci_lo %, ci_hi %)", have, want)
+        c = corpus["segmentations"][seg]
+        check(f"sensitivity R0 {seg} baskets", f"| R0 | Preregistered rule | Reference | {seg} | {c['compatible']} / {c['not_compatible']} / {c['not_evaluable']} |" in text, True)
 
 
 def compare_amendment3():
@@ -107,6 +115,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="store_true", help="run `python -m pipeline run` into --out first (about 7 min)")
     ap.add_argument("--out", type=Path, required=True, help="scratch output directory, outside the repo")
+    ap.add_argument("--run-sensitivity", action="store_true", help="also run `python -m pipeline sensitivity` into --out (about 16 min)")
+    ap.add_argument("--no-sensitivity", action="store_true", help="skip the sensitivity comparison (result says so)")
     args = ap.parse_args()
     out = args.out.resolve()
     if ROOT in out.parents or out == ROOT:
@@ -116,10 +126,14 @@ def main():
         out.mkdir(parents=True, exist_ok=True)
         code = subprocess.run([sys.executable, "-m", "pipeline", "run", "--out", str(out)], cwd=ROOT).returncode
         check("pipeline run exit code", code, 0)
+    if args.run_sensitivity:
+        code = subprocess.run([sys.executable, "-m", "pipeline", "sensitivity", "--out", str(out)], cwd=ROOT).returncode
+        check("sensitivity run exit code", code, 0)
     compare_primary(out)
-    compare_sensitivity(out)
+    if not args.no_sensitivity:
+        compare_sensitivity(out)
     compare_amendment3()
-    print("RESULT: " + ("FAIL (" + ", ".join(failures) + ")" if failures else "PASS"))
+    print("RESULT: " + ("FAIL (" + ", ".join(failures) + ")" if failures else "PASS" + (" (without sensitivity)" if args.no_sensitivity else "")))
     return 1 if failures else 0
 
 
