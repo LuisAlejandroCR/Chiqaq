@@ -3,7 +3,7 @@ import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { LOCAL_CORDS, STATE_CORDS, groupLabel, isModel, sumCords } from './model';
 import { anchors } from './anchors';
-import { countTo, el, fmt, reduced, svg } from './util';
+import { countTo, el, fixed, fmt, reduced, svg } from './util';
 import { clamp01, onScroll, state as scr } from './scroll';
 import { t } from './i18n';
 
@@ -88,7 +88,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
   if (state !== null && local !== null) {
     const big = Math.max(state, local);
     const d = Math.abs(state - local);
-    diff.textContent = t('sig.diff', { d: fmt(d), pct: ((d / big) * 100).toFixed(1) }) + (resid !== null ? t('sig.resid', { r: fmt(resid) }) : '');
+    diff.textContent = t('sig.diff', { d: fmt(d), pct: fixed((d / big) * 100, 1) }) + (resid !== null ? t('sig.resid', { r: fmt(resid) }) : '');
     const scale = (b: HTMLElement, v: number): void => {
       b.style.width = `${(v / big) * 100}%`;
     };
