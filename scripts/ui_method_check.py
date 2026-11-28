@@ -148,6 +148,26 @@ def anchors_of(base, cache: dict[str, set[str]], href: str) -> tuple[bool, str]:
     return (frag in cache[page_url]) if frag else bool(cache[page_url]), url
 
 
+# ---------------------------------------------------------------- U15 (notebook links in #method)
+def colab_check(page, tag, lang):
+    src = (ROOT / "web/src/colab.ts").read_text(encoding="utf-8")
+    enabled = re.search(r"COLAB_ENABLED\s*=\s*(true|false)", src).group(1) == "true"
+    colab_url = re.search(r"COLAB_URL\s*=\s*'([^']+)'", src).group(1)
+    ipynb_url = re.search(r"IPYNB_URL\s*=\s*'([^']+)'", src).group(1)
+    label = "Correr la validación en Colab" if lang == "es" else "Run the validation in Colab"
+    note = "disponible cuando el repositorio sea público" if lang == "es" else "available once the repository is public"
+    sentence = "la web muestra los hallazgos; el notebook, la parte técnica ejecutable" if lang == "es" else "the web shows the findings; the notebook is the executable technical part"
+    sec = norm(page.evaluate("document.getElementById('method').textContent"))
+    links = page.evaluate("[...document.querySelectorAll('#method a[href]')].map(a => ({h: a.getAttribute('href'), rel: a.rel}))")
+    nb = [l for l in links if "colab.research" in l["h"] or l["h"].endswith(".ipynb")]
+    check(f"{tag} U15 label and one-line role of the notebook", label in sec and sentence in sec.lower())
+    if enabled:
+        ok = any(l["h"] == colab_url and "noopener" in l["rel"] for l in nb) and any(l["h"] == ipynb_url for l in nb)
+        check(f"{tag} U15 enabled: links to COLAB_URL and IPYNB_URL with rel=noopener", ok)
+    else:
+        check(f"{tag} U15 disabled: plain text with the note and no href", not nb and note in sec, f"links={nb}")
+
+
 # ---------------------------------------------------------------- U8
 def u8(browser, url, corpus, qu):
     cache: dict[str, set[str]] = {}
@@ -223,6 +243,7 @@ def u8(browser, url, corpus, qu):
             ext = [r for r in reqs if urlparse(r).scheme in ("http", "https") and urlparse(r).netloc != urlparse(url).netloc
                    and urlparse(r).hostname not in ALLOWED_HOSTS]
             check(f"{tag} no requests to external domains", not ext, str(ext[:3]))
+            colab_check(page, tag, lang)
             check(f"{tag} console without errors", not logs, str(logs[:2]))
             if lang == "es":
                 dots = DOT_DECIMAL.findall(sec)
