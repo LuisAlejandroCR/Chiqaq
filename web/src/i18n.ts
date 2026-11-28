@@ -1,11 +1,19 @@
 // i18n.ts: ES/EN dictionary for the whole page, initial language from navigator.language, remembered choice, html lang sync.
 // Identifiers (QU1001, KH0519, S1/S2, p_bh, BH, PREREGISTRO.md) are never translated; the ES text is neutral Peruvian Spanish.
 
+import * as s_onboarding from './strings/onboarding';
+import * as s_khipu from './strings/khipu';
+import * as s_spine from './strings/spine';
+import * as s_compare from './strings/compare';
+import * as s_method from './strings/method';
+import * as s_khipu3d from './strings/khipu3d';
+import * as s_legibility from './strings/legibility';
+
 export type Lang = 'es' | 'en';
 export const LANGS: readonly Lang[] = ['es', 'en'];
 export const STORAGE_KEY = 'chiqaq-lang';
 
-const EN = {
+const EN_CORE = {
   // ---- static page ----
   'meta.description': 'Chiqaq: does the Huánuco 1549 signature appear in the khipu corpus more often than chance allows?',
   'skip': 'Skip to content',
@@ -359,9 +367,12 @@ const EN = {
   'puzzle.missing': 'The QU1001 view is not loaded, so the challenge cannot be built.',
 } as const;
 
+/** Core dictionary plus the per-role modules of strings/ (a module key overrides a core key). */
+const EN = { ...EN_CORE, ...s_onboarding.EN, ...s_khipu.EN, ...s_spine.EN, ...s_compare.EN, ...s_method.EN, ...s_khipu3d.EN, ...s_legibility.EN };
+
 export type Key = keyof typeof EN;
 
-const ES: Record<Key, string> = {
+const ES_CORE: Record<keyof typeof EN_CORE, string> = {
   'meta.description': 'Chiqaq: ¿la firma de Huánuco 1549 aparece en el corpus de khipus más veces de lo que permite el azar?',
   'skip': 'Saltar al contenido',
   'footer': 'Una coincidencia es una estructura compatible, no una traducción.',
@@ -702,6 +713,8 @@ const ES: Record<Key, string> = {
   'puzzle.vOther': 'Los totales cuadran, pero esta no es la disposición del modelo: otras combinaciones dan las mismas sumas. Por eso la regla mira también colores y grupos.',
   'puzzle.missing': 'La vista de QU1001 no está cargada, así que el reto no se puede armar.',
 };
+
+const ES: Record<Key, string> = { ...ES_CORE, ...s_onboarding.ES, ...s_khipu.ES, ...s_spine.ES, ...s_compare.ES, ...s_method.ES, ...s_khipu3d.ES, ...s_legibility.ES };
 
 export const DICT: Record<Lang, Record<Key, string>> = { en: EN, es: ES };
 

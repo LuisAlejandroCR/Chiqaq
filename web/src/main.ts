@@ -4,6 +4,9 @@ import './style.css';
 import './v3.css';
 import './reto.css';
 import './cover.css';
+import './compare.css';
+import './method.css';
+import './khipu3d.css';
 import { loadCorpus, loadViews } from './data';
 import { buildHeader, initTheme } from './header';
 import { buildHero } from './hero';
@@ -25,6 +28,12 @@ import { buildReto } from './retoView';
 import { buildCover } from './cover';
 import { buildGlossary, initTerms } from './terms';
 import { el } from './util';
+import { initExtra } from './extra';
+import { buildCompare } from './compare';
+import { buildMethod } from './method';
+import { buildKhipu3d } from './khipu3d';
+import { buildDigitize } from './digitize';
+import { buildClosing } from './closing';
 
 initTheme();
 
@@ -58,8 +67,14 @@ async function build(): Promise<void> {
   buildChance(get('ch4'), views);
   buildFive(get('ch5'), views, corpus);
   buildSearch(get('search'), views);
+  buildCompare(get('search'));
+  buildMethod(get('method'));
+  buildKhipu3d(get('khipu3d'));
+  buildDigitize(get('digitize'));
+  buildClosing(get('closing'));
   buildGlossary(get('glosario'));
   addWhy();
+  initExtra(get('top'));
   initTerms();
   initReveal();
   anchors.model = model;
@@ -74,6 +89,7 @@ function addWhy(): void {
     const head = document.querySelector(`#ch${n} h${n === 0 ? 1 : 2}`);
     if (!head) continue;
     const p = el('p', 'matters');
+    p.dataset.extra = '';
     p.append(el('b', 'matters-label', `${t('why.label')} `), document.createTextNode(t(`why.${n}` as Key)));
     head.after(p);
   }
