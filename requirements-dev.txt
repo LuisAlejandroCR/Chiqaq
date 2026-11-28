@@ -1,0 +1,4 @@
+# requirements-dev.txt: pinned test dependencies (pytest, hypothesis) on top of requirements.txt.
+-r requirements.txt
+pytest==9.1.1
+hypothesis==6.170.23
