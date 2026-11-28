@@ -1,17 +1,19 @@
-// timeline.ts: dated milestones of the khipu shown in the History tab. Every reference was checked on 2026-11-28: its
-// record (DOI via Crossref and doi.org, or the Library of Congress catalog) and its wording against the abstract or the full
-// text. A milestone that could not be checked (the 1549 Huánuco inspection: no record of the Helmer edition) is not listed.
+// timeline.ts: dated milestones of the khipu shown in the History tab; every milestone carries a reference checked on
+// 2026-11-28 against its DOI record (Crossref + doi.org) or the Library of Congress catalog. The 1549 edition (Mori and Malpartida, 1967)
+// has no DOI: its data are taken from the bibliography of Ordóñez (2019), which has one, and it is cited as such.
 import type { Lang } from './i18n';
 
 export interface Reference {
   cite: string; // authors, year, title, journal or publisher
-  href: string; // https://doi.org/... or the publisher's page
+  href?: string; // https://doi.org/... or the publisher's page; absent only for a source that has no DOI or page
 }
 
 export interface Milestone {
   year: Record<Lang, string>;
   text: Record<Lang, string>;
-  ref: Reference;
+  /** second sentence with the model figures: {l} and {r} are filled from the cords of the model */
+  model?: Record<Lang, string>;
+  refs: Reference[];
 }
 
 const URTON_2014: Reference = {
@@ -35,7 +37,7 @@ export const TIMELINE: Milestone[] = [
       es: 'Hay khipus del Horizonte Medio, probablemente wari, anteriores a los incas.',
       en: 'Khipus from the Middle Horizon, probably Wari, predate the Inka.',
     },
-    ref: URTON_2014,
+    refs: [URTON_2014],
   },
   {
     year: { es: 'Siglos XV–XVI', en: '15th–16th centuries' },
@@ -43,21 +45,49 @@ export const TIMELINE: Milestone[] = [
       es: 'En el Imperio inca, los khipus registraban datos de censo y tributo que pasaban entre niveles administrativos (estudio de 21 khipus de Puruchuco).',
       en: 'In the Inka Empire, khipus recorded census and tribute data passed between administrative levels (a study of 21 khipus from Puruchuco).',
     },
-    ref: {
-      cite: 'Urton, G., & Brezine, C. J. (2005). Khipu Accounting in Ancient Peru. Science, 309(5737), 1065–1067.',
-      href: 'https://doi.org/10.1126/science.1113426',
-    },
+    refs: [{
+        cite: 'Urton, G., & Brezine, C. J. (2005). Khipu Accounting in Ancient Peru. Science, 309(5737), 1065–1067.',
+        href: 'https://doi.org/10.1126/science.1113426',
+      }],
   },
   {
-    year: { es: '1582–1583', en: '1582–1583' },
+    year: { es: '1549', en: '1549' },
     text: {
-      es: 'Al Tercer Concilio Limense se le atribuye una prohibición de los khipus; no fue universal, y su desuso fue gradual.',
-      en: 'A ban on khipus is attributed to the Third Council of Lima; it was not universal, and their decline was gradual.',
+      es: 'En 1549, una visita colonial a los chupaychos de Huánuco registró los servicios que prestaban al Inca.',
+      en: 'In 1549 a colonial inspection of the Chupaychu of Huánuco recorded the services they rendered to the Inca.',
     },
-    ref: {
-      cite: 'Brokaw, G. (2013). La recepción del quipu en el siglo XVI. En El quipu colonial: estudios y materiales (pp. 119–144). Pontificia Universidad Católica del Perú.',
-      href: 'https://doi.org/10.18800/9786124146275.004',
+    model: {
+      es: 'El modelo del reto lee ese registro en dos bloques: {l} y {r}.',
+      en: 'The challenge model reads that record as two blocks: {l} and {r}.',
     },
+    refs: [
+      {
+        cite: 'Mori, J., & Malpartida, H. (1967 [1549]). La visitación de los pueblos de los indios chupachos. En J. V. Murra (ed.), Visita de la provincia de León de Huánuco en 1562 (pp. 289–310). Huánuco: Universidad Nacional Hermilio Valdizán. (Sin DOI; datos tomados de la bibliografía de Ordóñez, 2019.)',
+      },
+      {
+        cite: "Ordóñez, C. J. (2019). Mit'a para el inca: conexiones entre la construcción del palacio de Huánuco Pampa y la contribución de los grupos étnicos locales. Estudios Atacameños, 62, 5–41. https://doi.org/10.22199/issn.0718-1043-2019-0001",
+        href: 'https://doi.org/10.22199/issn.0718-1043-2019-0001',
+      },
+      {
+        cite: 'Hackatón Quipu 2026. Bases del reto: modelo de Huánuco en dos bloques. https://hackatonquipu.com/bases',
+        href: 'https://hackatonquipu.com/bases',
+      },
+      {
+        cite: 'Julien, C. J. (1988). How Inca Decimal Administration Worked. Ethnohistory, 35(3), 257–279. https://doi.org/10.2307/481802',
+        href: 'https://doi.org/10.2307/481802',
+      },
+    ],
+  },
+  {
+    year: { es: '1583', en: '1583' },
+    text: {
+      es: 'A partir del Tercer Concilio Limense (1583) hay menos referencias a khipus; la prohibición que se le atribuye no fue universal.',
+      en: 'After the Third Council of Lima (1583) references to khipus become scarcer; the ban attributed to it was not universal.',
+    },
+    refs: [{
+        cite: 'Brokaw, G. (2013). La recepción del quipu en el siglo XVI. En El quipu colonial: estudios y materiales (pp. 119–144). Lima: PUCP. https://doi.org/10.18800/9786124146275.004',
+        href: 'https://doi.org/10.18800/9786124146275.004',
+      }],
   },
   {
     year: { es: '1912', en: '1912' },
@@ -65,18 +95,20 @@ export const TIMELINE: Milestone[] = [
       es: 'L. Leland Locke describe la lectura decimal de los nudos: un nudo simple vale 1, 10 o 100 según su fila respecto de la cuerda principal.',
       en: 'L. Leland Locke describes the decimal reading of the knots: a single knot is 1, 10 or 100 by its row from the main cord.',
     },
-    ref: LOCKE_1912,
+    refs: [LOCKE_1912],
   },
   {
     year: { es: '1981', en: '1981' },
     text: {
-      es: 'Marcia y Robert Ascher publican Code of the Quipu, un estudio de medios, matemáticas y cultura (University of Michigan Press).',
-      en: 'Marcia and Robert Ascher publish Code of the Quipu, a study in media, mathematics and culture (University of Michigan Press).',
+      es: 'Marcia y Robert Ascher publican *Code of the Quipu*, un estudio de medios, matemáticas y cultura (*University of Michigan Press*).',
+      en: 'Marcia and Robert Ascher publish *Code of the Quipu*, a study in media, mathematics and culture (*University of Michigan Press*).',
     },
-    ref: {
-      cite: 'Ascher, M., & Ascher, R. (1981). Code of the Quipu: A Study in Media, Mathematics, and Culture. Ann Arbor: University of Michigan Press. Library of Congress, LCCN 80025409.',
-      href: 'https://lccn.loc.gov/80025409',
-    },
+    refs: [
+      {
+        cite: 'Ascher, M., & Ascher, R. (1981). Code of the Quipu: A Study in Media, Mathematics, and Culture. Ann Arbor: University of Michigan Press. Library of Congress, LCCN 80025409.',
+        href: 'https://lccn.loc.gov/80025409',
+      },
+    ],
   },
   {
     year: { es: 'Hoy', en: 'Today' },
@@ -84,9 +116,9 @@ export const TIMELINE: Milestone[] = [
       es: 'El Open Khipu Repository reúne datos abiertos de los khipus de estilo inca que se conservan.',
       en: 'The Open Khipu Repository holds open data on extant Inka-style khipus.',
     },
-    ref: {
-      cite: 'OKR Team (2025). The Open Khipu Repository (v2.1.0) [Dataset]. Zenodo.',
-      href: 'https://doi.org/10.5281/zenodo.18025748',
-    },
+    refs: [{
+        cite: 'OKR Team (2025). The Open Khipu Repository (v2.1.0) [Dataset]. Zenodo.',
+        href: 'https://doi.org/10.5281/zenodo.18025748',
+      }],
   },
 ];
