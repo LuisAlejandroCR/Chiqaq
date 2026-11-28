@@ -38,6 +38,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   // ---- cords column ----
   const heads = el('p', 'hdr-chance', t('chance.heading', { id: view.id, kh: view.kh ? ' · ' + view.kh : '' }));
   left.append(heads);
+  left.append(el('p', 'viewer-hint', t('viewer.hint')));
   const canvas = new KhipuCanvas(left, view, { height: 260, label: t('chance.shuffledLabel', { id: view.id }), minCell: 40, extraBottom: 36, cordWidth: 3 });
   anchors.chance = canvas;
   const arrows = svg('svg', { class: 'swap-arrows', 'aria-hidden': 'true' });

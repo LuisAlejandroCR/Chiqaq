@@ -48,6 +48,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
     const nx = view.cords[i + 1];
     if (nx && nx.group_s1 !== c.group_s1) bounds.push(i);
   });
+  stageBox.append(el('p', 'viewer-hint', t('viewer.hint')));
   const canvas = new KhipuCanvas(stageBox, view, {
     height: 300,
     label: t('sig.label', { id: view.id }),

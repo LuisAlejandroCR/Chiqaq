@@ -14,6 +14,8 @@ export function buildHero(host: HTMLElement, view: KhipuView | null): KhipuCanva
     return null;
   }
   const small = window.innerWidth < 720;
+  // the interaction instruction goes ABOVE the cords, so it is read on arrival even if the pointer already rests on them
+  stage.append(el('p', 'viewer-hint', t('hero.hint')));
   const canvas = new KhipuCanvas(stage, view, {
     height: small ? 330 : 400,
     label: t('hero.label', { id: view.id }),
@@ -26,10 +28,7 @@ export function buildHero(host: HTMLElement, view: KhipuView | null): KhipuCanva
   const left = el('div');
   const h1 = el('h1', undefined, t('hero.title'));
   h1.id = 'h0';
-  const hint = el('p', 'hero-hint', t('hero.hint'));
-  const toSearch = el('a', 'hero-search', t('hero.searchLink'));
-  toSearch.setAttribute('href', '#search');
-  left.append(h1, hint, toSearch);
+  left.append(h1);
   const code = el('div', 'hero-code', `${view.id} · CONTROL · CHIQAQ`);
   meta.append(left, code);
   stage.append(meta);

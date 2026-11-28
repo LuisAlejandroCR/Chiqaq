@@ -3,6 +3,7 @@
 import type { KhipuView, Rgb } from './types';
 import { Rope, windAt } from './physics';
 import { readoutText } from './model';
+import { highlightBox, selectedCord } from './highlight';
 import { t } from './i18n';
 import { cssVar, easeIO, el, reduced, reducedMotionQuery } from './util';
 
@@ -93,7 +94,6 @@ export class KhipuCanvas {
     this.readout = el('div', 'khipu-readout mono', readoutText(view, null));
     this.readout.setAttribute('aria-live', 'polite');
     this.readout.setAttribute('aria-atomic', 'true');
-    this.readout.setAttribute('role', 'status');
     this.list = el('ul', 'sr-only');
     this.list.setAttribute('role', 'listbox');
     this.list.id = `${this.uid}-list`;
@@ -394,11 +394,12 @@ export class KhipuCanvas {
       for (let i = 0; i < this.ropes.length; i++) this.paintCord(this.dense(this.ropes[i]), i, this.cordAlpha, true);
     }
     ctx.globalAlpha = 1;
-    if (this.focusIdx >= 0) {
-      const r = this.ropes[this.focusIdx];
+    const sel = selectedCord(this.hover, this.focusIdx);
+    if (sel >= 0) {
+      const b = highlightBox(this.ropes[sel].x[0], this.cell, this.h);
       ctx.strokeStyle = this.pal.signal;
       ctx.lineWidth = 2;
-      ctx.strokeRect(r.x[0] - this.cell / 2 + 2, 2, this.cell - 4, this.h - 4);
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
     }
   }
 
@@ -645,9 +646,18 @@ export class KhipuCanvas {
   }
 
   /** Shows cord i in the fixed strip under the canvas (never over the cords); -1 returns the strip to its idle hint. */
-  private showTip(i: number): void {
+  private showTip(i: number, announce = false): void {
     const text = readoutText(this.view, i < 0 ? null : this.view.cords[i].order);
-    if (this.readout.textContent !== text) this.readout.textContent = text;
+    if (this.readout.textContent !== text) {
+      if (announce) {
+        this.readout.textContent = text;
+      } else {
+        // silent update (leaving the viewer, keyboard moves): the listbox already announces keyboard focus, and the idle hint must not be read out
+        this.readout.removeAttribute('aria-live');
+        this.readout.textContent = text;
+        requestAnimationFrame(() => this.readout.setAttribute('aria-live', 'polite'));
+      }
+    }
     this.readout.classList.toggle('on', i >= 0);
   }
 
@@ -668,7 +678,7 @@ export class KhipuCanvas {
       const h = this.hit(p, e.pointerType === 'touch' ? 20 : 12);
       if (h !== this.hover) {
         this.hover = h;
-        this.showTip(h);
+        this.showTip(selectedCord(h, this.focusIdx), h >= 0);
         if (h >= 0) this.vibrate(h);
       }
       this.invalidate();
@@ -677,7 +687,8 @@ export class KhipuCanvas {
       const p = this.toLocal(e);
       const h = this.hit(p, e.pointerType === 'touch' ? 22 : 14);
       this.hover = h;
-      this.showTip(h);
+      if (h >= 0) this.focusIdx = h; // a tap or click also moves the keyboard selection, so box and strip never disagree
+      this.showTip(selectedCord(this.hover, this.focusIdx), h >= 0);
       if (h >= 0) this.vibrate(h, 9);
       if (h >= 0 && !reduced()) {
         const r = this.ropes[h];
@@ -704,7 +715,7 @@ export class KhipuCanvas {
       this.lastPtr = null;
       if (this.grab.rope < 0) {
         this.hover = -1;
-        if (this.focusIdx < 0) this.showTip(-1);
+        this.showTip(this.focusIdx);
         this.invalidate();
       }
     });
