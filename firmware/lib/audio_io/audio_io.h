@@ -29,4 +29,12 @@ size_t record(int16_t* out, size_t n, StopFn stop, void* ctx = nullptr);
 
 uint32_t rms(const int16_t* pcm, size_t n);
 
+// Background player (FreeRTOS task on core 0) so the panel keeps animating and the button keeps working while a
+// phrase plays. Once started, use only the *_async calls for the speaker. pcm must stay valid until it finishes.
+bool start_player();
+void play_async(const int16_t* pcm, size_t n, float gain = 1.0f);
+void beep_async(uint32_t hz, uint32_t ms);
+void stop_playback();  // returns once the speaker is idle
+bool busy();
+
 }  // namespace audio

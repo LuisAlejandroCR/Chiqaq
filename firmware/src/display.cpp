@@ -284,6 +284,13 @@ void Display::Impl::draw_footer(const Machine& m, const Scene& sc, uint32_t now)
   footer.pushSprite(0, FOOTER_Y);
 }
 
+lgfx::LGFX_Device& Display::lcd() { return p_->lcd; }
+
+void Display::invalidate() {
+  p_->header_key = 0xFFFFFFFF;
+  p_->footer_key = 0xFFFFFFFF;
+}
+
 void Display::frame(const Machine& m, uint32_t now) {
   Impl& d = *p_;
   const Scene sc = m.scene(now);

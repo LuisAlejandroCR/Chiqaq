@@ -30,3 +30,6 @@ __pycache__/
 # generated pipeline output: only small JSON views are tracked under web/public/data
 web/public/data/*
 !web/public/data/*.json
+
+# Device voice blob rendered by firmware/tools/make_voice.py (local TTS); regenerate, do not commit
+firmware/voice/voice.bin

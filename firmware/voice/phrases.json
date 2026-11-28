@@ -1,0 +1,57 @@
+{
+  "_about": "Device voice phrases. 'say' is what the local TTS reads (numbers written so the voice reads them right); 'source' is where every figure comes from in this repo. Rendered by firmware/tools/make_voice.py into voice.bin (not committed).",
+  "voices": {
+    "es": "Microsoft Sabina Desktop",
+    "en": "Microsoft Zira Desktop"
+  },
+  "phrases": [
+    {
+      "key": "tour0",
+      "source": "README.md (Result); PREREGISTRO.md",
+      "es": "Esto es Chíkak: una regla sellada antes de mirar los datos busca una firma en los khipus.",
+      "en": "This is Chiqaq: a rule sealed before looking at the data searches the khipus for a signature."
+    },
+    {
+      "key": "tour1",
+      "source": "docs/specs/acceptance.md (26 pendant cords); README.md (Positive control QU1001); PREREGISTRO.md section 7",
+      "es": "Este es Q U mil uno, de Huánuco: 26 cuerdas. Es el control, la firma que se busca.",
+      "en": "This is Q U one thousand one, from Huánuco: 26 cords. It is the control, the signature searched for."
+    },
+    {
+      "key": "tour2",
+      "source": "README.md (Limits, asymmetry kept as recorded); PREREGISTRO.md Open issues 5",
+      "es": "Completa el khipu: 2000 a la izquierda, 1880 a la derecha. El modelo esperaba 2000 en ambos.",
+      "en": "Complete the khipu: 2000 on the left, 1880 on the right. The model expected 2000 in both."
+    },
+    {
+      "key": "tour3",
+      "source": "web/public/data/corpus.json (segmentations, survivors_bh); README.md (Result)",
+      "es": "En 605 registros: cero compatibles, cuatrocientos cincuenta y cinco no compatibles, 150 no evaluables.",
+      "en": "In 605 records: zero compatible, 455 not compatible, 150 not evaluable."
+    },
+    {
+      "key": "tour4",
+      "source": "README.md (Negative control: S2 10.2 %, limit 1 %); PREREGISTRO.md Erratum 1",
+      "es": "El azar: la regla acepta un 10 por ciento de copias barajadas; el límite era 1 por ciento.",
+      "en": "Chance: the rule accepts 10 percent of shuffled copies; the limit was 1 percent."
+    },
+    {
+      "key": "tour5",
+      "source": "README.md (Result, Reading); PREREGISTRO.md Amendment 1 and Erratum 1",
+      "es": "Con esta regla, tal como se preregistró, no hay evidencia de la firma en el corpus; los controles muestran que la regla es demasiado permisiva para separar señal de azar.",
+      "en": "With this rule, as preregistered, there is no evidence of the signature in the corpus; the controls show the rule is too permissive to separate signal from chance."
+    },
+    {
+      "key": "nounder",
+      "source": "-",
+      "es": "No te entendí. Mantén el botón y pregunta otra vez.",
+      "en": "I did not understand. Hold the button and ask again."
+    },
+    {
+      "key": "nolink",
+      "source": "-",
+      "es": "Sin conexión con la laptop.",
+      "en": "No link to the laptop."
+    }
+  ]
+}

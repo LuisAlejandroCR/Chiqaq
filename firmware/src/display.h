@@ -6,6 +6,8 @@
 
 #include "machine.h"
 
+namespace lgfx { inline namespace v1 { class LGFX_Device; } }
+
 class Display {
  public:
   // Returns false when a PSRAM sprite could not be allocated.
@@ -14,6 +16,10 @@ class Display {
   void frame(const khipu::Machine& m, uint32_t now);
   // Frames per second over the last second (0 until a second has passed).
   float fps() const { return fps_; }
+  // Full-screen cards (button guide, voice answers) draw on the panel directly; frame() is not called meanwhile.
+  lgfx::LGFX_Device& lcd();
+  // Forget the cached header and footer so the next frame() redraws them over a card.
+  void invalidate();
 
  private:
   struct Impl;

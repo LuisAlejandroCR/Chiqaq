@@ -15,6 +15,32 @@ constexpr i2s_port_t MIC = I2S_NUM_0;
 bool spk_ok = false;
 bool mic_ok = false;
 
+TaskHandle_t player = nullptr;
+const int16_t* volatile req_pcm = nullptr;
+volatile size_t req_n = 0;
+volatile float req_gain = 1.0f;
+volatile bool abort_play = false;
+volatile bool playing = false;
+int16_t beep_buf[SAMPLE_RATE / 2];  // up to 500 ms
+
+void player_task(void*) {
+  for (;;) {
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    const int16_t* pcm = req_pcm;
+    const size_t n = req_n;
+    const float gain = req_gain;
+    abort_play = false;
+    playing = true;
+    size_t i = 0;
+    while (i < n && !abort_play) {
+      const size_t k = (n - i) < 256 ? (n - i) : 256;
+      play(pcm + i, k, gain);
+      i += k;
+    }
+    playing = false;
+  }
+}
+
 int16_t clip(float v) {
   // Soft limiter above 80% of full scale so loud phrases do not crackle.
   const float lim = 26000.f;
@@ -139,6 +165,42 @@ size_t record(int16_t* out, size_t n, StopFn stop, void* ctx) {
   }
   i2s_stop(MIC);
   return got;
+}
+
+bool start_player() {
+  if (player) return true;
+  return xTaskCreatePinnedToCore(player_task, "player", 4096, nullptr, 3, &player, 0) == pdPASS;
+}
+
+void stop_playback() {
+  abort_play = true;
+  while (playing) vTaskDelay(1);
+}
+
+bool busy() { return playing; }
+
+void play_async(const int16_t* pcm, size_t n, float gain) {
+  if (!player) return;
+  stop_playback();
+  req_pcm = pcm;
+  req_n = n;
+  req_gain = gain;
+  playing = true;  // set before the task wakes, so busy() is true right away
+  xTaskNotifyGive(player);
+}
+
+void beep_async(uint32_t hz, uint32_t ms) {
+  stop_playback();
+  size_t n = SAMPLE_RATE * ms / 1000;
+  if (n > sizeof(beep_buf) / sizeof(beep_buf[0])) n = sizeof(beep_buf) / sizeof(beep_buf[0]);
+  const size_t fade = SAMPLE_RATE / 200;
+  for (size_t t = 0; t < n; ++t) {
+    float a = 0.5f;
+    if (t < fade) a *= static_cast<float>(t) / fade;
+    if (n - t < fade) a *= static_cast<float>(n - t) / fade;
+    beep_buf[t] = static_cast<int16_t>(a * 32767.f * sinf(2.f * static_cast<float>(M_PI) * hz * t / SAMPLE_RATE));
+  }
+  play_async(beep_buf, n, 1.0f);
 }
 
 uint32_t rms(const int16_t* pcm, size_t n) {

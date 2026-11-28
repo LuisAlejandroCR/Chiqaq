@@ -2,6 +2,7 @@
 // real contract fixtures from ../contracts/fixtures. Run with: pio test -e native
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <string>
@@ -15,6 +16,7 @@
 #include "motion.h"
 #include "rope.h"
 #include "view.h"
+#include "voice.h"
 
 using namespace khipu;
 
@@ -717,6 +719,100 @@ void test_physics_runs_at_60hz_regardless_of_tick_rate() {
   TEST_ASSERT_TRUE_MESSAGE(f >= 89 && f <= 91, "1500 ms must be 90 physics frames (60 Hz), not 93 (16 ms steps)");
 }
 
+// ---- voice (voice.h) ----
+
+static std::vector<uint8_t> make_blob() {
+  std::vector<uint8_t> b = {'C', 'H', 'Q', 'V', 2, 0, 0, 0};
+  auto put = [&](const char* key, uint32_t off, uint32_t n) {
+    char k[16] = {};
+    strncpy(k, key, 15);
+    b.insert(b.end(), k, k + 16);
+    for (uint32_t v : {off, n}) for (int i = 0; i < 4; ++i) b.push_back(static_cast<uint8_t>(v >> (8 * i)));
+  };
+  put("es.tour0", 56, 2);
+  put("en.tour0", 60, 1);
+  for (int16_t v : {100, -200, 300}) { b.push_back(static_cast<uint8_t>(v & 0xFF)); b.push_back(static_cast<uint8_t>((v >> 8) & 0xFF)); }
+  return b;
+}
+
+void test_voice_blob_finds_phrases() {
+  const auto b = make_blob();
+  const Phrase es = find_phrase(b.data(), b.size(), "es.tour0");
+  TEST_ASSERT_EQUAL_UINT32(2, es.n);
+  TEST_ASSERT_EQUAL_INT16(100, es.pcm[0]);
+  TEST_ASSERT_EQUAL_INT16(-200, es.pcm[1]);
+  const Phrase en = find_phrase(b.data(), b.size(), "en.tour0");
+  TEST_ASSERT_EQUAL_UINT32(1, en.n);
+  TEST_ASSERT_EQUAL_INT16(300, en.pcm[0]);
+  TEST_ASSERT_NULL(find_phrase(b.data(), b.size(), "es.tour9").pcm);
+}
+
+void test_voice_blob_rejects_bad_input() {
+  auto b = make_blob();
+  TEST_ASSERT_NULL(find_phrase(b.data(), 6, "es.tour0").pcm);
+  TEST_ASSERT_NULL(find_phrase(b.data(), b.size() - 2, "en.tour0").pcm);  // data cut short
+  b[0] = 'X';
+  TEST_ASSERT_NULL(find_phrase(b.data(), b.size(), "es.tour0").pcm);
+}
+
+void test_ulaw_round_trip_error_is_small() {
+  for (int v = -32000; v <= 32000; v += 37) {
+    const int back = ulaw_decode(ulaw_encode(static_cast<int16_t>(v)));
+    const int err = abs(back - v);
+    TEST_ASSERT_TRUE_MESSAGE(err <= 16 || err <= abs(v) / 16, "mu-law error above 1/16");
+  }
+  TEST_ASSERT_EQUAL_INT16(0, ulaw_decode(ulaw_encode(0)));
+}
+
+void test_resample_halves_and_doubles() {
+  int16_t in[8] = {1000, 1000, -2000, -2000, 4000, 4000, 0, 0};
+  uint8_t u[4];
+  TEST_ASSERT_EQUAL_UINT32(4, down_to_ulaw(in, 8, u));
+  int16_t out[8];
+  up_from_ulaw(u, 4, out);
+  TEST_ASSERT_INT_WITHIN(64, 1000, out[0]);
+  TEST_ASSERT_INT_WITHIN(64, -2000, out[2]);
+  TEST_ASSERT_INT_WITHIN(64, (1000 - 2000) / 2, out[1]);
+  TEST_ASSERT_INT_WITHIN(4000 / 16, 4000, out[4]);  // mu-law step near 4000 is 128
+}
+
+// RMS traces measured on the board (2026-11-28, audio_check, 100 ms chunks): beep echo first, silence 100-230,
+// voice 300-820 at about 30 cm.
+static VoiceGate board_gate() { return VoiceGate{450, 280, 3, 12, 40}; }
+
+void test_gate_silence_is_no_voice() {
+  VoiceGate g = board_gate();
+  const uint32_t silent[] = {1252, 481, 157, 137, 119, 121, 126, 110, 138, 232, 229, 148, 115, 102, 148, 109, 112, 117,
+                             119, 126, 195, 184, 213, 177, 229, 239, 150, 160, 170, 180, 190, 200, 210, 220, 200, 190,
+                             180, 170, 160, 150};
+  VoiceGate::Verdict v = VoiceGate::Verdict::Continue;
+  for (uint32_t r : silent) {
+    v = g.feed(r);
+    if (v != VoiceGate::Verdict::Continue) break;
+  }
+  TEST_ASSERT_EQUAL(static_cast<int>(VoiceGate::Verdict::StopNoVoice), static_cast<int>(v));
+}
+
+void test_gate_voice_then_silence_stops_with_voice() {
+  VoiceGate g = board_gate();
+  const uint32_t take[] = {1243, 513, 308, 324, 205, 255, 111, 74, 114, 236, 369, 369, 162, 190, 427, 455, 823, 436, 243,
+                           287, 379, 265, 336, 129, 112, 179, 362, 351, 179, 270};
+  VoiceGate::Verdict v = VoiceGate::Verdict::Continue;
+  for (uint32_t r : take) v = g.feed(r);
+  TEST_ASSERT_TRUE(g.heard);  // 455 and 823 count as voice; the beep echo in the first chunks does not
+  TEST_ASSERT_EQUAL(static_cast<int>(VoiceGate::Verdict::Continue), static_cast<int>(v));
+  for (int i = 0; i < 12 && v == VoiceGate::Verdict::Continue; ++i) v = g.feed(150);
+  TEST_ASSERT_EQUAL(static_cast<int>(VoiceGate::Verdict::StopVoice), static_cast<int>(v));
+}
+
+void test_gate_ignores_the_start_click() {
+  VoiceGate g = board_gate();
+  g.feed(2000);
+  g.feed(1500);
+  g.feed(900);
+  TEST_ASSERT_FALSE(g.heard);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_easing_endpoints_and_monotonic);
@@ -751,5 +847,12 @@ int main(int, char**) {
   RUN_TEST(test_machine_empty_bins_have_no_chance);
   RUN_TEST(test_machine_survives_clock_wrap);
   RUN_TEST(test_physics_runs_at_60hz_regardless_of_tick_rate);
+  RUN_TEST(test_voice_blob_finds_phrases);
+  RUN_TEST(test_voice_blob_rejects_bad_input);
+  RUN_TEST(test_ulaw_round_trip_error_is_small);
+  RUN_TEST(test_resample_halves_and_doubles);
+  RUN_TEST(test_gate_silence_is_no_voice);
+  RUN_TEST(test_gate_voice_then_silence_stops_with_voice);
+  RUN_TEST(test_gate_ignores_the_start_click);
   return UNITY_END();
 }
