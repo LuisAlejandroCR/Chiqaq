@@ -1,0 +1,761 @@
+{
+ "inputs": {
+  "okr_csv_sha256": "d0453883762b2511f72bf48672a7c018084d67d59fe12a4a11bc3ab6b9708e5e",
+  "khipu_db_sha256": "607913034a0f478c5c792025d0c3cab8a9a8f05223ed6bc9c2990122a8c1c4db",
+  "quipus_sqlite_sha256": "68e521b04b7e2b97e17e0615b3e3f497d7a3ba9e4dbf9a83e755535ba4128404"
+ },
+ "counts": {
+  "okr_kh": 702,
+  "khipu_db_kh": 619,
+  "corpus_kh_distinct": 597,
+  "corpus_records_with_cords": 588,
+  "corpus_kh_not_in_okr_csv": [],
+  "kh_issue_dates": {
+   "2/12/24": 630,
+   "12/19/25": 72
+  },
+  "kh_max": "KH0702"
+ },
+ "por_pais": [
+  {
+   "pais": "Peru",
+   "universo": 301,
+   "en_corpus": 242,
+   "fuera": 59,
+   "pct_universo": 42.9,
+   "pct_corpus": 40.5,
+   "cobertura_pct": 80.4
+  },
+  {
+   "pais": "Germany",
+   "universo": 189,
+   "en_corpus": 178,
+   "fuera": 11,
+   "pct_universo": 26.9,
+   "pct_corpus": 29.8,
+   "cobertura_pct": 94.2
+  },
+  {
+   "pais": "USA",
+   "universo": 127,
+   "en_corpus": 115,
+   "fuera": 12,
+   "pct_universo": 18.1,
+   "pct_corpus": 19.3,
+   "cobertura_pct": 90.6
+  },
+  {
+   "pais": "Sweden",
+   "universo": 20,
+   "en_corpus": 20,
+   "fuera": 0,
+   "pct_universo": 2.8,
+   "pct_corpus": 3.4,
+   "cobertura_pct": 100.0
+  },
+  {
+   "pais": "France",
+   "universo": 16,
+   "en_corpus": 16,
+   "fuera": 0,
+   "pct_universo": 2.3,
+   "pct_corpus": 2.7,
+   "cobertura_pct": 100.0
+  },
+  {
+   "pais": "Chile",
+   "universo": 12,
+   "en_corpus": 12,
+   "fuera": 0,
+   "pct_universo": 1.7,
+   "pct_corpus": 2.0,
+   "cobertura_pct": 100.0
+  },
+  {
+   "pais": "Switzerland",
+   "universo": 12,
+   "en_corpus": 2,
+   "fuera": 10,
+   "pct_universo": 1.7,
+   "pct_corpus": 0.3,
+   "cobertura_pct": 16.7
+  },
+  {
+   "pais": "England",
+   "universo": 6,
+   "en_corpus": 3,
+   "fuera": 3,
+   "pct_universo": 0.9,
+   "pct_corpus": 0.5,
+   "cobertura_pct": 50.0
+  },
+  {
+   "pais": "Israel",
+   "universo": 4,
+   "en_corpus": 0,
+   "fuera": 4,
+   "pct_universo": 0.6,
+   "pct_corpus": 0.0,
+   "cobertura_pct": 0.0
+  },
+  {
+   "pais": "Netherlands",
+   "universo": 4,
+   "en_corpus": 4,
+   "fuera": 0,
+   "pct_universo": 0.6,
+   "pct_corpus": 0.7,
+   "cobertura_pct": 100.0
+  },
+  {
+   "pais": "Scotland",
+   "universo": 4,
+   "en_corpus": 0,
+   "fuera": 4,
+   "pct_universo": 0.6,
+   "pct_corpus": 0.0,
+   "cobertura_pct": 0.0
+  },
+  {
+   "pais": "Canada",
+   "universo": 2,
+   "en_corpus": 1,
+   "fuera": 1,
+   "pct_universo": 0.3,
+   "pct_corpus": 0.2,
+   "cobertura_pct": 50.0
+  },
+  {
+   "pais": "Ecuador",
+   "universo": 2,
+   "en_corpus": 2,
+   "fuera": 0,
+   "pct_universo": 0.3,
+   "pct_corpus": 0.3,
+   "cobertura_pct": 100.0
+  },
+  {
+   "pais": "Austria",
+   "universo": 1,
+   "en_corpus": 1,
+   "fuera": 0,
+   "pct_universo": 0.1,
+   "pct_corpus": 0.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "pais": "Czech Republic",
+   "universo": 1,
+   "en_corpus": 1,
+   "fuera": 0,
+   "pct_universo": 0.1,
+   "pct_corpus": 0.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "pais": "Spain",
+   "universo": 1,
+   "en_corpus": 0,
+   "fuera": 1,
+   "pct_universo": 0.1,
+   "pct_corpus": 0.0,
+   "cobertura_pct": 0.0
+  }
+ ],
+ "tvd_pais": 0.055,
+ "por_continente": [
+  {
+   "continente": "Sudamérica",
+   "universo": 315,
+   "en_corpus": 256,
+   "fuera": 59,
+   "pct_universo": 44.9,
+   "pct_corpus": 42.9,
+   "cobertura_pct": 81.3
+  },
+  {
+   "continente": "Europa",
+   "universo": 254,
+   "en_corpus": 225,
+   "fuera": 29,
+   "pct_universo": 36.2,
+   "pct_corpus": 37.7,
+   "cobertura_pct": 88.6
+  },
+  {
+   "continente": "Norteamérica",
+   "universo": 129,
+   "en_corpus": 116,
+   "fuera": 13,
+   "pct_universo": 18.4,
+   "pct_corpus": 19.4,
+   "cobertura_pct": 89.9
+  },
+  {
+   "continente": "Otro/(vacío)",
+   "universo": 4,
+   "en_corpus": 0,
+   "fuera": 4,
+   "pct_universo": 0.6,
+   "pct_corpus": 0.0,
+   "cobertura_pct": 0.0
+  }
+ ],
+ "tvd_continente": 0.026,
+ "por_coleccion_top25": [
+  {
+   "coleccion": "Ethnologisches Museum",
+   "universo": 154,
+   "en_corpus": 153,
+   "fuera": 1,
+   "pct_universo": 21.9,
+   "pct_corpus": 25.6,
+   "cobertura_pct": 99.4
+  },
+  {
+   "coleccion": "Museo Nacional de Arqueología, Antropología e Historia del Perú",
+   "universo": 64,
+   "en_corpus": 49,
+   "fuera": 15,
+   "pct_universo": 9.1,
+   "pct_corpus": 8.2,
+   "cobertura_pct": 76.6
+  },
+  {
+   "coleccion": "Complejo arqueológico Inkawasi",
+   "universo": 52,
+   "en_corpus": 29,
+   "fuera": 23,
+   "pct_universo": 7.4,
+   "pct_corpus": 4.9,
+   "cobertura_pct": 55.8
+  },
+  {
+   "coleccion": "American Museum of Natural History",
+   "universo": 33,
+   "en_corpus": 33,
+   "fuera": 0,
+   "pct_universo": 4.7,
+   "pct_corpus": 5.5,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Museo Regional de Ica Adolfo Bermúdez Jenkins",
+   "universo": 32,
+   "en_corpus": 32,
+   "fuera": 0,
+   "pct_universo": 4.6,
+   "pct_corpus": 5.4,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Museo de Sitio de Pachacamac",
+   "universo": 32,
+   "en_corpus": 32,
+   "fuera": 0,
+   "pct_universo": 4.6,
+   "pct_corpus": 5.4,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Biblioteca Museo Temple Radicati",
+   "universo": 28,
+   "en_corpus": 25,
+   "fuera": 3,
+   "pct_universo": 4.0,
+   "pct_corpus": 4.2,
+   "cobertura_pct": 89.3
+  },
+  {
+   "coleccion": "Museo de Sitio Arturo Jiménez Borja – Puruchuco",
+   "universo": 24,
+   "en_corpus": 24,
+   "fuera": 0,
+   "pct_universo": 3.4,
+   "pct_corpus": 4.0,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Centro Mallqui, Museo Leymebamba",
+   "universo": 22,
+   "en_corpus": 22,
+   "fuera": 0,
+   "pct_universo": 3.1,
+   "pct_corpus": 3.7,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Världskulturmuseet",
+   "universo": 20,
+   "en_corpus": 20,
+   "fuera": 0,
+   "pct_universo": 2.8,
+   "pct_corpus": 3.4,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Dallas Museum of Art",
+   "universo": 19,
+   "en_corpus": 19,
+   "fuera": 0,
+   "pct_universo": 2.7,
+   "pct_corpus": 3.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Museum Fünf Kontinente",
+   "universo": 17,
+   "en_corpus": 17,
+   "fuera": 0,
+   "pct_universo": 2.4,
+   "pct_corpus": 2.8,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Musée du quai Branly - Jacques Chirac",
+   "universo": 16,
+   "en_corpus": 16,
+   "fuera": 0,
+   "pct_universo": 2.3,
+   "pct_corpus": 2.7,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Penn Museum",
+   "universo": 15,
+   "en_corpus": 15,
+   "fuera": 0,
+   "pct_universo": 2.1,
+   "pct_corpus": 2.5,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Peabody Museum of Archaeology and Ethnology",
+   "universo": 13,
+   "en_corpus": 13,
+   "fuera": 0,
+   "pct_universo": 1.9,
+   "pct_corpus": 2.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Museum der Kulturen",
+   "universo": 11,
+   "en_corpus": 1,
+   "fuera": 10,
+   "pct_universo": 1.6,
+   "pct_corpus": 0.2,
+   "cobertura_pct": 9.1
+  },
+  {
+   "coleccion": "Sitio arqueológico Huacones-Vilcahuasi",
+   "universo": 11,
+   "en_corpus": 0,
+   "fuera": 11,
+   "pct_universo": 1.6,
+   "pct_corpus": 0.0,
+   "cobertura_pct": 0.0
+  },
+  {
+   "coleccion": "Óscar Núñez del Prado",
+   "universo": 11,
+   "en_corpus": 11,
+   "fuera": 0,
+   "pct_universo": 1.6,
+   "pct_corpus": 1.8,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Banco Central de Reserva del Perú",
+   "universo": 7,
+   "en_corpus": 5,
+   "fuera": 2,
+   "pct_universo": 1.0,
+   "pct_corpus": 0.8,
+   "cobertura_pct": 71.4
+  },
+  {
+   "coleccion": "Museo Chileno de Arte Precolombino",
+   "universo": 7,
+   "en_corpus": 7,
+   "fuera": 0,
+   "pct_universo": 1.0,
+   "pct_corpus": 1.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "National Museum of the American Indian",
+   "universo": 7,
+   "en_corpus": 7,
+   "fuera": 0,
+   "pct_universo": 1.0,
+   "pct_corpus": 1.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Lowe Art Museum",
+   "universo": 6,
+   "en_corpus": 6,
+   "fuera": 0,
+   "pct_universo": 0.9,
+   "pct_corpus": 1.0,
+   "cobertura_pct": 100.0
+  },
+  {
+   "coleccion": "Brooklyn Museum",
+   "universo": 5,
+   "en_corpus": 4,
+   "fuera": 1,
+   "pct_universo": 0.7,
+   "pct_corpus": 0.7,
+   "cobertura_pct": 80.0
+  },
+  {
+   "coleccion": "Museo Amano",
+   "universo": 5,
+   "en_corpus": 4,
+   "fuera": 1,
+   "pct_universo": 0.7,
+   "pct_corpus": 0.7,
+   "cobertura_pct": 80.0
+  },
+  {
+   "coleccion": "Museo Larco",
+   "universo": 5,
+   "en_corpus": 5,
+   "fuera": 0,
+   "pct_universo": 0.7,
+   "pct_corpus": 0.8,
+   "cobertura_pct": 100.0
+  }
+ ],
+ "tvd_coleccion": 0.121,
+ "n_colecciones_okr": 69,
+ "n_colecciones_en_corpus": 49,
+ "colecciones_sin_corpus": [
+  [
+   "Sitio arqueológico Huacones-Vilcahuasi",
+   11
+  ],
+  [
+   "Maiman Collection (Deaccessioned)",
+   4
+  ],
+  [
+   "University of St Andrews",
+   4
+  ],
+  [
+   "Beloit College",
+   3
+  ],
+  [
+   "Lippisches Landesmuseum",
+   3
+  ],
+  [
+   "Michael C. Carlos Museum, Emory University",
+   3
+  ],
+  [
+   "The British Museum",
+   3
+  ],
+  [
+   "Dumbarton Oaks",
+   2
+  ],
+  [
+   "Linden Museum",
+   2
+  ],
+  [
+   "Museum für Völkerkunde",
+   2
+  ],
+  [
+   "Art, Design and Architecture Museum, UC Santa Barbara",
+   1
+  ],
+  [
+   "College of Southern Idaho",
+   1
+  ],
+  [
+   "Landesmuseum Hannover",
+   1
+  ],
+  [
+   "McGill University Library",
+   1
+  ],
+  [
+   "Museo Oro del Perú y Armas del Mundo",
+   1
+  ],
+  [
+   "Museo de América",
+   1
+  ],
+  [
+   "Museum am Rothenbaum, Kulturen und Kunste der Welt (MARKK)",
+   1
+  ],
+  [
+   "Stanford University Archaeology Collections",
+   1
+  ],
+  [
+   "Universidad de San Martín de Porres",
+   1
+  ],
+  [
+   "Weltkulturenmuseum",
+   1
+  ]
+ ],
+ "por_region_khipu_db_top20": [
+  {
+   "region": "(sin región)",
+   "universo": 485,
+   "en_corpus": 452,
+   "fuera": 33,
+   "pct_universo": 78.4,
+   "pct_corpus": 77.1,
+   "cobertura_pct": 93.2
+  },
+  {
+   "region": "\"Central Coast, Peru\"",
+   "universo": 27,
+   "en_corpus": 27,
+   "fuera": 0,
+   "pct_universo": 4.4,
+   "pct_corpus": 4.6,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "Puruchuco",
+   "universo": 24,
+   "en_corpus": 24,
+   "fuera": 0,
+   "pct_universo": 3.9,
+   "pct_corpus": 4.1,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "Chachapoyas",
+   "universo": 22,
+   "en_corpus": 22,
+   "fuera": 0,
+   "pct_universo": 3.6,
+   "pct_corpus": 3.8,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "\"South Coast, Peru\"",
+   "universo": 19,
+   "en_corpus": 19,
+   "fuera": 0,
+   "pct_universo": 3.1,
+   "pct_corpus": 3.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "\"Inka, Late Horizon\"",
+   "universo": 18,
+   "en_corpus": 18,
+   "fuera": 0,
+   "pct_universo": 2.9,
+   "pct_corpus": 3.1,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "unknown",
+   "universo": 14,
+   "en_corpus": 14,
+   "fuera": 0,
+   "pct_universo": 2.3,
+   "pct_corpus": 2.4,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "Nazca",
+   "universo": 6,
+   "en_corpus": 6,
+   "fuera": 0,
+   "pct_universo": 1.0,
+   "pct_corpus": 1.0,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "\"North-Central Coast, Peru\"",
+   "universo": 2,
+   "en_corpus": 2,
+   "fuera": 0,
+   "pct_universo": 0.3,
+   "pct_corpus": 0.3,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "\"Inka, Playa Miller\"",
+   "universo": 1,
+   "en_corpus": 1,
+   "fuera": 0,
+   "pct_universo": 0.2,
+   "pct_corpus": 0.2,
+   "cobertura_pct": 100.0
+  },
+  {
+   "region": "near Lima",
+   "universo": 1,
+   "en_corpus": 1,
+   "fuera": 0,
+   "pct_universo": 0.2,
+   "pct_corpus": 0.2,
+   "cobertura_pct": 100.0
+  }
+ ],
+ "tvd_region": 0.012,
+ "kh_fuera_de_khipu_db": {
+  "n": 83,
+  "sha256_of_sorted_ids": "3e7b4cab57bd765636192256f9083e32cd0f7361df94093715a7ea046a55fdcb"
+ },
+ "kh_fuera_de_khipu_db_pero_en_corpus": {
+  "n": 11,
+  "sha256_of_sorted_ids": "38f75b863cdada1da3e1ded987aeaa319d0cc717711eacc2e7d441c07f2543f8"
+ },
+ "holdout_nivel3_kh_publicos_fuera_del_corpus": {
+  "n": 105,
+  "sha256_of_sorted_ids": "39c6bb4acbbbc93d3d4368a268f921593a1c2d016e63a1ae1ae21418cae121bf"
+ },
+ "holdout_nivel3_a_fuera_de_khipu_db_y_del_corpus": {
+  "n": 72,
+  "sha256_of_sorted_ids": "72ef0bbdf98cbf1d6ef4c007f592eb0ca70dc1b5576d95bc53d708eacd420e34"
+ },
+ "holdout_nivel3_por_coleccion": [
+  [
+   "Complejo arqueológico Inkawasi",
+   23
+  ],
+  [
+   "Museo Nacional de Arqueología, Antropología e Historia del Perú",
+   15
+  ],
+  [
+   "Sitio arqueológico Huacones-Vilcahuasi",
+   11
+  ],
+  [
+   "Museum der Kulturen",
+   10
+  ],
+  [
+   "Maiman Collection (Deaccessioned)",
+   4
+  ],
+  [
+   "University of St Andrews",
+   4
+  ],
+  [
+   "Beloit College",
+   3
+  ],
+  [
+   "Biblioteca Museo Temple Radicati",
+   3
+  ],
+  [
+   "Lippisches Landesmuseum",
+   3
+  ],
+  [
+   "Michael C. Carlos Museum, Emory University",
+   3
+  ],
+  [
+   "The British Museum",
+   3
+  ],
+  [
+   "Ana Maria Soldi",
+   2
+  ],
+  [
+   "Banco Central de Reserva del Perú",
+   2
+  ],
+  [
+   "Dumbarton Oaks",
+   2
+  ],
+  [
+   "Linden Museum",
+   2
+  ],
+  [
+   "Museum für Völkerkunde",
+   2
+  ],
+  [
+   "Art, Design and Architecture Museum, UC Santa Barbara",
+   1
+  ],
+  [
+   "Brooklyn Museum",
+   1
+  ],
+  [
+   "College of Southern Idaho",
+   1
+  ],
+  [
+   "Ethnologisches Museum",
+   1
+  ],
+  [
+   "Landesmuseum Hannover",
+   1
+  ],
+  [
+   "McGill University Library",
+   1
+  ],
+  [
+   "Museo Amano",
+   1
+  ],
+  [
+   "Museo Oro del Perú y Armas del Mundo",
+   1
+  ],
+  [
+   "Museo de América",
+   1
+  ],
+  [
+   "Museum am Rothenbaum, Kulturen und Kunste der Welt (MARKK)",
+   1
+  ],
+  [
+   "Stanford University Archaeology Collections",
+   1
+  ],
+  [
+   "Universidad de San Martín de Porres",
+   1
+  ],
+  [
+   "Weltkulturenmuseum",
+   1
+  ]
+ ],
+ "holdout_nivel3_por_fecha_kh": {
+  "12/19/25": 72,
+  "2/12/24": 33
+ },
+ "kh_en_khipu_db_fuera_del_corpus": {
+  "n": 33,
+  "sha256_of_sorted_ids": "dc896e3de9abada0e4dba1c98bcf92c33207518afe0ff8416606bf57217c07c7"
+ }
+}
