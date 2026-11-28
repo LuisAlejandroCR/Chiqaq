@@ -1,0 +1,83 @@
+# ci.yml: continuous integration on push and pull request (Python checks, web build and output guard, publish-safety check).
+# Every step is conditional on the files it needs, so the workflow stays green on a branch that lacks them.
+name: ci
+on:
+  push:
+  pull_request:
+permissions: {}
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install runtime dependencies
+        if: hashFiles('requirements.txt') != ''
+        run: python -m pip install -r requirements.txt
+      - name: Install development dependencies
+        if: hashFiles('requirements-dev.txt') != ''
+        run: python -m pip install -r requirements-dev.txt
+      - name: Validate contract fixtures
+        if: hashFiles('contracts/validate.py') != ''
+        run: python contracts/validate.py
+      - name: Run tests
+        if: hashFiles('tests/**') != ''
+        run: python -m pytest -q
+      - name: Audit Python dependencies
+        if: hashFiles('requirements.txt') != ''
+        run: |
+          python -m pip install 'pip-audit==2.10.1'
+          pip-audit -r requirements.txt
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: hashFiles('web/package.json') != ''
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm ci --ignore-scripts
+      - name: Build
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm run build
+      - name: Refuse data, firmware or archives in the build output, and require headers
+        if: hashFiles('web/package.json') != ''
+        run: |
+          bad=$(find web/dist -type f \( -iname '*.csv' -o -iname '*.tsv' -o -iname '*.sqlite' -o -iname '*.sqlite3' -o -iname '*.db' -o -iname '*.zip' -o -iname '*.7z' -o -iname '*.tar' -o -iname '*.gz' -o -iname '*.bin' -o -iname '*.elf' -o -iname '*.uf2' -o -iname '.env*' \))
+          if [ -n "$bad" ]; then printf 'forbidden files in web/dist:\n%s\n' "$bad"; exit 1; fi
+          test -f web/dist/_headers || { echo 'web/dist/_headers is missing'; exit 1; }
+      - name: Audit production dependencies
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=high
+  public-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the tree and commit log are safe to publish
+        run: sh scripts/check_public.sh

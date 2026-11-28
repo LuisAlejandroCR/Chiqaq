@@ -1,0 +1,26 @@
+{
+  "id": "PLACEHOLDER-NOT-EVALUABLE",
+  "kh": "KH0002",
+  "status": "not_evaluable",
+  "reason": null,
+  "cords": [
+    { "order": 1, "color": "AB", "rgb": [126, 89, 52], "value": 120, "group_s1": 1, "group_s2": 1 },
+    { "order": 2, "color": "AB", "rgb": [126, 89, 52], "value": null, "group_s1": 1, "group_s2": 1 },
+    { "order": 3, "color": "W", "rgb": [255, 255, 255], "value": 120, "group_s1": 1, "group_s2": 2 },
+    { "order": 4, "color": "W", "rgb": [255, 255, 255], "value": 60, "group_s1": 2, "group_s2": 2 },
+    { "order": 5, "color": "AB", "rgb": [126, 89, 52], "value": 400, "group_s1": 2, "group_s2": 3 },
+    { "order": 6, "color": null, "rgb": null, "value": null, "group_s1": 2, "group_s2": 4 }
+  ],
+  "groups": [
+    { "seg": "S1", "from": 1, "to": 3, "sum": null },
+    { "seg": "S1", "from": 4, "to": 6, "sum": null },
+    { "seg": "S2", "from": 1, "to": 2, "sum": null },
+    { "seg": "S2", "from": 3, "to": 4, "sum": 180 },
+    { "seg": "S2", "from": 5, "to": 5, "sum": 400 },
+    { "seg": "S2", "from": 6, "to": 6, "sum": null }
+  ],
+  "score": null,
+  "null": null,
+  "rank": null,
+  "placeholder": true
+}
