@@ -236,7 +236,7 @@ function readPanel(view: KhipuView): HTMLElement {
   row.append(ul);
   box.append(row, el('p', 'callout', t('read.blocks')));
   const more = el('p', 'more-row');
-  more.append(extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
+  more.append(document.createTextNode(t('read.moreIn')), extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
   box.append(more);
   return box;
 }
