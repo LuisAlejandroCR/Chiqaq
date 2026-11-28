@@ -274,7 +274,7 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
         rowP = clamp01((scr.vh * 0.98 - rt) / (scr.vh * 0.62));
         barTarget = clamp01((scr.vh * 0.95 - panel.getBoundingClientRect().top) / (scr.vh * 0.5));
       },
-      busy: () => Math.abs(barP - barTarget) > 0.002,
+      busy: () => Math.abs(barP - easeOut(barTarget)) > 0.002, // barP converges to easeOut(barTarget), not to barTarget
       write: () => {
         cards.forEach((c, i) => {
           if (rowP >= 1) {
