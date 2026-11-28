@@ -28,9 +28,9 @@ third-party hosts, so it is a pre-submission check, not a build step.
 | `finding` | Corpus result per segmentation: baskets, reasons, `p_global`, survivors | `corpus.json` |
 | `source` | External source cited: name, URL, license, consulted date | `pipeline/sources/external.json` |
 
-Every entry has `fuente`, `url` and `consultado`. `contrast` items are `null` (p against the null), `erratum`
+Every entry has `fuente` (text `{en, es}`), `url` and `consultado`. `contrast` items are `null` (p against the null), `erratum`
 (link to `PREREGISTRO.md#errata`) or `external` (a source; `relation` is `origin` or `differs`). Texts are in
-English and Spanish.
+English and Spanish; figures use the decimal point in both. The control's `null` items state that the BH-adjusted p does not apply (outside the BH family) instead of showing it.
 
 ## External sources
 

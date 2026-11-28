@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/chiqaq/search_index.schema.json",
-  "$comment": "search_index.schema.json: JSON Schema (2020-12) of web/public/data/search-index.json, the in-browser search index. Every entry carries fuente, url and consultado; external sources must declare a reusable license. Field names are stable so a later tool can read the same file.",
+  "$comment": "search_index.schema.json: JSON Schema (2020-12) of web/public/data/search-index.json, the in-browser search index. Every entry carries fuente (bilingual text), url and consultado; external sources must declare a reusable license. Field names are stable so a later tool can read the same file.",
   "title": "SearchIndex",
   "type": "object",
   "additionalProperties": false,
@@ -218,8 +218,7 @@
           "const": "khipu"
         },
         "fuente": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/text"
         },
         "url": {
           "$ref": "#/$defs/url"
@@ -304,8 +303,7 @@
           "const": "finding"
         },
         "fuente": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/text"
         },
         "url": {
           "$ref": "#/$defs/url"
@@ -394,8 +392,7 @@
           "const": "source"
         },
         "fuente": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/text"
         },
         "url": {
           "$ref": "#/$defs/url"

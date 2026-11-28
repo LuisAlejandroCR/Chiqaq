@@ -25,12 +25,9 @@ REASON_LABELS = {
 
 
 def fmt(x):
-    """Display form of a probability, shared with the verifier so text and figure cannot drift."""
+    """Display form of a probability, shared with the verifier so text and figure cannot drift.
+    Decimal point in both languages, as the web's own fmt (es-PE uses the point)."""
     return "n/a" if x is None else f"{x:.3f}"
-
-
-def fmt_es(x):
-    return fmt(x).replace(".", ",")
 
 
 def reason_label(reason):
@@ -60,15 +57,22 @@ def seg_record(view, name):
     return rec
 
 
-def null_item(seg, p, p_bh, url):
-    return {
-        "kind": "null", "segmentation": seg, "figures": {"p": p, "p_bh": p_bh},
-        "text": {
+NA_CONTROL = {"en": "not applicable (control, outside the BH family)", "es": "no aplica (control, fuera de la familia BH)"}
+
+
+def null_item(seg, p, p_bh, url, control=False):
+    """The control is outside the BH family, so its text never presents a BH-adjusted p as a figure."""
+    if control:
+        text = {
+            "en": f"Against the permutation null ({seg}): p = {fmt(p)}, BH-adjusted p: {NA_CONTROL['en']}.",
+            "es": f"Frente al nulo de permutaciones ({seg}): p = {fmt(p)}, p ajustado BH: {NA_CONTROL['es']}.",
+        }
+    else:
+        text = {
             "en": f"Against the permutation null ({seg}): p = {fmt(p)}, BH-adjusted p = {fmt(p_bh)}.",
-            "es": f"Frente al nulo de permutaciones ({seg}): p = {fmt_es(p)}, p ajustado BH = {fmt_es(p_bh)}.",
-        },
-        "url": url,
-    }
+            "es": f"Frente al nulo de permutaciones ({seg}): p = {fmt(p)}, p ajustado BH = {fmt(p_bh)}.",
+        }
+    return {"kind": "null", "segmentation": seg, "figures": {"p": p, "p_bh": p_bh}, "text": text, "url": url}
 
 
 def erratum_item():
@@ -109,7 +113,7 @@ def khipu_entries(data_dir, corpus, sources, generated):
             if seg in segs:
                 p, p_bh = null_figures(segs[seg][1])
                 if p is not None:
-                    contrast.append(null_item(seg, p, p_bh, f"data/{segs[seg][0]}"))
+                    contrast.append(null_item(seg, p, p_bh, f"data/{segs[seg][0]}", is_control))
         if is_control:
             contrast.append(erratum_item())
         else:
@@ -119,7 +123,7 @@ def khipu_entries(data_dir, corpus, sources, generated):
             "collection": None, "provenance": None, "control": is_control,
             "segmentations": {seg: seg_record(segs[seg][1], segs[seg][0]) for seg in SEGS if seg in segs},
             "contrast": contrast,
-            "fuente": "Chiqaq analysis view", "url": f"data/{next(iter(segs.values()))[0]}", "consultado": generated,
+            "fuente": {"en": "Chiqaq analysis view", "es": "Vista de análisis de Chiqaq"}, "url": f"data/{next(iter(segs.values()))[0]}", "consultado": generated,
         }
     low = corpus.get("lowest_p")
     if low and (low["id"], low["kh"]) not in entries:
@@ -130,7 +134,7 @@ def khipu_entries(data_dir, corpus, sources, generated):
             "collection": None, "provenance": None, "control": False,
             "segmentations": {seg: rec},
             "contrast": [null_item(seg, low["p"], low["p_bh"], "data/corpus.json")] + origin_items(sources),
-            "fuente": "Chiqaq corpus summary (lowest p)", "url": "data/corpus.json", "consultado": generated,
+            "fuente": {"en": "Chiqaq corpus summary (lowest p)", "es": "Resumen del corpus de Chiqaq (p más baja)"}, "url": "data/corpus.json", "consultado": generated,
         }
     return list(entries.values())
 
@@ -145,7 +149,7 @@ def finding_entries(corpus, generated):
             "reasons": dict(s["not_evaluable_reasons"]), "p_global": s["p_global"], "survivors_bh": s["survivors_bh"],
             "title": {"en": f"Corpus result under segmentation {seg}", "es": f"Resultado del corpus con la segmentación {seg}"},
             "contrast": [erratum_item()],
-            "fuente": "Chiqaq corpus summary", "url": "data/corpus.json", "consultado": generated,
+            "fuente": {"en": "Chiqaq corpus summary", "es": "Resumen del corpus de Chiqaq"}, "url": "data/corpus.json", "consultado": generated,
         })
     return out
 
@@ -154,7 +158,7 @@ def source_entries(sources, consulted):
     return [{
         "type": "source", "id": s["id"], "name": s["name"], "title": s["title"], "identifier": s.get("identifier", ""),
         "license": s["license"], "license_url": s["license_url"],
-        "fuente": s["name"], "url": s["url"], "consultado": consulted,
+        "fuente": {"en": s["name"], "es": s["name"]}, "url": s["url"], "consultado": consulted,
     } for s in sources]
 
 

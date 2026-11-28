@@ -52,6 +52,21 @@ def test_text_that_does_not_show_the_figure_fails(data):
     assert any("English text" in p for p in run(data))
 
 
+def test_control_text_showing_a_bh_figure_fails(data):
+    edit(data, lambda e, i: e["QU1001"]["contrast"][0]["text"].__setitem__("en", "p = 0.305, BH-adjusted p = 0.305."))
+    assert any("QU1001" in p and "English" in p for p in run(data))
+
+
+def test_comma_decimal_in_spanish_text_fails(data):
+    edit(data, lambda e, i: e["QU0504-KH0519"]["contrast"][0]["text"].__setitem__("es", "p = 0,003, p ajustado BH = 1,000."))
+    assert any("decimal point" in p for p in run(data))
+
+
+def test_monolingual_fuente_fails(data):
+    edit(data, lambda e, i: e["QU1001"].__setitem__("fuente", "Chiqaq analysis view"))
+    assert any("QU1001" in p and "fuente" in p for p in run(data))
+
+
 def test_missing_entry_for_published_view_fails(data):
     edit(data, lambda e, i: i["entries"].remove(e["QU1001"]))
     assert any("QU1001" in p and "missing" in p for p in run(data))
