@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-11-28T00:00:00Z",
+  "entries": [
+    {
+      "id": "QU1001", "qu": "QU1001", "kh": "KH1001", "status": "compatible", "segmentation": "S2",
+      "p": 0.0129, "p_bh": 0.0129, "reason": null, "collection": "Huánuco", "provenance": "Huánuco, 1549 visit",
+      "contrast": [
+        { "text_en": "The preregistration errata notes how this record is read.", "text_es": "La fe de erratas del preregistro anota cómo se lee este registro.",
+          "source": "PREREGISTRO.md", "url": "https://example.org/prereg#errata", "accessed": "2026-11-28" }
+      ],
+      "sources": [ { "name": "Open Khipu Repository", "url": "https://example.org/okr", "license": "CC BY 4.0", "accessed": "2026-11-28" } ]
+    },
+    {
+      "id": "QU0504", "qu": "QU0504", "kh": "KH0519", "status": "not_compatible", "segmentation": "S2",
+      "p": 0.003, "p_bh": 1, "reason": null, "collection": "Museo de sitio", "provenance": "Rimac valley",
+      "contrast": [],
+      "sources": [ { "name": "Khipu Field Guide", "url": "https://example.org/kfg", "license": "CC BY-NC 4.0", "accessed": "2026-11-28" } ]
+    },
+    {
+      "id": "QU0777", "qu": "QU0777", "kh": "KH0777", "status": "not_evaluable", "segmentation": "S2",
+      "p": null, "p_bh": null, "reason": "color_missing", "collection": "Huánuco", "provenance": "Huánuco, Pachacamac",
+      "contrast": [
+        { "text_en": "A pendant cord has no recorded color.", "text_es": "Una cuerda colgante no tiene color registrado.",
+          "source": "Open Khipu Repository", "url": "https://example.org/okr/777", "accessed": "2026-11-28" }
+      ],
+      "sources": []
+    },
+    {
+      "id": "QU0888", "qu": "QU0888", "kh": null, "status": "not_evaluable", "segmentation": "S1",
+      "p": null, "p_bh": null, "reason": "no_level1_cords", "collection": "Museum catalog", "provenance": "Ica",
+      "contrast": [], "sources": []
+    }
+  ]
+}

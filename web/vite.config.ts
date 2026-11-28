@@ -1,5 +1,6 @@
 // vite.config.ts: Vite build config; configurable base path for static hosting (Vercel / Cloudflare Pages) and the preregistration commit stamp.
 // The stamp is read from git history; a shallow clone (CI checkouts) or a missing git yields empty values, never a wrong commit.
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -55,4 +56,5 @@ export default defineConfig({
     __HAS_DATA__: JSON.stringify(existsSync('public/data/index.json')),
   },
   build: { target: 'es2022', sourcemap: false },
+  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
 });
