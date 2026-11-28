@@ -28,8 +28,8 @@ REACH = {
     "en": {"III": "too permissive", "II": "none survives BH"},
 }
 COLAB = {
-    "es": ("Correr la validación en Colab", "disponible cuando el repositorio sea público", "hallazgos aquí"),
-    "en": ("Run the validation in Colab", "available once the repository is public", "findings here"),
+    "es": ("Correr la validación en Colab", "disponible cuando el repositorio sea público", "hallazgos aquí", "Ver el .ipynb en GitHub"),
+    "en": ("Run the validation in Colab", "available once the repository is public", "findings here", "View the .ipynb on GitHub"),
 }
 STOP_LEVEL = ["III", "III", "III", "III", "III", "II"]  # chapters 0-4 are level III, chapter 5 is level II
 MAX_WORDS = 30
@@ -108,6 +108,7 @@ def run_case(browser, url: str, lang: str, w: int, h: int, shots_dir: Path) -> N
     check(f"{tag} Colab block exists right after #ch4", bool(blk) and blk["prev"] == "ch4", str(blk and blk["prev"]))
     if blk:
         check(f"{tag} Colab block has the text and the not-yet-public note", COLAB[lang][0].lower() in norm(blk["text"]).lower() and COLAB[lang][1] in norm(blk["text"]).lower(), norm(blk["text"])[:90])
+        check(f"{tag} Colab block also shows the secondary .ipynb text", COLAB[lang][3].lower() in norm(blk["text"]).lower(), norm(blk["text"])[:120])
         check(f"{tag} Colab block has no link while disabled", blk["links"] == 0, str(blk["links"]))
     check(f"{tag} no a[href] to the notebook in the page body", page.evaluate("() => [...document.querySelectorAll('main a[href]')].filter(a => /colab\.research|\.ipynb/.test(a.href)).filter(a => !a.closest('#method')).length") == 0)
     iii = next((norm(b["text"]).lower() for b in bands if b["level"] == "III"), "")
