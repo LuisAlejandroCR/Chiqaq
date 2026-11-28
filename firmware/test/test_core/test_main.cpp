@@ -97,7 +97,7 @@ void test_rope_hangs_taut_and_settles() {
       const float dx = r.p[j + 1].x - r.p[j].x, dy = r.p[j + 1].y - r.p[j].y;
       TEST_ASSERT_TRUE(sqrtf(dx * dx + dy * dy) <= seg * 1.02f);  // never stretched
     }
-    TEST_ASSERT_FLOAT_WITHIN(2.0f, ROPE_LENGTH, r.p[ROPE_POINTS - 1].y);  // tip about 150 px down
+    TEST_ASSERT_FLOAT_WITHIN(2.0f, ROPE_LENGTH, r.p[ROPE_POINTS - 1].y);  // tip ROPE_LENGTH px down
   }
   TEST_ASSERT_TRUE(f.last_motion() < 0.01f);
 }
@@ -307,7 +307,7 @@ void test_layout_slots() {
   float x[VIEW_MAX_CORDS];
   layout_slots(v, x);
   for (int i = 0; i < v.n_cords; ++i) {
-    TEST_ASSERT_TRUE(x[i] >= 11.9f && x[i] <= 308.1f);
+    TEST_ASSERT_TRUE(x[i] >= MARGIN_X - 0.1f && x[i] <= SCREEN_W - MARGIN_X + 0.1f);
     if (i) TEST_ASSERT_TRUE(x[i] > x[i - 1]);
   }
   // a group change opens a wider gap than a plain step
@@ -318,6 +318,60 @@ void test_layout_slots() {
     else if (step < plain) plain = step;
   }
   TEST_ASSERT_TRUE(wide > plain);
+}
+
+// Portrait screen: every slot of the widest view the parser accepts stays on screen, and the zones stack
+// top to bottom without overlap inside SCREEN_H.
+void test_layout_portrait_fits() {
+  TEST_ASSERT_EQUAL(240, SCREEN_W);
+  TEST_ASSERT_EQUAL(320, SCREEN_H);
+  TEST_ASSERT_TRUE(SCREEN_H > SCREEN_W);
+  TEST_ASSERT_EQUAL(0, HEADER_H - PRIMARY_Y);          // the primary cord starts where the header ends
+  TEST_ASSERT_EQUAL(REGION_Y, PRIMARY_Y + PRIMARY_H);  // region starts right under the primary cord
+  TEST_ASSERT_EQUAL(FOOTER_Y, REGION_Y + REGION_H);    // footer starts where the region ends
+  TEST_ASSERT_EQUAL(SCREEN_H, FOOTER_Y + FOOTER_H);    // and ends at the bottom: no gap, no overlap
+  TEST_ASSERT_TRUE(ROPE_LENGTH < UNDERLINE_Y);          // underline below the cords
+  TEST_ASSERT_TRUE(UNDERLINE_Y + 2 <= SUMS_Y && SUMS_Y + 8 <= SUMS_Y2 && SUMS_Y2 + 8 <= REGION_H);
+  TEST_ASSERT_TRUE(GONE_Y > REGION_H);
+  TEST_ASSERT_TRUE(HIST_X0 >= 0 && HIST_X0 + HIST_W <= SCREEN_W);
+  TEST_ASSERT_TRUE(HIST_BASE_Y < FOOT_TEXT_Y && FOOT_TEXT_Y + 8 <= FOOTER_H);
+
+  // max cords the parser accepts, one group per cord (the most gaps) and a single group (no gaps)
+  for (int per_group = 1; per_group <= VIEW_MAX_CORDS; per_group += VIEW_MAX_CORDS - 1) {
+    KhipuView v;
+    v.n_cords = VIEW_MAX_CORDS;
+    for (int i = 0; i < v.n_cords; ++i) v.cords[i].group_s2 = static_cast<int16_t>(per_group == 1 ? i + 1 : 1);
+    float x[VIEW_MAX_CORDS];
+    layout_slots(v, x);
+    for (int i = 0; i < v.n_cords; ++i) {
+      TEST_ASSERT_TRUE(x[i] >= 0.f && x[i] < static_cast<float>(SCREEN_W));
+      if (i) TEST_ASSERT_TRUE(x[i] > x[i - 1]);
+    }
+  }
+}
+
+// The sums text (6x8 font, two alternating rows) of QU1001 must not overlap: groups on the same row are two
+// ranks apart, so the text of rank g must end before the text of rank g+2 starts. (If a view ever fails this,
+// the existing behaviour is kept: the texts overlap, nothing is clipped or dropped.)
+void test_layout_sums_do_not_overlap() {
+  KhipuView v;
+  TEST_ASSERT_TRUE(parse_fixture("valid", "QU1001.json", v).ok());
+  float x[VIEW_MAX_CORDS];
+  layout_slots(v, x);
+  float last_end[2] = {-1e9f, -1e9f};
+  int rank = 0;
+  for (int g = 0; g < v.n_groups; ++g) {
+    const GroupView& gv = v.groups[g];
+    if (gv.seg != v.seg) continue;
+    const float mid = 0.5f * (x[gv.i0] + x[gv.i1]);
+    int digits = 1;
+    for (uint32_t q = gv.has_sum ? gv.sum : 0; q >= 10; q /= 10) ++digits;
+    const float half = 3.f * static_cast<float>(digits);  // 6 px per digit
+    TEST_ASSERT_TRUE(mid - half >= 0.f && mid + half <= SCREEN_W);
+    TEST_ASSERT_TRUE_MESSAGE(mid - half >= last_end[rank & 1], "sums text on the same row overlaps");
+    last_end[rank & 1] = mid + half;
+    ++rank;
+  }
 }
 
 // ---------------------------------------------------------------- state machine
@@ -680,6 +734,8 @@ int main(int, char**) {
   RUN_TEST(test_parse_garbage);
   RUN_TEST(test_knots_locke);
   RUN_TEST(test_layout_slots);
+  RUN_TEST(test_layout_portrait_fits);
+  RUN_TEST(test_layout_sums_do_not_overlap);
   RUN_TEST(test_machine_boot_without_data_ends_no_link);
   RUN_TEST(test_machine_data_reaches_read_and_counts_to_real_sums);
   RUN_TEST(test_machine_null_sum_never_counts);

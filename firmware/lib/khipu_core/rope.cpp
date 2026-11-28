@@ -3,11 +3,12 @@
 
 #include <math.h>
 
+#include "layout.h"
+
 namespace khipu {
 
 namespace {
 constexpr float SEG = ROPE_LENGTH / (ROPE_POINTS - 1);
-constexpr float GONE_Y = 200.f;  // region height is 170; below this a falling cord is invisible
 constexpr float DT = 1.f / 60.f;
 
 inline void project(Vec2& a, Vec2& b, bool pin_a) {
