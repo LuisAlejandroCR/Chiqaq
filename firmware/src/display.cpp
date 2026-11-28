@@ -292,7 +292,9 @@ void Display::frame(const Machine& m, uint32_t now) {
   d.lcd.waitDMA();
   d.draw_header(m, sc);
   d.draw_footer(m, sc, now);
-  d.lcd.pushImageDMA(0, REGION_Y, SCREEN_W, REGION_H, reinterpret_cast<lgfx::swap565_t*>(back.getBuffer()));
+  // Synchronous push: LovyanGFX copies the PSRAM sprite through its own internal buffer. A DMA push straight
+  // from PSRAM showed garbage in the bottom rows and, with a cache write-back, a duplicated half on the board.
+  back.pushSprite(&d.lcd, 0, REGION_Y);
   d.back ^= 1;
 
   ++fps_frames_;
