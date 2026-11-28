@@ -156,10 +156,10 @@ drawn complete. Nothing is lost except the physics.
 
 ## 4. The device: the light khipu (ESP32-S3)
 
-Hardware (from the 11–12 Nov build): ESP32-S3 DevKitC (8 MB PSRAM), ILI9341 2.8" 320×240 SPI in
-ILI9342 mode, one button, MAX98357A + speaker. Landscape 320×240. Firmware is **new, written during
-the event**; `lend4iu/firmware/board_config.h` is read only as a wiring and panel reference
-(ILI9342 mode, invert on, 20 MHz SPI over jumpers).
+Hardware: ESP32-S3 DevKitC (8 MB PSRAM), ILI9341 2.8" 320×240 SPI panel driven in ILI9342 mode
+(color inversion on, 20 MHz SPI over jumper wires), one button, MAX98357A + speaker. Landscape
+320×240. Firmware is **new, written during the event**; pinout and panel constants go in
+`hardware/PINOUT.md`.
 
 ### Layout (320×240)
 
