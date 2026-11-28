@@ -76,6 +76,7 @@ export class KhipuCanvas {
   private uid = `kc${++uidCounter}`;
   private lastFrameW = 0;
   private lastScroll: number | null = null;
+  private cordAlpha = 1;
 
   constructor(
     parent: HTMLElement,
@@ -346,22 +347,26 @@ export class KhipuCanvas {
 
   // ---- drawing ----------------------------------------------------------------------------
   private dense(r: Rope): Pt[] {
-    const out: Pt[] = [{ x: r.x[0], y: r.y[0] }];
-    const n = r.n;
+    return KhipuCanvas.smooth(r.x, r.y, r.n);
+  }
+
+  /** Quadratic smoothing of a rope polyline (n control points) into a denser polyline. */
+  static smooth(rx: ArrayLike<number>, ry: ArrayLike<number>, n: number): Pt[] {
+    const out: Pt[] = [{ x: rx[0], y: ry[0] }];
     for (let i = 1; i < n - 1; i++) {
-      const mx = (r.x[i] + r.x[i + 1]) / 2;
-      const my = (r.y[i] + r.y[i + 1]) / 2;
-      const sx = (r.x[i - 1] + r.x[i]) / 2;
-      const sy = (r.y[i - 1] + r.y[i]) / 2;
+      const mx = (rx[i] + rx[i + 1]) / 2;
+      const my = (ry[i] + ry[i + 1]) / 2;
+      const sx = (rx[i - 1] + rx[i]) / 2;
+      const sy = (ry[i - 1] + ry[i]) / 2;
       for (let k = 1; k <= 3; k++) {
         const t = k / 3;
         const a = (1 - t) * (1 - t);
         const b = 2 * (1 - t) * t;
         const c = t * t;
-        out.push({ x: a * sx + b * r.x[i] + c * mx, y: a * sy + b * r.y[i] + c * my });
+        out.push({ x: a * sx + b * rx[i] + c * mx, y: a * sy + b * ry[i] + c * my });
       }
     }
-    out.push({ x: r.x[n - 1], y: r.y[n - 1] });
+    out.push({ x: rx[n - 1], y: ry[n - 1] });
     return out;
   }
 
@@ -375,54 +380,15 @@ export class KhipuCanvas {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
-    const { line, inkMuted, dark } = this.pal;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = line;
+    ctx.strokeStyle = this.pal.line;
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(8, TOP - 2);
     ctx.lineTo(this.w - 8, TOP - 2);
     ctx.stroke();
-    const cw = this.opts.cordWidth ?? 3;
-    for (let i = 0; i < this.ropes.length; i++) {
-      const c = this.view.cords[i];
-      const pts = this.dense(this.ropes[i]);
-      const cols = this.colors(i);
-      const dimmed = this.dim !== null && !this.dim.has(c.order);
-      const base = dimmed ? 0.3 : 1;
-      const active = i === this.hover || i === this.focusIdx;
-      ctx.globalAlpha = base;
-      const w = active ? cw + 1 : cw;
-      const light = cols.some((k) => (0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2]) / 255 > 0.82);
-      if (c.value === null) {
-        ctx.setLineDash([0.1, 7]);
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = cols.length ? this.rgb(cols[0]) : inkMuted;
-        ctx.lineWidth = w + 1;
-        this.poly(pts, 0, pts.length);
-        ctx.setLineDash([]);
-        ctx.lineCap = 'butt';
-      } else {
-        ctx.lineCap = 'butt';
-        if (light && !dark) {
-          ctx.strokeStyle = inkMuted;
-          ctx.globalAlpha = base * 0.55;
-          ctx.lineWidth = w + 2;
-          this.poly(pts, 0, pts.length);
-          ctx.globalAlpha = base;
-        }
-        ctx.lineWidth = w;
-        if (cols.length <= 1) {
-          ctx.strokeStyle = cols.length ? this.rgb(cols[0]) : inkMuted;
-          this.poly(pts, 0, pts.length);
-        } else {
-          this.barberPole(pts, cols, w);
-        }
-      }
-      const k0 = cols[0];
-      this.dot(pts[0].x, TOP, 3.6, k0 ? this.rgb(k0) : inkMuted);
-      if (c.value !== null) this.locke(pts, c.value, cols);
-      if (active) this.valueLabel(pts, c.value);
+    if (this.cordAlpha > 0.003) {
+      for (let i = 0; i < this.ropes.length; i++) this.paintCord(this.dense(this.ropes[i]), i, this.cordAlpha, true);
     }
     ctx.globalAlpha = 1;
     if (this.focusIdx >= 0) {
@@ -431,6 +397,92 @@ export class KhipuCanvas {
       ctx.lineWidth = 2;
       ctx.strokeRect(r.x[0] - this.cell / 2 + 2, 2, this.cell - 4, this.h - 4);
     }
+  }
+
+
+  /** Public: paints cord i along an external polyline on another 2D context (the scroll spine). */
+  paintOn(ctx: CanvasRenderingContext2D, rx: ArrayLike<number>, ry: ArrayLike<number>, n: number, i: number, alpha: number, width?: number): void {
+    const prev = this.ctx;
+    this.ctx = ctx;
+    try {
+      this.paintCord(KhipuCanvas.smooth(rx, ry, n), i, alpha, false, width);
+    } finally {
+      this.ctx = prev;
+    }
+  }
+
+  private paintCord(pts: Pt[], i: number, mul: number, withState: boolean, widthOverride?: number): void {
+    const ctx = this.ctx;
+    const { inkMuted, dark } = this.pal;
+    const cw = widthOverride ?? this.opts.cordWidth ?? 3;
+    const c = this.view.cords[i];
+    const cols = this.colors(i);
+    const dimmed = withState && this.dim !== null && !this.dim.has(c.order);
+    const base = (dimmed ? 0.3 : 1) * mul;
+    const active = withState && (i === this.hover || i === this.focusIdx);
+    ctx.globalAlpha = base;
+    const w = active ? cw + 1 : cw;
+    const light = cols.some((k) => (0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2]) / 255 > 0.82);
+    if (c.value === null) {
+      ctx.setLineDash([0.1, 7]);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = cols.length ? this.rgb(cols[0]) : inkMuted;
+      ctx.lineWidth = w + 1;
+      this.poly(pts, 0, pts.length);
+      ctx.setLineDash([]);
+      ctx.lineCap = 'butt';
+    } else {
+      ctx.lineCap = 'butt';
+      if (light && !dark) {
+        ctx.strokeStyle = inkMuted;
+        ctx.globalAlpha = base * 0.55;
+        ctx.lineWidth = w + 2;
+        this.poly(pts, 0, pts.length);
+        ctx.globalAlpha = base;
+      }
+      ctx.lineWidth = w;
+      if (cols.length <= 1) {
+        ctx.strokeStyle = cols.length ? this.rgb(cols[0]) : inkMuted;
+        this.poly(pts, 0, pts.length);
+      } else {
+        this.barberPole(pts, cols, w);
+      }
+    }
+    const k0 = cols[0];
+    this.dot(pts[0].x, pts[0].y, 3.6, k0 ? this.rgb(k0) : inkMuted);
+    if (c.value !== null) this.locke(pts, c.value, cols);
+    if (active) this.valueLabel(pts, c.value);
+    ctx.globalAlpha = 1;
+  }
+
+  /** 0 hides every cord (the scroll spine draws them instead); 1 is normal. */
+  setCordAlpha(a: number): void {
+    const v = Math.max(0, Math.min(1, a));
+    if (Math.abs(v - this.cordAlpha) < 0.004) return;
+    this.cordAlpha = v;
+    this.invalidate();
+  }
+  /** Live rope points of cord i in canvas pixels (x, y arrays of rope.n points). */
+  ropeXY(i: number): { x: Float64Array; y: Float64Array; n: number } | null {
+    const r = this.ropes[i];
+    return r ? { x: r.x, y: r.y, n: r.n } : null;
+  }
+  get cordCount(): number {
+    return this.ropes.length;
+  }
+  /** Gentle vibration of cord i: stronger than a pluck, used by hover and tap. */
+  vibrate(i: number, amp = 7): void {
+    const r = this.ropes[i];
+    if (!r || reduced()) return;
+    const dir = (this.clock * 60) % 2 < 1 ? 1 : -1;
+    for (let k = 1; k < r.n; k++) r.px[k] -= dir * amp * Math.sin((k / r.n) * Math.PI) * 0.9;
+    this.invalidate();
+  }
+
+  /** CSS color of the first color of cord i (for ghost threads). */
+  cordCss(i: number): string {
+    const k = this.colors(i)[0];
+    return k ? this.rgb(k) : this.pal.inkMuted;
   }
 
   private rgb(k: Rgb): string {
@@ -619,6 +671,7 @@ export class KhipuCanvas {
       if (h !== this.hover) {
         this.hover = h;
         this.showTip(h);
+        if (h >= 0) this.vibrate(h);
       }
       this.invalidate();
     });
@@ -627,6 +680,7 @@ export class KhipuCanvas {
       const h = this.hit(p, e.pointerType === 'touch' ? 22 : 14);
       this.hover = h;
       this.showTip(h);
+      if (h >= 0) this.vibrate(h, 9);
       if (h >= 0 && !reduced()) {
         const r = this.ropes[h];
         let bi = 1;

@@ -1,6 +1,7 @@
 // chance.ts: chapter 4, "Chance": cords swap places, a grey-blue histogram builds bead by bead, and the real value lands as one red knot.
 import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
+import { anchors } from './anchors';
 import { easeOut, el, fmt, mulberry32, reduced, shuffled, svg } from './util';
 
 const VISIBLE = 200;
@@ -32,6 +33,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   const heads = el('p', 'hdr-chance', `${view.id}${view.kh ? ' · ' + view.kh : ''} · cords in a shuffled order`);
   left.append(heads);
   const canvas = new KhipuCanvas(left, view, { height: 260, label: `${view.id}, shuffled`, minCell: 40, extraBottom: 36, cordWidth: 3 });
+  anchors.chance = canvas;
   const arrows = svg('svg', { class: 'swap-arrows', 'aria-hidden': 'true' });
   const defs = svg('defs');
   const marker = svg('marker', { id: 'ah', viewBox: '0 0 8 8', refX: 4, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' });

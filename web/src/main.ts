@@ -1,5 +1,6 @@
 // main.ts: boots the explorer: theme, loading cord, data, header with the progress cord, the chapters and their entrance choreography.
 import './style.css';
+import './v3.css';
 import { loadViews } from './data';
 import { buildHeader, initTheme } from './header';
 import { buildHero } from './hero';
@@ -10,6 +11,10 @@ import { buildChance } from './chance';
 import { buildFive } from './five';
 import { initReveal } from './reveal';
 import { loadingCord } from './states';
+import { anchors } from './anchors';
+import { initAtmosphere } from './atmosphere';
+import { initSpine } from './spine';
+import { wake } from './scroll';
 
 initTheme();
 
@@ -40,6 +45,10 @@ async function build(): Promise<void> {
   buildChance(get('ch4'), views);
   buildFive(get('ch5'), views);
   initReveal();
+  anchors.model = model;
+  initAtmosphere();
+  initSpine();
+  wake();
 }
 
 void boot();

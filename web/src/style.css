@@ -6,8 +6,17 @@
   --ink-muted: #5e554b;
   --signal: #a3203a;
   --chance: #4f6070;
-  --gold: #8a6416;
+  --gold: #7f5a0f;
+  --indigo: #33449a;
+  --ochre: #97470f;
+  --chillca: #2c6636;
   --line: #d9cfbf;
+  --w1: #f3ebd3;
+  --w2: #e7e9f3;
+  --w3: #f4e4d7;
+  --w4: #e3e9ee;
+  --w5: #e4eddf;
+  --accent: var(--signal);
   --tip-bg: #1f1a16;
   --tip-ink: #f1eadf;
   --t-fast: 140ms;
@@ -29,7 +38,15 @@
   --signal: #ee7a8e;
   --chance: #9aaab9;
   --gold: #d9a94a;
+  --indigo: #a9b7f4;
+  --ochre: #eba566;
+  --chillca: #93cd9b;
   --line: #3a322b;
+  --w1: #1f190f;
+  --w2: #171a2b;
+  --w3: #251710;
+  --w4: #121a21;
+  --w5: #131d15;
   --tip-bg: #2a231d;
 }
 
@@ -58,7 +75,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---- top bar + progress cord ---- */
 .topbar {
   position: fixed; inset: 0 0 auto 0; z-index: 50; height: var(--header-h);
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
   backdrop-filter: blur(6px);
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 16px;
   padding: 0 var(--gutter);
@@ -272,7 +289,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar-val { color: var(--ink-muted); }
 .bar-track { height: 10px; background: var(--line); border-radius: 1px; overflow: hidden; }
 .bar-track.none { background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px); }
-.bar-fill { height: 100%; background: var(--ink); transform-origin: left center; transform: scaleX(0); transition: transform var(--t-slow) var(--ease-out); }
+.bar-fill { height: 100%; background: var(--ink); transform-origin: left center; transform: scaleX(0); }
 .bar-fill.gold { background: var(--gold); }
 .missing { font: 400 0.85rem/1.5 var(--font-mono); color: var(--ink-muted); margin: 8px 0 0; }
 .rd-null { display: flex; gap: 16px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); flex-wrap: wrap; }
@@ -323,7 +340,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   .loading-done { animation: none; width: 60%; }
-  .bar-fill { transition: none; }
 }
 
 .note { font-size: 0.85rem; color: var(--ink-muted); }
