@@ -12,7 +12,9 @@ __pycache__/
 .pio/
 .vscode/
 
-# generated pipeline output: only the public QU1001 model views are tracked
+# generated pipeline output: only the public QU1001 model views and the two small derived files (index.json, corpus.json) are tracked
 web/public/data/*
 !web/public/data/QU1001.S1.json
 !web/public/data/QU1001.S2.json
+!web/public/data/index.json
+!web/public/data/corpus.json

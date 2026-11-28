@@ -2,7 +2,8 @@
 import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { anchors } from './anchors';
-import { easeOut, el, fmt, mulberry32, reduced, shuffled, svg } from './util';
+import { isModel } from './model';
+import { easeOut, el, fmt, fmt4, fmtP, mulberry32, reduced, shuffled, svg } from './util';
 
 const VISIBLE = 200;
 const VB_W = 560;
@@ -24,6 +25,10 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     return;
   }
   const nl = view.null;
+  const control = isModel(view);
+  const other = views.find((v) => v.id === view.id && v.null && v.segmentation !== view.segmentation) ?? null;
+  // the control is not part of the BH family: its p_bh is the plain p and is not reported as an adjusted value
+  const pText = control ? `p ${fmtP(nl.p)} · control, outside BH` : `p ${fmtP(nl.p)} · BH ${fmtP(nl.p_bh)}`;
   const total = nl.bins.reduce((a, b) => a + b, 0);
   const grid = el('div', 'chance-grid');
   const left = el('div');
@@ -46,10 +51,10 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   const hh = el('div', 'hist-heads');
   hh.append(
     el('p', 'hdr-chance', `CHANCE · ${fmt(nl.n)} shuffles`),
-    el('p', 'hdr-signal', `SIGNAL · p = ${view.placeholder ? 'PLACEHOLDER' : String(nl.p)}`),
+    el('p', 'hdr-signal', `SIGNAL · p = ${view.placeholder ? 'PLACEHOLDER' : fmtP(nl.p)}`),
   );
   right.append(hh);
-  const chart = svg('svg', { viewBox: `0 0 ${VB_W} ${VB_H}`, role: 'img', 'aria-label': view.placeholder ? `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is marked in red. p is a placeholder.` : `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is ${nl.observed}, p ${nl.p}, BH-adjusted p ${nl.p_bh}.` });
+  const chart = svg('svg', { viewBox: `0 0 ${VB_W} ${VB_H}`, role: 'img', 'aria-label': view.placeholder ? `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is marked in red. p is a placeholder.` : `Null histogram of ${fmt(nl.n)} shuffles as stacks of beads; the real value is ${fmt4(nl.observed)}, ${pText}.` });
   const nb = nl.bins.length;
   const bw = PLOT_W / nb;
   chart.append(svg('line', { class: 'axis', x1: X0, y1: BASE_Y, x2: X0 + PLOT_W, y2: BASE_Y }));
@@ -85,9 +90,9 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   const realKnot = svg('circle', { class: 'real-knot', cx: realX, cy: BASE_Y - 8, r: 8 });
   const anchorEnd = realX > X0 + PLOT_W * 0.6;
   const realLbl = svg('text', { class: 'real-lbl', x: realX + (anchorEnd ? -12 : 12), y: 34, 'text-anchor': anchorEnd ? 'end' : 'start' });
-  realLbl.textContent = view.placeholder ? 'real · PLACEHOLDER' : `real ${nl.observed}`;
+  realLbl.textContent = view.placeholder ? 'real · PLACEHOLDER' : `real ${fmt4(nl.observed)}`;
   const realSub = svg('text', { class: 'tick', x: realX + (anchorEnd ? -12 : 12), y: 52, 'text-anchor': anchorEnd ? 'end' : 'start' });
-  realSub.textContent = view.placeholder ? 'p = PLACEHOLDER' : `p ${nl.p} · BH ${nl.p_bh}`;
+  realSub.textContent = view.placeholder ? 'p = PLACEHOLDER' : pText;
   const real = svg('g');
   real.append(realLine, realKnot, realLbl, realSub);
   real.style.opacity = '0';
@@ -115,6 +120,13 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     'Shuffle the cords inside a khipu and the structure breaks. Do it many times and the pile of grey-blue beads shows what chance alone produces. The red knot is where the real khipu falls.',
   );
   grid.before(h2, lede);
+  if (!view.placeholder) {
+    const seg = view.segmentation ?? 'S2';
+    const bits = [`${view.id}${control ? ' is the control, not a candidate: no khipu of the corpus passed the gate' : ''}`, `${seg} shown`];
+    if (other?.null) bits.push(`${other.segmentation ?? 'S2'}: real ${fmt4(other.null.observed)}, p ${fmtP(other.null.p)}`);
+    bits.push(`${fmt(nl.n)} shuffles in the pipeline run`);
+    lede.after(el('p', 'note mono', bits.join(' · ')));
+  }
 
   // ---- state ----
   const counts = nl.bins.map(() => 0);

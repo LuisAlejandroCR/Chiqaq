@@ -4,6 +4,11 @@ export const reduced = (): boolean => reducedMotionQuery.matches;
 
 export const fmt = (n: number): string => new Intl.NumberFormat('en-US').format(n);
 
+/** A statistic as the pipeline reports it: four decimals. */
+export const fmt4 = (n: number): string => n.toFixed(4);
+/** A p-value: four significant digits below 0.01 (0.002997), four decimals otherwise (0.3047), 1.0 stays 1.0. */
+export const fmtP = (p: number): string => (p >= 1 ? p.toFixed(1) : p < 0.01 ? p.toPrecision(4) : p.toFixed(4));
+
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
