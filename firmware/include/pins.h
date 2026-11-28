@@ -8,10 +8,15 @@ namespace pins {
 // Button (active low, internal pull-up).
 constexpr int BUTTON = 7;
 
-// MAX98357A I2S amplifier. Audio output is not implemented yet.
+// MAX98357A I2S amplifier (I2S port 1, powered from 3V3). Confirmed wiring 2026-11-28.
 constexpr int AMP_BCLK = 15;
 constexpr int AMP_LRC = 16;
 constexpr int AMP_DIN = 17;
+
+// INMP441 I2S microphone (I2S port 0, L/R tied to GND = left channel). Confirmed wiring 2026-11-28.
+constexpr int MIC_SCK = 5;
+constexpr int MIC_WS = 6;
+constexpr int MIC_SD = 4;
 
 // ILI9341 2.8" panel driven in ILI9342 mode over SPI. Backlight is tied to 3V3.
 constexpr int TFT_SCLK = 12;

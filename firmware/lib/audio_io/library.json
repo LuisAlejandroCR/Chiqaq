@@ -1,0 +1,9 @@
+{
+  "name": "audio_io",
+  "version": "0.1.0",
+  "description": "Device-only I2S speaker (MAX98357A) and microphone (INMP441) for the light khipu.",
+  "platforms": "espressif32",
+  "build": {
+    "flags": "-I../../include"
+  }
+}
