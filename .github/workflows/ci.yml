@@ -1,4 +1,4 @@
-# ci.yml: continuous integration on push and pull request (Python checks, web build, publish-safety check).
+# ci.yml: continuous integration on push and pull request (Python checks, web build and output guard, publish-safety check).
 # Every step is conditional on the files it needs, so the workflow stays green on a branch that lacks them.
 name: ci
 on:
@@ -59,6 +59,12 @@ jobs:
         if: hashFiles('web/package.json') != ''
         working-directory: web
         run: npm run build
+      - name: Refuse data, firmware or archives in the build output, and require headers
+        if: hashFiles('web/package.json') != ''
+        run: |
+          bad=$(find web/dist -type f \( -iname '*.csv' -o -iname '*.tsv' -o -iname '*.sqlite' -o -iname '*.sqlite3' -o -iname '*.db' -o -iname '*.zip' -o -iname '*.7z' -o -iname '*.tar' -o -iname '*.gz' -o -iname '*.bin' -o -iname '*.elf' -o -iname '*.uf2' -o -iname '.env*' \))
+          if [ -n "$bad" ]; then printf 'forbidden files in web/dist:\n%s\n' "$bad"; exit 1; fi
+          test -f web/dist/_headers || { echo 'web/dist/_headers is missing'; exit 1; }
       - name: Audit production dependencies
         if: hashFiles('web/package.json') != ''
         working-directory: web
