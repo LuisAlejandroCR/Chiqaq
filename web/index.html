@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- index.html: entry page of the Chiqaq explorer; static, CSP-restricted, fonts from Google Fonts only. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Chiqaq: does the Huánuco 1549 signature appear in the khipu corpus more often than chance allows?" />
+    <title>Chiqaq</title>
+    <meta name="theme-color" content="#f4eee3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15110e" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chiqaq" />
+    <meta property="og:title" content="Chiqaq" />
+    <meta property="og:description" content="Do archaeological khipus show the Huánuco 1549 structure more often than chance?" />
+    <meta property="og:image" content="%BASE_URL%og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A khipu with colored hanging cords above the word Chiqaq." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Chiqaq" />
+    <meta name="twitter:description" content="Do archaeological khipus show the Huánuco 1549 structure more often than chance?" />
+    <meta name="twitter:image" content="%BASE_URL%og-image.png" />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="%BASE_URL%favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,0..100&family=JetBrains+Mono:wght@400..700&family=Newsreader:opsz,wght@6..72,400..700&display=swap"
+    />
+  </head>
+  <body>
+    <a class="skip" href="#ch0">Skip to content</a>
+    <header id="top" class="topbar"></header>
+    <main>
+      <section id="ch0" class="chapter hero" aria-labelledby="h0"></section>
+      <section id="ch1" class="chapter" aria-labelledby="h1"></section>
+      <section id="ch2" class="chapter" aria-labelledby="h2"></section>
+      <section id="ch3" class="chapter" aria-labelledby="h3"></section>
+      <section id="ch4" class="chapter" aria-labelledby="h4"></section>
+      <section id="ch5" class="chapter" aria-labelledby="h5"></section>
+    </main>
+    <footer class="foot"><p class="mono">A match is a compatible structure, not a translation.</p></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

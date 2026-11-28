@@ -1,4 +1,4 @@
-data/
+/data/
 *.sqlite
 *.csv
 *.zip
@@ -11,3 +11,8 @@ __pycache__/
 .venv/
 .pio/
 .vscode/
+
+# generated pipeline output: only the public QU1001 model views are tracked
+web/public/data/*
+!web/public/data/QU1001.S1.json
+!web/public/data/QU1001.S2.json
