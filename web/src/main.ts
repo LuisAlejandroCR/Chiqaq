@@ -15,6 +15,8 @@ import { anchors } from './anchors';
 import { initAtmosphere } from './atmosphere';
 import { initSpine } from './spine';
 import { wake } from './scroll';
+import { t } from './i18n';
+import { buildSearch } from './searchView';
 
 initTheme();
 
@@ -26,7 +28,7 @@ async function boot(): Promise<void> {
     const box = document.createElement('p');
     box.className = 'errbox';
     box.setAttribute('role', 'alert');
-    box.textContent = `The explorer could not be built: ${err instanceof Error ? err.message : 'unknown error'}.`;
+    box.textContent = t('boot.error', { reason: err instanceof Error ? err.message : t('boot.unknown') });
     document.querySelector('main')?.prepend(box);
   } finally {
     loading.done();
@@ -44,6 +46,7 @@ async function build(): Promise<void> {
   buildCorpus(get('ch3'), views, corpus);
   buildChance(get('ch4'), views);
   buildFive(get('ch5'), views, corpus);
+  buildSearch(get('search'), views);
   initReveal();
   anchors.model = model;
   initAtmosphere();
