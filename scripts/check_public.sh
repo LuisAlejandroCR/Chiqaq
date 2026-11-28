@@ -48,7 +48,7 @@ WH=$(git grep -I -n -i -E -e "$WIFI_RE" -- . ":(exclude)$SELF" | grep -v -i -E '
 if [ -n "$WH" ]; then fail "hard-coded Wi-Fi SSID/password:"; printf '%s\n' "$WH" | sed 's/^/        /'; else ok "no hard-coded Wi-Fi credentials"; fi
 
 # 3. Private-repo mentions and tool attribution, in files and in the commit log.
-PRIV_RE='lend4iu|knowledge-base|procedures|quipu-knowledge'
+PRIV_RE='lend4i[u]|knowledge-bas[e]|procedur[e]s|quipu-knowledg[e]'   # bracketed so this file does not match its own patterns
 ATTR_RE='Generated with|Co-Authored-By|noreply@anthropic'
 TOOL_RE='Claude Code|claude\.ai'
 PH=$(git grep -I -n -i -E -e "$PRIV_RE" -e "$ATTR_RE" -- . ":(exclude)$SELF" || true)
