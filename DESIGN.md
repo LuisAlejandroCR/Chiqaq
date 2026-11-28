@@ -183,6 +183,12 @@ jury may jump).
 | 7 | **The object** | Video loop of the ESP32 light khipu | — | The same evidence, held in a hand |
 | 8 | **Reproduce it** | One command, the repo, the AI declaration | Copy button | Transparency (15 pts) |
 
+**Chapter 5 with an empty ranking.** When the run leaves no compatible khipu, there is nothing to rank and the chapter says so instead of showing
+candidates: three real totals (`0 of N` evaluable pass the gate, survivors of BH, `p_global`), five empty places drawn as dotted pendants (no
+cards, no `PLACEHOLDER` tiles), and two labeled references that are never candidates: the control (QU1001, drawn from its own view, opens in the
+reading panel, outside the BH family) and the lowest-p record of the corpus (data only, "not a finding"). Chapter 3 reads its counts from
+`data/corpus.json` and chapter 4 draws the control's real null; when `data/index.json` is absent the page falls back to the labeled fixtures.
+
 ### Scroll choreography (vuelta 3): one khipu, six forms
 
 The page is not a stack of sections that fade in; **the khipu travels with the scroll.** A fixed canvas (the *spine*) keeps the 26 cords of QU1001 on screen

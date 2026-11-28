@@ -54,7 +54,7 @@ export function showNotFound(query: string): void {
   s.append(svg('circle', { cx: 12, cy: 8, r: 5, class: 'ring' }));
   s.append(svg('line', { x1: 12, y1: 16, x2: 12, y2: 116, class: 'dot' }));
   const h = el('h3', undefined, `No khipu found for “${query}”`);
-  const p = el('p', 'state-sub', 'Enter a valid QU or KH catalog code from the corpus.');
+  const p = el('p', 'state-sub', 'Only the khipus drawn on this page can be searched. Enter a QU or KH code that appears here.');
   const wrap = el('div', 'state-body center');
   wrap.append(s, h, p);
   open(`No khipu found for ${query}`, [wrap]);

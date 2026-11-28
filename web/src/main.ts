@@ -1,7 +1,7 @@
 // main.ts: boots the explorer: theme, loading cord, data, header with the progress cord, the chapters and their entrance choreography.
 import './style.css';
 import './v3.css';
-import { loadViews } from './data';
+import { loadCorpus, loadViews } from './data';
 import { buildHeader, initTheme } from './header';
 import { buildHero } from './hero';
 import { buildSignature } from './signature';
@@ -34,16 +34,16 @@ async function boot(): Promise<void> {
 }
 
 async function build(): Promise<void> {
-  const views = await loadViews();
+  const [views, corpus] = await Promise.all([loadViews(), loadCorpus()]);
   const model = views.find((v) => v.id === 'QU1001') ?? views.find((v) => !v.placeholder) ?? null;
   const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
   buildHeader(get('top'), views);
   buildHero(get('ch0'), model);
   buildSignature(get('ch1'), model);
   buildPrereg(get('ch2'));
-  buildCorpus(get('ch3'), views);
+  buildCorpus(get('ch3'), views, corpus);
   buildChance(get('ch4'), views);
-  buildFive(get('ch5'), views);
+  buildFive(get('ch5'), views, corpus);
   initReveal();
   anchors.model = model;
   initAtmosphere();
