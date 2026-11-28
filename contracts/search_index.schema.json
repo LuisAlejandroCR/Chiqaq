@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/chiqaq/search_index.schema.json",
+  "$comment": "search_index.schema.json: JSON Schema (2020-12) of web/public/data/search-index.json, the in-browser search index. Every entry carries fuente, url and consultado; external sources must declare a reusable license. Field names are stable so a later tool can read the same file.",
+  "title": "SearchIndex",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "generated": {
+      "$ref": "#/$defs/date"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "es"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "es": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute https URL, a site-relative path under data/, or a repository-relative file (optionally with #fragment).",
+      "pattern": "^(https://[^ ]+|[A-Za-z0-9_./-]+(#[A-Za-z0-9_-]+)?)$"
+    },
+    "p": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "segmentation_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason",
+        "p",
+        "p_bh",
+        "view"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "compatible",
+            "not_compatible",
+            "not_evaluable"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason_label": {
+          "$ref": "#/$defs/text"
+        },
+        "p": {
+          "$ref": "#/$defs/p"
+        },
+        "p_bh": {
+          "$ref": "#/$defs/p"
+        },
+        "view": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+[.]json$",
+          "description": "File under data/ the figures were copied from."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not_evaluable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "contrast_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "text",
+        "url"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "null",
+            "erratum",
+            "external"
+          ]
+        },
+        "relation": {
+          "enum": [
+            "origin",
+            "differs"
+          ]
+        },
+        "segmentation": {
+          "enum": [
+            "S1",
+            "S2"
+          ]
+        },
+        "figures": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "p",
+            "p_bh"
+          ],
+          "properties": {
+            "p": {
+              "$ref": "#/$defs/p"
+            },
+            "p_bh": {
+              "$ref": "#/$defs/p"
+            }
+          }
+        },
+        "source_id": {
+          "type": "string",
+          "pattern": "^SRC-[A-Z0-9-]+$"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        }
+      }
+    },
+    "entry": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/khipu_entry"
+        },
+        {
+          "$ref": "#/$defs/finding_entry"
+        },
+        {
+          "$ref": "#/$defs/source_entry"
+        }
+      ]
+    },
+    "khipu_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "fuente",
+        "url",
+        "consultado",
+        "qu",
+        "kh",
+        "collection",
+        "provenance",
+        "control",
+        "segmentations",
+        "contrast"
+      ],
+      "properties": {
+        "type": {
+          "const": "khipu"
+        },
+        "fuente": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "consultado": {
+          "$ref": "#/$defs/date"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "qu": {
+          "type": "string",
+          "pattern": "^QU[0-9]{4,5}$"
+        },
+        "kh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^KH[0-9]{4}$"
+        },
+        "collection": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Holding collection when a published source records it, else null."
+        },
+        "provenance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Provenance when a published source records it, else null."
+        },
+        "control": {
+          "type": "boolean",
+          "description": "True for the public positive control, which is a reference and not a candidate."
+        },
+        "segmentations": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "S1": {
+              "$ref": "#/$defs/segmentation_record"
+            },
+            "S2": {
+              "$ref": "#/$defs/segmentation_record"
+            }
+          }
+        },
+        "contrast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contrast_item"
+          }
+        }
+      }
+    },
+    "finding_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "fuente",
+        "url",
+        "consultado",
+        "segmentation",
+        "records",
+        "counts",
+        "reasons",
+        "p_global",
+        "survivors_bh",
+        "title",
+        "contrast"
+      ],
+      "properties": {
+        "type": {
+          "const": "finding"
+        },
+        "fuente": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "consultado": {
+          "$ref": "#/$defs/date"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "segmentation": {
+          "enum": [
+            "S1",
+            "S2"
+          ]
+        },
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "compatible",
+            "not_compatible",
+            "not_evaluable"
+          ],
+          "properties": {
+            "compatible": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_compatible": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_evaluable": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "p_global": {
+          "$ref": "#/$defs/p"
+        },
+        "survivors_bh": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "contrast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contrast_item"
+          }
+        }
+      }
+    },
+    "source_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "fuente",
+        "url",
+        "consultado",
+        "name",
+        "title",
+        "license",
+        "license_url"
+      ],
+      "properties": {
+        "type": {
+          "const": "source"
+        },
+        "fuente": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "consultado": {
+          "$ref": "#/$defs/date"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "description": "SPDX id or license name. A source without a reusable license is not indexed."
+        },
+        "license_url": {
+          "$ref": "#/$defs/url"
+        }
+      }
+    }
+  }
+}
