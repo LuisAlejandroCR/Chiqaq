@@ -3,9 +3,7 @@
 // Targets are always computed from the view (state block = cords 1-6 and 25, local block = cords 7-21 and 26).
 import type { Corpus, KhipuView } from './types';
 import { LOCAL_CORDS, STATE_CORDS, sumCords } from './model';
-import { t } from './i18n';
-
-const fmtInt = (n: number): string => new Intl.NumberFormat('en-US').format(n);
+import { fmtInt, t } from './i18n';
 
 export type Side = 'L' | 'R';
 

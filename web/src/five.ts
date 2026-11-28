@@ -7,7 +7,7 @@ import { shown } from './states';
 import { anchors } from './anchors';
 import { buildVerdict } from './verdict';
 import { clamp01, onScroll, smooth, state as scr, wake } from './scroll';
-import { countTo, easeIO, easeOut, el, fmtP, mulberry32, reduced, shuffled, svg } from './util';
+import { countTo, easeIO, easeOut, el, fixed, fmtP, mulberry32, reduced, shuffled, svg } from './util';
 import { t } from './i18n';
 import type { Key } from './i18n';
 
@@ -182,7 +182,7 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
       const val = v.score ? v.score[c.key] : null;
       const rowEl = el('div', 'bar-row');
       const head = el('div', 'bar-head mono');
-      head.append(el('span', undefined, c.label), el('span', 'bar-val', val === null ? t('na') : v.placeholder ? 'PLACEHOLDER' : val.toFixed(2)));
+      head.append(el('span', undefined, c.label), el('span', 'bar-val', val === null ? t('na') : v.placeholder ? 'PLACEHOLDER' : fixed(val, 2)));
       const hollow = val === null || v.placeholder;
       const track = el('div', hollow ? 'bar-track none' : 'bar-track');
       const fill = el('div', c.key === 'sum' ? 'bar-fill gold' : 'bar-fill');

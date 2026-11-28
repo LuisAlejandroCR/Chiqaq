@@ -4,7 +4,7 @@ import type { Corpus, KhipuView } from './types';
 import { drawMini } from './mini';
 import { anchors } from './anchors';
 import type { Key } from './i18n';
-import { el, fmt, fmt4, fmtP, svg } from './util';
+import { dec, el, fmt, fmt4, fmtP, svg } from './util';
 import { t } from './i18n';
 
 /** One value for both segmentations: a single number when S1 and S2 agree, otherwise both, never a silent pick. */
@@ -30,7 +30,7 @@ export function buildVerdict(
   const wrap = el('div', 'verdict');
   wrap.append(
     stat(t('verdict.of', { a: both(corpus, (s) => s.compatible), b: both(corpus, (s) => s.evaluable) }), t('verdict.passGate')),
-    stat(both(corpus, (s) => s.survivors_bh), t('verdict.survive', { q: corpus.q })),
+    stat(both(corpus, (s) => s.survivors_bh), t('verdict.survive', { q: dec(String(corpus.q)) })),
     stat(both(corpus, (s) => s.p_global, fmtP), 'p_global'),
   );
   host.append(wrap);
