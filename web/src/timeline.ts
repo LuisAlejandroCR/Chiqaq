@@ -45,8 +45,8 @@ export const TIMELINE: Milestone[] = [
   {
     year: { es: '1582–1583', en: '1582–1583' },
     text: {
-      es: 'El Tercer Concilio Limense restringió ciertos khipus, pero la prohibición no fue universal ni causó una destrucción masiva.',
-      en: 'The Third Council of Lima restricted some khipus, but the ban was not universal nor a mass destruction.',
+      es: 'El Tercer Concilio Limense restringió ciertos khipus; la prohibición que se le atribuye no fue universal.',
+      en: 'The Third Council of Lima restricted some khipus; the ban attributed to it was not universal.',
     },
     ref: {
       cite: 'Brokaw, G. (2013). La recepción del quipu en el siglo XVI. En El quipu colonial: estudios y materiales (pp. 119–144). Pontificia Universidad Católica del Perú.',
@@ -78,8 +78,8 @@ export const TIMELINE: Milestone[] = [
   {
     year: { es: 'Hoy', en: 'Today' },
     text: {
-      es: 'El Open Khipu Repository publica datos abiertos de khipus de estilo inca; el sistema sigue sin descifrarse.',
-      en: 'The Open Khipu Repository publishes open data on Inka-style khipus; the system remains undeciphered.',
+      es: 'El Open Khipu Repository publica datos abiertos de khipus de estilo inca para la investigación.',
+      en: 'The Open Khipu Repository publishes open data on Inka-style khipus for research.',
     },
     ref: {
       cite: 'OKR Team (2025). The Open Khipu Repository (v2.1.0) [Dataset]. Zenodo.',
