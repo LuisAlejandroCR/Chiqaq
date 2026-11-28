@@ -60,8 +60,9 @@ local"). A record is **compatible** when all four conditions G1 to G4 hold under
 - **G1 Six alternating groups.** The record has six consecutive **S2 groups** (the *stretch*) whose
   recoded colors alternate between exactly two codes: A B A B A B. The stretch is the source of the
   six categories. Only the alternation is required, never a specific color (section 9).
-- **G2 Round values.** At least **80 %** of the values inside the stretch are multiples of 40.
-  *(PROPOSED; calibrated on the control, 12 of 15.)*
+- **G2 Round values.** At least **70 %** of the values inside the stretch are multiples of 40.
+  *(FIXED by the operator; the control passes under both readings of the salt value: 12 of 15 with
+  40, 11 of 15 with 60. See Open issues 3.)*
 - **G3 Two blocks.** After removing a **residual** set of segments (section 5), the remaining
   segments split into two non-empty blocks whose sums differ by at most **10 %** of the larger one,
   with the entire stretch inside one block. *(PROPOSED; the control is at 6 %: 2,000 against 1,880.)*
@@ -111,7 +112,7 @@ The model author separates the clean structure (cords 1-21, 25, 26) from residua
   jointly with the block split to minimize the block difference. None may overlap the stretch.
   The control uses 148 of 4,028 (3.7 %).
 - **Inside the stretch: zero tolerance.** The stretch is exactly six consecutive S2 groups; no extra
-  or missing group is allowed. The 80 % rule in G2 is the only slack on values.
+  or missing group is allowed. The 70 % rule in G2 is the only slack on values.
 - **Missing data is not noise.** It makes the record not evaluable (section 8); it is never filled.
 - The tolerance is fixed once, here. It is not tuned per candidate or after seeing results.
 
@@ -181,7 +182,7 @@ dataset (Open issues).
 |---|---|---|
 | Residual cap | 2 segments, at most 10 % of the record total | Noise tolerance, section 5 |
 | Block difference | at most 10 % of the larger block | Control is at 6 % |
-| Round values | at least 80 % multiples of 40 in the stretch | Control is at exactly 80 %: see Open issues |
+| Round values | at least 70 % multiples of 40 in the stretch (**fixed**) | Control is at 80 % (73 % if salt = 60): see Open issues |
 | Null | 1,000 permutations, seed 1549, BH q = 0.05 | Reproducibility |
 | Negative control | at most 1 % compatible after permuting `QU1001` | Permissiveness check |
 
@@ -196,8 +197,9 @@ dataset (Open issues).
    about 4,070).
 3. **Round values on the edge.** The control has exactly 12 of 15 values that are multiples of 40.
    The 1549 text gives salt as "60, sometimes 40 and 50" and the model chose 40; with 60 the control
-   would drop to 11 of 15 (73 %) and fail G2. The 80 % threshold is calibrated on one instance and is
-   fragile; the nulls, not the threshold, carry the evidence. Needs a decision before Saturday 12:00.
+   would drop to 11 of 15 (73 %). **Resolved before looking at the corpus:** the threshold is 70 %, so
+   the control passes under both readings. A looser gate admits more candidates; the null runs the
+   same gate on every permutation, so the p-values stay honest.
 4. **Tolerance to noise: unanswered.** Section 5 is our proposal, not the organizers' rule.
 5. **Expected 700, real 580.** The model hypothesis expects a second local block of 700; the cords
    add to 580 (240 + 180 + 40 + 120). G3 is evaluated on the **real** sums (1,880 against 2,000).
