@@ -154,12 +154,10 @@ def test_check_does_not_mutate_the_file(valid_view, tmp_path):
     assert f.read_bytes() == before
 
 
-@pytest.mark.xfail(strict=True, raises=UnicodeDecodeError, reason="check() does not catch undecodable bytes: a non-UTF-8 file raises instead of returning an error")
 def test_check_non_utf8_file_returns_errors():
     assert check_bytes(b"\xff\xfe\x00{") != []
 
 
-@pytest.mark.xfail(strict=True, raises=FileNotFoundError, reason="check() does not catch a missing file: the CLI aborts with a traceback")
 def test_check_missing_file_returns_errors(tmp_path):
     assert validate.check(tmp_path / "missing.json") != []
 
