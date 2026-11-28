@@ -22,11 +22,18 @@ NA = {"es": "no aplica", "en": "not applicable"}
 A_KEY, MODEL_KEY, OTHER_KEY, NO_NULL_KEY = "QU0504-KH0519", "QU1001", "QU0109-KH0112", "QU0009-KH0010"
 
 results: list[tuple[str, bool, str]] = []
+ENGINE = {"name": "chromium"}
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
     results.append((name, bool(ok), detail))
     print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+
+
+def shot(page, name: str) -> None:
+    """Screenshots for the PR; WebKit injects a stylesheet to take them, which the page CSP refuses and logs as a console error, so they are skipped there."""
+    if ENGINE["name"] != "webkit":
+        page.screenshot(path=str(SHOTS / f"{name}.png"))
 
 
 def dec(s: str, lang: str) -> str:
@@ -168,7 +175,7 @@ def run(browser, base: str, lang: str, w: int, h: int, docs: dict) -> None:
         bool(ev) and ev[-1]["a"]["id"] == A_KEY and ev[-1]["b"]["id"] == MODEL_KEY and len(ev[-1]["a"]["cords"]) == len(docs[A_KEY]["cords"]),
         str(ev[-1:])[:200],
     )
-    page.screenshot(path=str(SHOTS / f"model-{lang}-{w}.png"), caret="initial")
+    shot(page, f"model-{lang}-{w}")
 
     # against chance
     page.locator("#compare button[data-mode='chance']").click()
@@ -186,7 +193,7 @@ def run(browser, base: str, lang: str, w: int, h: int, docs: dict) -> None:
     check(f"[{tag}] chance: the reading does not claim evidence", ("not evidence" in read) or ("no es evidencia" in read), read[:160])
     ev = page.evaluate("window.__cmp")
     check(f"[{tag}] chance: chiqaq:compare with b null", ev[-1]["b"] is None and ev[-1]["a"]["id"] == A_KEY)
-    page.screenshot(path=str(SHOTS / f"chance-{lang}-{w}.png"), caret="initial")
+    shot(page, f"chance-{lang}-{w}")
 
     # another khipu, keyboard only
     page.locator("#compare button[data-mode='other']").focus()
@@ -206,7 +213,7 @@ def run(browser, base: str, lang: str, w: int, h: int, docs: dict) -> None:
     check(f"[{tag}] other khipu: B components equal the JSON", all(got_b.get(c) == fixed3(sc[c], lang) for c in COMPONENTS), str(got_b))
     ev = page.evaluate("window.__cmp")
     check(f"[{tag}] other khipu: chiqaq:compare names B", ev[-1]["b"] is not None and ev[-1]["b"]["id"] == OTHER_KEY)
-    page.screenshot(path=str(SHOTS / f"other-{lang}-{w}.png"), caret="initial")
+    shot(page, f"other-{lang}-{w}")
 
     # a khipu with no null: chance says so instead of drawing an empty chart
     page.fill("#ask-q", "QU0009")
@@ -233,6 +240,7 @@ def main() -> int:
     ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"])
     a = ap.parse_args()
     base = a.url.rstrip("/")
+    ENGINE["name"] = a.browser
     SHOTS.mkdir(parents=True, exist_ok=True)
     try:
         docs = {k: get_json(base, f"/data/compare/{k}.json") for k in (A_KEY, MODEL_KEY, OTHER_KEY)}
