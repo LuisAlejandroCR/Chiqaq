@@ -32,7 +32,7 @@ constexpr int TFT_HEIGHT = 240;
 // config in lgfx_panel.h stays native. The firmware layout is portrait 240x320, so the value must be one of the
 // portrait rotations: 1, 3, 5 or 7 (display_check prints which ones report w=240,h=320). 1 is a default
 // guess; a HUMAN picks the final value on the mounted panel: upright, not mirrored, R-G-B in order.
-constexpr int DISPLAY_ROTATION = 1;        // LovyanGFX setRotation(0..7)
+constexpr int DISPLAY_ROTATION = 1;        // LovyanGFX setRotation(0..7); confirmed on the board with display_check
 constexpr bool DISPLAY_INVERT = true;      // color inversion on
 constexpr bool DISPLAY_RGB_ORDER = false;  // false = RGB, true = BGR (swaps red and blue)
 

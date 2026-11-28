@@ -28,7 +28,7 @@ All GPIOs below are **confirmed on the previous wiring of this board (2026-11-12
 |---|---|
 | Controller | ILI9341 module behaving as ILI9342 (native 320x240 landscape, mounted vertically), `lgfx::Panel_ILI9342` |
 | SPI clock | 20 MHz by default. 40 MHz worked on the previous wiring: an option to measure, not the default |
-| `DISPLAY_ROTATION` | 1 (default guess for portrait); a human confirms 1, 3, 5 or 7 with display_check |
+| `DISPLAY_ROTATION` | 1, confirmed on the board with display_check (2026-11-28): portrait, upright, not mirrored, stripes in R-G-B order |
 | `DISPLAY_INVERT` | true |
 | `DISPLAY_RGB_ORDER` | false (RGB). true swaps red and blue |
 
