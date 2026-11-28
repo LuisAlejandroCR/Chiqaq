@@ -2,7 +2,7 @@
 // knot steps (0 knots = no value), verdicts, and the slot layout used by the canvas.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { digit, initialState, move, slots, step, totals, verify } from '../src/reto';
+import { digit, focusAfterStep, initialState, move, slots, step, totals, verify } from '../src/reto';
 import type { KhipuView } from '../src/types';
 
 const view = JSON.parse(readFileSync(new URL('../public/data/QU1001.S1.json', import.meta.url), 'utf8')) as KhipuView;
@@ -83,5 +83,11 @@ describe('reto: completa el khipu', () => {
     expect(at(7)).toBe(8);
     move(s, 13);
     expect(slots(s).nLeft).toBe(7);
+  });
+  it('keeps keyboard focus on a live button after a knot step', () => {
+    expect(focusAfterStep(null, 100, '-')).toBe('+'); // 100 - 100: no knots, the minus button is now disabled
+    expect(focusAfterStep(900, 100, '+')).toBe('-'); // nine knots: the plus button is now disabled
+    expect(focusAfterStep(300, 100, '-')).toBe('-');
+    expect(focusAfterStep(40, 10, '+')).toBe('+');
   });
 });

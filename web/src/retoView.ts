@@ -3,7 +3,7 @@
 // cords; every control is a native button (keyboard, screen reader, 44 px), and the canvas drag is only a shortcut.
 import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
-import { digit, initialState, move, slots, step, totals, verify } from './reto';
+import { digit, focusAfterStep, initialState, move, slots, step, totals, verify } from './reto';
 import type { RetoState, Side } from './reto';
 import { DECIMAL_REF, TIMELINE } from './timeline';
 import type { Reference } from './timeline';
@@ -375,14 +375,15 @@ function buildPuzzle(view: KhipuView): HTMLElement {
     live.textContent = `${t('puzzle.moved', { n: order, side: sideName(c.side) })} ${t('puzzle.totals', { l: fmt(tt.left), r: fmt(tt.right) })}`;
   };
 
-  const doStep = (order: number, delta: number, focusKey: string): void => {
+  const doStep = (order: number, place: 100 | 10, sign: '+' | '-'): void => {
+    const delta = sign === '+' ? place : -place;
     if (!step(state, order, delta)) return;
     result.textContent = '';
     sync(false);
     const c = state.cords.find((x) => x.order === order)!;
     const tt = totals(state);
     live.textContent = `${t('puzzle.knots', { n: order, v: c.value === null ? t('puzzle.untied') : fmt(c.value) })}. ${t('puzzle.totals', { l: fmt(tt.left), r: fmt(tt.right) })}`;
-    controls.querySelector<HTMLButtonElement>(`[data-k="${focusKey}"]`)?.focus();
+    controls.querySelector<HTMLButtonElement>(`[data-k="${order}-${place}${focusAfterStep(c.value, place, sign)}"]`)?.focus();
   };
 
   function renderControls(): void {
@@ -425,8 +426,8 @@ function buildPuzzle(view: KhipuView): HTMLElement {
           plus.setAttribute('aria-label', t('puzzle.add', { place: pk, n: c.order }));
           plus.disabled = digit(c.value, place) === 9;
           const out = el('span', 'pz-digit mono', `${label}: ${digit(c.value, place)}`);
-          minus.addEventListener('click', () => doStep(c.order, -place, minus.disabled ? plus.dataset.k! : minus.dataset.k!));
-          plus.addEventListener('click', () => doStep(c.order, place, plus.dataset.k!));
+          minus.addEventListener('click', () => doStep(c.order, place, '-'));
+          plus.addEventListener('click', () => doStep(c.order, place, '+'));
           g.append(minus, out, plus);
           row.append(g);
         }
@@ -453,6 +454,7 @@ function buildPuzzle(view: KhipuView): HTMLElement {
     result.textContent = '';
     result.className = 'pz-result';
     sync(false);
+    live.textContent = t('puzzle.resetDone');
   });
 
   // pointer shortcut: drag a cord across the dashed line (the button does the same for keyboard and screen readers)

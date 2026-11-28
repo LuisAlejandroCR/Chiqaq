@@ -79,6 +79,14 @@ export function step(s: RetoState, order: number, delta: number): boolean {
   return true;
 }
 
+/** Button to keep focus on after a knot step: the same one, or its partner when this one just became disabled. */
+export function focusAfterStep(value: number | null, place: 100 | 10, sign: '+' | '-'): '+' | '-' {
+  const d = digit(value, place);
+  if (sign === '-' && d === 0) return '+';
+  if (sign === '+' && d === 9) return '-';
+  return sign;
+}
+
 /** Knots on one level of a value: hundreds (100) or tens (10). */
 export function digit(value: number | null, place: 100 | 10): number {
   return value === null ? 0 : Math.floor(value / place) % 10;
