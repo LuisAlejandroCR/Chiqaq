@@ -1,10 +1,10 @@
 // searchView.ts: the search section of the page: form, examples, live results with the analysis and, beside it, the contrast with links.
 // DOM only; the matching lives in search.ts and every figure shown is read from the index entry.
 import type { KhipuView } from './types';
-import { loadIndex, resolveUrl, search } from './search';
+import { Q_BH, loadIndex, resolveUrl, search } from './search';
 import type { ContrastItem, FindingEntry, KhipuEntry, Result, SearchIndex, Seg, SegRecord, Status } from './search';
 import { describeReason } from './states';
-import { el, fmtP } from './util';
+import { el, fmtP, reduced } from './util';
 import { getLang, t } from './i18n';
 import type { Key } from './i18n';
 
@@ -35,19 +35,20 @@ function row(dl: HTMLElement, label: string, value: string | HTMLElement | null)
 const pText = (p: number | null): string => (p === null ? t('search.pNone') : fmtP(p));
 const statusText = (s: Status): string => t(`status.${s}` as Key);
 
-function segBlock(seg: Seg, r: SegRecord): HTMLElement {
+function segBlock(seg: Seg, r: SegRecord, control: boolean): HTMLElement {
   const box = el('div', 'sr-seg');
   box.append(el('h5', 'mono', `${t('search.seg')} ${seg}`));
   const dl = el('dl', 'sr-dl');
   row(dl, t('search.status'), statusText(r.status));
   row(dl, t('search.p'), pText(r.p));
-  row(dl, t('search.pbh'), pText(r.p_bh));
+  row(dl, t('search.pbh'), control ? t('search.pbhControl') : pText(r.p_bh));
   if (r.reason) {
     const why = el('span');
     why.append(document.createTextNode(`${r.reason_label?.[lang()] ?? describeReason(r.reason)} `), el('span', 'mono', `(${r.reason})`));
     row(dl, t('search.reason'), why);
   }
   box.append(dl);
+  if (!control && (r.status !== 'compatible' || r.p_bh === null || r.p_bh >= Q_BH)) box.append(el('p', 'sr-note', t('search.notFinding')));
   return box;
 }
 
@@ -56,7 +57,7 @@ function khipuAnalysis(e: KhipuEntry): HTMLElement[] {
   if (e.control) out.push(el('p', 'sr-note', t('search.control')));
   (['S1', 'S2'] as const).forEach((s) => {
     const r = e.segmentations[s];
-    if (r) out.push(segBlock(s, r));
+    if (r) out.push(segBlock(s, r, e.control));
   });
   const dl = el('dl', 'sr-dl');
   row(dl, t('search.collection'), e.collection);
@@ -116,7 +117,7 @@ function card(e: Result, index: SearchIndex): HTMLElement {
   }
   cols.append(a, c);
   const foot = el('p', 'sr-foot mono');
-  foot.append(document.createTextNode(`${t('search.dataFrom')} `), link(e.fuente, e.url), document.createTextNode(` · ${t('search.accessed', { date: e.consultado })}`));
+  foot.append(document.createTextNode(`${t('search.dataFrom')} `), link(e.fuente[lang()] || e.fuente.en, e.url), document.createTextNode(` · ${t('search.accessed', { date: e.consultado })}`));
   art.append(cols, foot);
   return art;
 }
@@ -207,7 +208,7 @@ export function buildSearch(host: HTMLElement, _views: KhipuView[]): void {
   more.addEventListener('click', paint);
   document.addEventListener('askcorpus', (e) => {
     input.value = (e as CustomEvent<string>).detail;
-    host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    host.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
     run();
   });
 
