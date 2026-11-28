@@ -1,4 +1,5 @@
 // ui-controls.test.ts: flag language picker state, persisted theme, reduced-motion transition choice and the fixed cord readout text.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLAGS, langButtonState } from '../src/flags';
 import { DICT, setLang, t } from '../src/i18n';
@@ -89,5 +90,12 @@ describe('chance replay label', () => {
   it('states that the draw order is the page RNG, in both languages', () => {
     expect(DICT.en['chance.rngNote']).toMatch(/random generator/);
     expect(DICT.es['chance.rngNote']).toMatch(/generador aleatorio/);
+  });
+});
+
+describe('no value text inside the viewer', () => {
+  it('never draws text on the khipu canvas: the selected value lives only in the bottom strip', () => {
+    const src = readFileSync(new URL('../src/khipuCanvas.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/fillText|strokeText|valueLabel|measureText/);
   });
 });

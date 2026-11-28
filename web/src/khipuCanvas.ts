@@ -473,7 +473,6 @@ export class KhipuCanvas {
     const k0 = cols[0];
     this.dot(pts[0].x, pts[0].y, 3.6, k0 ? this.rgb(k0) : inkMuted);
     if (c.value !== null) this.locke(pts, c.value, cols);
-    if (active) this.valueLabel(pts, c.value);
     ctx.globalAlpha = 1;
   }
 
@@ -614,22 +613,6 @@ export class KhipuCanvas {
       ctx.restore();
       ctx.globalAlpha = a;
     }
-  }
-
-  private valueLabel(pts: Pt[], value: number | null): void {
-    const ctx = this.ctx;
-    const pos = this.at(pts, this.h * 0.42);
-    const text = value === null ? 'empty' : String(value);
-    ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
-    const tw = ctx.measureText(text).width;
-    const x = pos.p.x + 10;
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = this.pal.surface;
-    ctx.fillRect(x - 3, pos.p.y - 9, tw + 6, 18);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = this.pal.ink;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, pos.p.y);
   }
 
   // ---- interaction ------------------------------------------------------------------------
