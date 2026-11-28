@@ -6,31 +6,53 @@ import { closeState, shown, showNotEvaluable } from './states';
 import { isModel } from './model';
 import { LANGS, chooseLang, getLang, t } from './i18n';
 import type { Key } from './i18n';
+import { FLAGS, FLAG_H, FLAG_W, langButtonState } from './flags';
+import { applyTheme, otherTheme, readSavedTheme, resolveTheme, saveTheme } from './theme';
+import type { Theme } from './theme';
 
 export const CHAPTERS = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((id, i) => ({ id, title: t(`ch${i}.title` as Key) }));
 
 export type Mode = 'real' | 'shuffled';
 export let mode: Mode = 'real';
 
-function safeGet(k: string): string | null {
+function store(): Storage | null {
   try {
-    return localStorage.getItem(k);
+    return window.localStorage;
   } catch {
     return null;
   }
 }
-function safeSet(k: string, v: string): void {
-  try {
-    localStorage.setItem(k, v);
-  } catch {
-    /* storage unavailable: the choice just is not remembered */
-  }
-}
 
 export function initTheme(): void {
-  const saved = safeGet('chiqaq-theme');
-  const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.theme = resolveTheme(readSavedTheme(store()), window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
+const ICON_ATTRS = { viewBox: '0 0 24 24', width: 22, height: 22, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' };
+
+/** Inline icon: a crescent moon (switch to dark) or a sun with eight rays (switch to light). */
+function themeIcon(target: Theme): SVGSVGElement {
+  const s = svg('svg', ICON_ATTRS);
+  if (target === 'dark') {
+    s.append(svg('path', { d: 'M20 14.2A8 8 0 0 1 9.8 4 8.5 8.5 0 1 0 20 14.2z' }));
+  } else {
+    s.append(svg('circle', { cx: 12, cy: 12, r: 4 }));
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const c = Math.cos(a);
+      const n = Math.sin(a);
+      s.append(svg('line', { x1: (12 + 7 * c).toFixed(2), y1: (12 + 7 * n).toFixed(2), x2: (12 + 9.5 * c).toFixed(2), y2: (12 + 9.5 * n).toFixed(2) }));
+    }
+  }
+  return s;
+}
+
+function flagIcon(l: (typeof LANGS)[number]): SVGSVGElement {
+  const s = svg('svg', { viewBox: `0 0 ${FLAG_W} ${FLAG_H}`, width: 24, height: 16, 'aria-hidden': 'true', focusable: 'false', class: 'flag' });
+  for (const sh of FLAGS[l]) {
+    s.append(sh.kind === 'rect' ? svg('rect', { x: sh.x, y: sh.y, width: sh.w ?? 0, height: sh.h ?? 0, fill: sh.fill }) : svg('circle', { cx: sh.x, cy: sh.y, r: sh.r ?? 0, fill: sh.fill }));
+  }
+  s.append(svg('rect', { x: 0.5, y: 0.5, width: FLAG_W - 1, height: FLAG_H - 1, fill: 'none', stroke: '#000', 'stroke-opacity': 0.35 }));
+  return s;
 }
 
 function scrollToId(id: string): void {
@@ -217,20 +239,32 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
   bShuf.setAttribute('aria-pressed', 'false');
   seg.append(bReal, bShuf);
 
-  const themeBtn = el('button', 'iconbtn');
+  // theme switch: one icon button (moon to go dark, sun to go light); the new theme spreads from the button as a circle
+  const themeBtn = el('button', 'iconbtn theme-btn');
   themeBtn.type = 'button';
+  const activeTheme = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
   const label = (): void => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    themeBtn.textContent = dark ? t('theme.toLight') : t('theme.toDark');
-    themeBtn.setAttribute('aria-label', dark ? t('theme.toLight.aria') : t('theme.toDark.aria'));
+    const target = otherTheme(activeTheme());
+    themeBtn.replaceChildren(themeIcon(target));
+    const text = t(target === 'dark' ? 'theme.toDark.aria' : 'theme.toLight.aria');
+    themeBtn.setAttribute('aria-label', text);
+    themeBtn.title = text;
   };
   label();
   themeBtn.addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme !== 'dark';
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    safeSet('chiqaq-theme', dark ? 'dark' : 'light');
-    label();
-    document.dispatchEvent(new Event('themechange'));
+    const next = otherTheme(activeTheme());
+    const b = themeBtn.getBoundingClientRect();
+    applyTheme(
+      next,
+      { x: b.left + b.width / 2, y: b.top + b.height / 2 },
+      () => {
+        document.documentElement.dataset.theme = next;
+        saveTheme(store(), next);
+        label();
+        document.dispatchEvent(new Event('themechange'));
+      },
+      reduced(),
+    );
   });
 
   // language selector: two touch-sized buttons; the pick is remembered and the page rebuilds in that language
@@ -238,11 +272,14 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
   lang.setAttribute('role', 'group');
   lang.setAttribute('aria-label', t('lang.label'));
   LANGS.forEach((l) => {
-    const b = el('button', undefined, l.toUpperCase());
+    const st = langButtonState(l, getLang(), t(`lang.${l}` as Key));
+    const b = el('button', 'flagbtn');
     b.type = 'button';
     b.lang = l;
-    b.setAttribute('aria-label', t(`lang.${l}` as Key));
-    b.setAttribute('aria-pressed', String(getLang() === l));
+    b.title = st.ariaLabel;
+    b.setAttribute('aria-label', st.ariaLabel);
+    b.setAttribute('aria-pressed', st.ariaPressed);
+    b.append(flagIcon(l), el('span', 'flag-code', st.code));
     b.addEventListener('click', () => chooseLang(l));
     lang.append(b);
   });

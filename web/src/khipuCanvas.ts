@@ -1,8 +1,9 @@
 // khipuCanvas.ts: KhipuCanvas component. Canvas 2D khipu with Verlet cords, Locke knots, brush/drag,
-// hover/focus tooltip, keyboard navigation and a hidden accessible list. Physics pauses off-screen and when the tab is hidden.
+// hover/focus readout strip, keyboard navigation and a hidden accessible list. Physics pauses off-screen and when the tab is hidden.
 import type { KhipuView, Rgb } from './types';
 import { Rope, windAt } from './physics';
-import { cordText } from './model';
+import { readoutText } from './model';
+import { highlightBox, selectedCord } from './highlight';
 import { t } from './i18n';
 import { cssVar, easeIO, el, reduced, reducedMotionQuery } from './util';
 
@@ -48,7 +49,6 @@ export class KhipuCanvas {
   onLayout: (() => void) | null = null;
 
   private ctx: CanvasRenderingContext2D;
-  private tip: HTMLElement;
   private list: HTMLElement;
   private ropes: Rope[] = [];
   private tweens: Tween[] = [];
@@ -71,6 +71,7 @@ export class KhipuCanvas {
   private clock = 0;
   private introT0: number | null = null;
   private hover = -1;
+  private readout: HTMLElement;
   private focusIdx = -1;
   private grab = { rope: -1, point: 0, x: 0, y: 0 };
   private lastPtr: Pt | null = null;
@@ -90,15 +91,17 @@ export class KhipuCanvas {
     this.frame = el('div', 'khipu-frame');
     this.track = el('div', 'khipu-track');
     this.canvas = el('canvas', 'khipu-canvas');
-    this.tip = el('div', 'khipu-tip');
-    this.tip.hidden = true;
+    this.readout = el('div', 'khipu-readout mono', readoutText(view, null));
+    this.readout.setAttribute('aria-live', 'polite');
+    this.readout.setAttribute('aria-atomic', 'true');
     this.list = el('ul', 'sr-only');
     this.list.setAttribute('role', 'listbox');
     this.list.id = `${this.uid}-list`;
     view.cords.forEach((c, i) => {
-      const li = el('li', undefined, cordText(view, c.order));
+      const li = el('li', undefined, readoutText(view, c.order));
       li.id = `${this.uid}-o${i}`;
       li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', 'false');
       this.list.append(li);
     });
     this.canvas.tabIndex = 0;
@@ -109,9 +112,9 @@ export class KhipuCanvas {
       t('canvas.aria', { label: opts.label, n: view.cords.length }),
     );
     this.canvas.setAttribute('aria-owns', this.list.id);
-    this.track.append(this.canvas, this.tip);
+    this.track.append(this.canvas);
     this.frame.append(this.track);
-    this.wrap.append(this.frame, this.list);
+    this.wrap.append(this.frame, this.readout, this.list);
     parent.append(this.wrap);
     this.ctx = this.canvas.getContext('2d')!;
     this.readPalette();
@@ -146,6 +149,8 @@ export class KhipuCanvas {
       this.tweens[i] = { from: cur, to: this.baseX(next[i]), t0: now, dur: reduced() ? 0 : ms };
     });
     this.slotOf = next;
+    this.hover = -1; // cords move under a resting pointer: drop the stale pointer selection, the keyboard one follows its cord by id
+    this.syncSelection(false);
     this.invalidate();
   }
   slots(): number[] {
@@ -392,11 +397,12 @@ export class KhipuCanvas {
       for (let i = 0; i < this.ropes.length; i++) this.paintCord(this.dense(this.ropes[i]), i, this.cordAlpha, true);
     }
     ctx.globalAlpha = 1;
-    if (this.focusIdx >= 0) {
-      const r = this.ropes[this.focusIdx];
+    const sel = selectedCord(this.hover, this.focusIdx);
+    if (sel >= 0) {
+      const b = highlightBox(this.ropes[sel].x[0], this.cell, this.h);
       ctx.strokeStyle = this.pal.signal;
       ctx.lineWidth = 2;
-      ctx.strokeRect(r.x[0] - this.cell / 2 + 2, 2, this.cell - 4, this.h - 4);
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
     }
   }
 
@@ -471,7 +477,6 @@ export class KhipuCanvas {
     const k0 = cols[0];
     this.dot(pts[0].x, pts[0].y, 3.6, k0 ? this.rgb(k0) : inkMuted);
     if (c.value !== null) this.locke(pts, c.value, cols);
-    if (active) this.valueLabel(pts, c.value);
     ctx.globalAlpha = 1;
   }
 
@@ -614,22 +619,6 @@ export class KhipuCanvas {
     }
   }
 
-  private valueLabel(pts: Pt[], value: number | null): void {
-    const ctx = this.ctx;
-    const pos = this.at(pts, this.h * 0.42);
-    const text = value === null ? 'empty' : String(value);
-    ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
-    const tw = ctx.measureText(text).width;
-    const x = pos.p.x + 10;
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = this.pal.surface;
-    ctx.fillRect(x - 3, pos.p.y - 9, tw + 6, 18);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = this.pal.ink;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, pos.p.y);
-  }
-
   // ---- interaction ------------------------------------------------------------------------
   private toLocal(e: PointerEvent): Pt {
     const b = this.canvas.getBoundingClientRect();
@@ -659,18 +648,29 @@ export class KhipuCanvas {
     return Math.hypot(p.x - (ax + t * dx), p.y - (ay + t * dy));
   }
 
-  private showTip(i: number): void {
-    if (i < 0) {
-      this.tip.hidden = true;
-      return;
+  /** The ONE place that applies the selection: strip, option list (aria-activedescendant / aria-selected) and the box all read selectedCord. */
+  private syncSelection(announce: boolean): void {
+    const sel = selectedCord(this.hover, this.focusIdx);
+    this.showTip(sel, announce);
+    if (sel >= 0) this.canvas.setAttribute('aria-activedescendant', `${this.uid}-o${sel}`);
+    else this.canvas.removeAttribute('aria-activedescendant');
+    this.list.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === sel)));
+  }
+
+  /** Shows cord i in the fixed strip under the canvas (never over the cords); -1 returns the strip to its idle hint. */
+  private showTip(i: number, announce = false): void {
+    const text = readoutText(this.view, i < 0 ? null : this.view.cords[i].order);
+    if (this.readout.textContent !== text) {
+      if (announce) {
+        this.readout.textContent = text;
+      } else {
+        // silent update (leaving the viewer, keyboard moves): the listbox already announces keyboard focus, and the idle hint must not be read out
+        this.readout.removeAttribute('aria-live');
+        this.readout.textContent = text;
+        requestAnimationFrame(() => this.readout.setAttribute('aria-live', 'polite'));
+      }
     }
-    const r = this.ropes[i];
-    const mid = Math.floor(r.n * 0.45);
-    this.tip.textContent = cordText(this.view, this.view.cords[i].order);
-    this.tip.hidden = false;
-    const tw = this.tip.offsetWidth;
-    const x = Math.min(Math.max(4, r.x[mid] - tw / 2), this.w - tw - 4);
-    this.tip.style.transform = `translate(${x}px, ${Math.max(4, r.y[mid] - 46)}px)`;
+    this.readout.classList.toggle('on', i >= 0);
   }
 
   private bind(): void {
@@ -690,7 +690,7 @@ export class KhipuCanvas {
       const h = this.hit(p, e.pointerType === 'touch' ? 20 : 12);
       if (h !== this.hover) {
         this.hover = h;
-        this.showTip(h);
+        this.syncSelection(h >= 0);
         if (h >= 0) this.vibrate(h);
       }
       this.invalidate();
@@ -699,7 +699,8 @@ export class KhipuCanvas {
       const p = this.toLocal(e);
       const h = this.hit(p, e.pointerType === 'touch' ? 22 : 14);
       this.hover = h;
-      this.showTip(h);
+      if (h >= 0) this.focusIdx = h; // a tap or click also moves the keyboard selection, so box and strip never disagree
+      this.syncSelection(h >= 0);
       if (h >= 0) this.vibrate(h, 9);
       if (h >= 0 && !reduced()) {
         const r = this.ropes[h];
@@ -726,7 +727,7 @@ export class KhipuCanvas {
       this.lastPtr = null;
       if (this.grab.rope < 0) {
         this.hover = -1;
-        if (this.focusIdx < 0) this.showTip(-1);
+        this.syncSelection(false);
         this.invalidate();
       }
     });
@@ -735,8 +736,7 @@ export class KhipuCanvas {
     });
     c.addEventListener('blur', () => {
       this.focusIdx = -1;
-      c.removeAttribute('aria-activedescendant');
-      this.showTip(-1);
+      this.syncSelection(false);
       this.invalidate();
     });
     c.addEventListener('keydown', (e) => {
@@ -772,8 +772,8 @@ export class KhipuCanvas {
 
   private setFocus(i: number): void {
     this.focusIdx = i;
-    this.canvas.setAttribute('aria-activedescendant', `${this.uid}-o${i}`);
-    this.showTip(i);
+    this.hover = -1; // the last interaction wins: a key press clears the pointer selection until the pointer really moves
+    this.syncSelection(false);
     const x = this.ropes[i].x[0];
     const fl = this.frame.scrollLeft;
     if (x < fl + 30 || x > fl + this.frame.clientWidth - 30) {
