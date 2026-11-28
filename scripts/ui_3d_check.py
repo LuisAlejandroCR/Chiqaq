@@ -66,7 +66,7 @@ def run(browser, url: str, lang: str, w: int, h: int, cords_json: list, origin: 
     ctx, page = new_page(browser, lang, w, h, reduced=True, logs=logs, hosts=hosts, origin=origin)
     page.goto(url, wait_until="load")
     page.wait_for_selector("#khipu3d canvas", state="attached", timeout=20000)
-    page.wait_for_function("document.querySelector('#khipu3d canvas')?.dataset.cords", timeout=20000)
+    page.wait_for_selector("#khipu3d canvas[data-cords]", state="attached", timeout=20000)
     page.wait_for_timeout(600)
     sec = page.locator("#khipu3d")
     sec.scroll_into_view_if_needed()
@@ -138,6 +138,8 @@ def run(browser, url: str, lang: str, w: int, h: int, cords_json: list, origin: 
     both = canvas.get_attribute("data-cords")
     check(f"compare event draws A and B [{tag}]", both == str(len(cords_json) + 10), str(both))
     check(f"aria-label names both khipus [{tag}]", "QU0504" in (canvas.get_attribute("aria-label") or ""))
+    # Console errors are judged before any screenshot: Playwright injects a stylesheet for screenshots that WebKit's CSP refuses.
+    console_logs = list(logs)
     page.screenshot(path=str(SHOTS / f"compare-{lang}-{w}.png"))
     page.evaluate(
         """(c) => document.dispatchEvent(new CustomEvent('chiqaq:compare', { detail: { a: { id: 'QU1001', cords: c }, b: null } }))""",
@@ -151,14 +153,14 @@ def run(browser, url: str, lang: str, w: int, h: int, cords_json: list, origin: 
     page.wait_for_timeout(300)
     sec.screenshot(path=str(SHOTS / f"khipu3d-{lang}-{w}.png"))
     check(f"no external requests beyond the pre-existing fonts [{tag}]", hosts <= PREEXISTING_HOSTS, str(sorted(hosts - PREEXISTING_HOSTS)))
-    check(f"console without errors [{tag}]", not logs, "; ".join(logs)[:200])
+    check(f"console without errors [{tag}]", not console_logs, "; ".join(console_logs)[:200])
     ctx.close()
 
     # animated context (no reduced motion): the page still loads without errors and the canvas stays drawn
     logs2: list[str] = []
     ctx, page = new_page(browser, lang, w, h, reduced=False, logs=logs2, hosts=set(), origin=origin)
     page.goto(url, wait_until="load")
-    page.wait_for_function("document.querySelector('#khipu3d canvas')?.dataset.cords", timeout=20000)
+    page.wait_for_selector("#khipu3d canvas[data-cords]", state="attached", timeout=20000)
     page.locator("#khipu3d").scroll_into_view_if_needed()
     page.wait_for_timeout(500)
     ok = page.locator("#khipu3d canvas").get_attribute("data-cords") == str(len(cords_json)) and not logs2
