@@ -1,7 +1,9 @@
 # test_specs.py: table of specifications R0-R6 (docs/specs/sensitivity.md D1-D5).
 import json
+from collections import Counter
 
 from conftest import ROOT
+from pipeline.analysis import build_primary_views, record_job, run_jobs, summarize_null
 from pipeline.rule import R0, evaluate
 from pipeline.sensitivity import SPEC_PARAMS, SPECS, observed_counts
 from test_nulls import amendment_table
@@ -23,15 +25,15 @@ def test_rows_and_single_change(sens_run):
 
 
 def test_r0_equals_primary(sens_run):
+    # the statuses of the primary pipeline (run_jobs + build_primary_views, as `python -m pipeline run`)
     records = sens_run["records"]
-    primary = {"S1": {"compatible": 0, "not_compatible": 0, "not_evaluable": 0},
-               "S2": {"compatible": 0, "not_compatible": 0, "not_evaluable": 0}}
-    for r in records:
-        ev = evaluate(r.cords)
-        primary["S1"][ev.s1.status] += 1
-        primary["S2"][ev.s2.status] += 1
+    results = run_jobs([record_job(r, 4) for r in records], workers=1)
+    views = build_primary_views(records, results, summarize_null(results, 4), {}, 4)
     row = sens_run["files"]["specs.json"]["rows"]["R0"]["segmentations"]
-    assert row["S1"]["corpus"] == primary["S1"] and row["S2"]["corpus"] == primary["S2"]
+    for seg in ("S1", "S2"):
+        primary = Counter(v["status"] for v in views[seg])
+        assert len(views[seg]) == len(records)
+        assert row[seg]["corpus"] == {k: primary.get(k, 0) for k in ("compatible", "not_compatible", "not_evaluable")}
 
 
 def test_row_fields(sens_run):

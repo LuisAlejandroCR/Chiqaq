@@ -18,6 +18,7 @@ from .stats import mean_ci, percentile, rate
 
 SEGMENTATIONS = ("S1", "S2")
 GATES = ("G1", "G2|G1", "G3|G1,G2", "gate")
+NCOUNTS = 7  # per null, spec and segmentation: g1, g2, g3, gate, trials, not evaluable before G1, after G1
 
 # Amendment 2 A: what each null keeps and breaks (verbatim from the table)
 NULLS = {
@@ -63,10 +64,14 @@ NULL_CODE = {"N0": N0, "N1": N1, "N2": N2, "N3": N3}
 
 
 def gate_stages(cords, spec=R0):
-    """Which gates pass, for one record and one spec: {seg: (G1, G2|G1, G3|G1,G2, complete gate)}.
+    """Which gates pass, for one record and one spec:
+    {seg: (G1, G2|G1, G3|G1,G2, complete gate, not evaluable before G1, not evaluable after G1)}.
 
-    G1 and G2 are read on the S2 stretches (they do not depend on the segmentation). A G3 that cannot be
-    computed because a value is null counts as not passed, so the complete gate equals G3 given G1, G2."""
+    G1 and G2 are read on the S2 stretches (they do not depend on the segmentation). Each replicate is
+    classified per segmentation with the reasons of evaluate() (PREREGISTRO.md section 8): no level-1 cords or
+    a null color that could change the S2 groups make it not evaluable before G1; once G1 passes, a null value
+    (or, for S1, a null group id) makes it not evaluable after G1. A not evaluable replicate counts as passing
+    or failing no gate it did not reach; it is never a G2 or G3 failure."""
     cords = tuple(cords)
     colors = [c.color for c in cords]
     s2g = runs(colors)
@@ -85,7 +90,10 @@ def gate_stages(cords, spec=R0):
     out = {}
     for seg in SEGMENTATIONS:
         gate = verdict_of(ev, seg).status == COMPATIBLE
-        out[seg] = (g1, g1 and g2, g1 and g2 and gate, gate)
+        ne = verdict_of(ev, seg).status == NOT_EVALUABLE
+        ne_pre, ne_post = ne and not g1, ne and g1
+        ok = g1 and not ne
+        out[seg] = (g1, ok and g2, ok and g2 and gate, gate, ne_pre, ne_post)
     return out
 
 
@@ -117,7 +125,7 @@ def null_counts(job):
     for null, specs in NULL_SPECS.items():
         for name in specs:
             for seg in SEGMENTATIONS:
-                counts[(null, name, seg)] = [0, 0, 0, 0, 0]  # g1, g2, g3, gate, trials
+                counts[(null, name, seg)] = [0] * NCOUNTS  # g1, g2, g3, gate, trials, ne before G1, ne after G1
     for null, specs in NULL_SPECS.items():
         if null == "N3" and not pool:
             continue
@@ -132,6 +140,8 @@ def null_counts(job):
                     for i in range(4):
                         c[i] += st[seg][i]
                     c[4] += 1
+                    c[5] += st[seg][4]
+                    c[6] += st[seg][5]
             if want_stats and null in ("N0", "N2"):
                 ev0 = evaluate(perm)
                 for seg in SEGMENTATIONS:
@@ -155,11 +165,18 @@ def legacy_control_rate(cords, n=N_REPLICATES):
 
 
 def _gate_rates(totals, n):
-    """{gate: rate dict} from summed [g1, g2, g3, gate, trials] where trials counts replicates."""
-    g1, g2, g3, gate, trials = totals
-    out = {"G1": rate(g1, trials), "G2|G1": rate(g2, g1), "G3|G1,G2": rate(g3, g2), "gate": rate(gate, trials)}
-    for r in out.values():
-        r["n_replicates"] = n
+    """{gate: rate dict} from summed [g1, g2, g3, gate, trials, ne_pre, ne_post] where trials counts replicates.
+
+    Conditional rates are over evaluable replicates (PREREGISTRO.md section 8, Amendment 2 A): G1 excludes the
+    replicates not evaluable before G1, G2|G1 excludes those that pass G1 and are then not evaluable. The
+    complete gate stays over all replicates (a not evaluable replicate is not compatible). Each rate carries the
+    count of not evaluable replicates excluded from it (for the complete gate, all of them)."""
+    g1, g2, g3, gate, trials, ne_pre, ne_post = totals
+    out = {"G1": rate(g1, trials - ne_pre), "G2|G1": rate(g2, g1 - ne_post), "G3|G1,G2": rate(g3, g2),
+           "gate": rate(gate, trials)}
+    for g, ne in zip(GATES, (ne_pre, ne_post, 0, ne_pre + ne_post)):
+        out[g]["not_evaluable"] = ne
+        out[g]["n_replicates"] = n
     return out
 
 
@@ -172,15 +189,16 @@ def _distribution(values):
 
 def corpus_entry(per_record, n):
     """Pooled rates plus the mean and distribution of the per-record rates, over evaluable records."""
-    pooled = [0, 0, 0, 0, 0]
+    pooled = [0] * NCOUNTS
     per = {g: [] for g in GATES}
     for c in per_record:
-        for i in range(5):
+        for i in range(NCOUNTS):
             pooled[i] += c[i]
-        g1, g2, g3, gate, trials = c
-        per["G1"].append(g1 / trials)
-        if g1:
-            per["G2|G1"].append(g2 / g1)
+        g1, g2, g3, gate, trials, ne_pre, ne_post = c
+        if trials - ne_pre:
+            per["G1"].append(g1 / (trials - ne_pre))
+        if g1 - ne_post:
+            per["G2|G1"].append(g2 / (g1 - ne_post))
         if g2:
             per["G3|G1,G2"].append(g3 / g2)
         per["gate"].append(gate / trials)
@@ -199,7 +217,7 @@ CHUNK = 125  # replicates per task, so that one slow record is spread over all w
 def merge_counts(parts):
     """Sum the chunks of one record; the R0 statistics are concatenated in replicate order."""
     first = parts[0]
-    counts = {k: [sum(p["counts"][k][i] for p in parts) for i in range(5)] for k in first["counts"]}
+    counts = {k: [sum(p["counts"][k][i] for p in parts) for i in range(NCOUNTS)] for k in first["counts"]}
     stats = {k: [v for p in parts for v in p["stats"][k]] for k in first["stats"]}
     subst = Counter()
     for p in parts:
@@ -334,7 +352,7 @@ def assemble(records, control_cords, results, n, curves=None, primary_summary=No
                 qc = counts_of(ctrl, null, name, seg)
                 q = rate(qc[3], qc[4])
                 sel = [counts_of(res, null, name, seg) for res, ev in zip(rest, ev_by_rec) if seg in evaluable_segs(ev)]
-                pooled = [sum(c[i] for c in sel) for i in range(5)]
+                pooled = [sum(c[i] for c in sel) for i in range(NCOUNTS)]
                 c = rate(pooled[3], pooled[4])
                 seg_entry[f"fpr_{null}"] = {"qu1001": q, "corpus": c}
             row["segmentations"][seg] = seg_entry
@@ -369,13 +387,19 @@ def report(files):
     out += ["", f"# {label}: nulls", ""]
     for k, v in files["nulls.json"]["nulls"].items():
         out.append(f"- {k}: keeps: {v['keeps']}. Breaks: {v['breaks']}.")
-    out += ["", f"# {label}: false positive rates", ""]
+    out += ["", f"# {label}: false positive rates", "",
+            "Conditional rates are over evaluable replicates; the replicates that were not evaluable (section 8) are "
+            "excluded from the rate and counted next to it. The complete gate is over all replicates.",
+            "N3 donors are evaluable records, which may hold null values (a record whose G1 fails is evaluable "
+            "whatever its values); a donor with more cords than the record gives its first values, one with fewer "
+            "leaves the last cords null, so such a replicate can be not evaluable.", ""]
     for null, entry in files["fpr.json"]["nulls"].items():
         for subj, segs in entry["subjects"].items():
             for seg, data in segs.items():
                 rates = data["rates"]
                 cells = "; ".join(f"{g} {fmt(rates[g]['value'])} [{fmt(rates[g]['ci_low'])}, {fmt(rates[g]['ci_high'])}] "
-                                  f"({rates[g]['successes']}/{rates[g]['trials']})" for g in GATES)
+                                  f"({rates[g]['successes']}/{rates[g]['trials']}, not evaluable {rates[g]['not_evaluable']})"
+                                  for g in GATES)
                 out.append(f"- {null} {subj} {seg}: {cells}")
     out += ["", f"# {label}: calibrated threshold (p99 of the score under the null)", ""]
     for null, segs in files["threshold.json"]["nulls"].items():
