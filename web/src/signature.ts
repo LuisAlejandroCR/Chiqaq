@@ -5,7 +5,7 @@ import { LOCAL_CORDS, STATE_CORDS, groupLabel, isModel, sumCords } from './model
 import { countTo, el, fmt, reduced, svg } from './util';
 
 type Stage = 1 | 2 | 3;
-const OVERLAY_H = 100;
+const OVERLAY_H = 110;
 
 export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void {
   const eyebrow = el('p', 'eyebrow', 'Chapter 1');
@@ -100,6 +100,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
 
   // ---- stage logic ----
   let stage: Stage = 3;
+  let drawn: 1 | 2 | 0 = 0;
   let timers: number[] = [];
   const cancelAuto = (): void => {
     timers.forEach(clearTimeout);
@@ -131,12 +132,19 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
       const num = s === 1 ? gi + 1 : nCord.group_s2 ?? gi + 1;
       const narrow = x2 - x1 < 64 && gi % 2 === 1;
       const lbl = svg('text', { x: cx, y: y + (narrow ? 62 : 46), 'text-anchor': 'middle', class: 'gold-lbl' });
-      lbl.textContent = s === 1 ? `Group ${num}` : `Group ${num} · ${groupLabel(view, g.from)}`;
+      lbl.textContent = `Group ${num}`;
       overlay.append(bar, txt, lbl);
+      let lbl2: SVGTextElement | null = null;
+      if (s !== 1) {
+        lbl2 = svg('text', { x: cx, y: y + (narrow ? 62 : 46) + 13, 'text-anchor': 'middle', class: 'gold-lbl' });
+        lbl2.textContent = groupLabel(view, g.from);
+        overlay.append(lbl2);
+      }
       const show = (): void => {
         bar.classList.add('on');
         txt.classList.add('on');
         lbl.classList.add('on');
+        lbl2?.classList.add('on');
         if (g.sum === null) txt.textContent = 'n/a';
         else if (animate) countTo(txt, g.sum, 900);
         else txt.textContent = fmt(g.sum);
@@ -150,16 +158,20 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
     stage = s;
     btns.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === s)));
     const animate = !reduced();
-    if (s === 1) {
-      canvas.setDim(null);
-      canvas.setGap(true, 900);
-      overlay.replaceChildren();
-      later(() => drawOverlay(1, animate), animate ? 750 : 0);
-    } else {
-      canvas.setDim(new Set(view.cords.filter((c) => c.order >= 7 && c.order <= 21).map((c) => c.order)));
-      canvas.setGap(false, 900);
-      overlay.replaceChildren();
-      later(() => drawOverlay(2, animate), animate ? 750 : 0);
+    const which = s === 1 ? 1 : 2;
+    if (which !== drawn) {
+      drawn = which;
+      if (which === 1) {
+        canvas.setDim(null);
+        canvas.setGap(true, 900);
+        overlay.replaceChildren();
+        later(() => drawOverlay(1, animate), animate ? 750 : 0);
+      } else {
+        canvas.setDim(new Set(view.cords.filter((c) => c.order >= 7 && c.order <= 21).map((c) => c.order)));
+        canvas.setGap(false, 900);
+        overlay.replaceChildren();
+        later(() => drawOverlay(2, animate), animate ? 750 : 0);
+      }
     }
     const showBlocks = s === 3;
     panel.classList.toggle('shown', showBlocks || !animate);
