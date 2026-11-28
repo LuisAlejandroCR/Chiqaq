@@ -23,7 +23,6 @@
 .btn, .seg, .iconbtn, .search input, .top-ask-row input { border-radius: var(--r-ctl); }
 .seg { overflow: hidden; }
 .top-ask-go { background: var(--purple); color: var(--on-purple); border-color: var(--purple); }
-:focus-visible { outline-color: var(--purple-ink); }
 
 /* ---- the challenge block ---- */
 .reto { max-width: 1440px; margin: 0 auto; padding: 28px var(--gutter) 0; position: relative; z-index: 3; }
@@ -76,7 +75,7 @@
 .locke-fig svg { max-width: 100%; height: auto; display: block; }
 .locke-fig figcaption { font-size: 0.85rem; color: var(--ink-muted); margin-top: 4px; }
 .lf-primary { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
-.lf-cord { stroke: var(--gold); stroke-width: 3; stroke-linecap: round; }
+.lf-cord { stroke: var(--ink-muted); stroke-width: 3; stroke-linecap: round; }
 .lf-guide { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
 .lf-label { fill: var(--ink-muted); font: 500 11px var(--font-mono); }
 .lf-knot { fill: var(--purple-ink); }
@@ -103,9 +102,10 @@
 .pz-total.ok { border-color: var(--chillca); }
 .pz-total.ok small { color: var(--chillca); }
 .pz-stage { margin: 0 8px; }
+.pz-stage .khipu-canvas { touch-action: pan-y; } /* a horizontal finger drag moves the cord; vertical still scrolls */
 .pz-stage .khipu-readout { margin: 6px 8px 0; }
 .pz-divider { position: absolute; top: 0; width: 0; border-left: 2px dashed color-mix(in srgb, var(--purple-ink) 60%, transparent); pointer-events: none; transition: left var(--t-base) var(--ease-io); }
-.pz-chip { position: absolute; transform: translateX(-50%); min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; font-size: 0.7rem; font-weight: 600; background: var(--gold); color: var(--card); pointer-events: none; transition: left 600ms var(--ease-io); }
+.pz-chip { position: absolute; transform: translateX(-50%); min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; font-size: 0.7rem; font-weight: 600; background: var(--ink-muted); color: var(--card); pointer-events: none; transition: left 600ms var(--ease-io); }
 .pz-chip.move { background: var(--purple); color: var(--on-purple); }
 .pz-hint { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 16px; padding: 10px 14px; border-radius: 999px; background: var(--purple-soft); font-size: 0.9rem; line-height: 1.35; }
 .pz-hint svg { color: var(--gold); }
