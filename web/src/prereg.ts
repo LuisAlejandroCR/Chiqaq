@@ -26,7 +26,8 @@ export function buildPrereg(host: HTMLElement): void {
   add('time', s.time || 'unavailable in this build');
   add('rule', 'fixed before the corpus run');
   card.append(dl);
-  const when = __AMEND__ || 'PLACEHOLDER';
+  const a = __AMEND__;
+  const when = a.date ? `${a.date} (commit ${a.hash.slice(0, 7)})` : 'PLACEHOLDER';
   card.append(
     el('p', 'amend', `Amended on ${when} after the negative control failed — see PREREGISTRO.md, Amendments.`),
   );
