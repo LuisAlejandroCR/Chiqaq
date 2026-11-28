@@ -14,16 +14,13 @@ const layer = (file: string, cls: string): HTMLImageElement => {
   return img;
 };
 
-/** The guide's body (web/public/guia-base.png), decorative: her words are in the bubble or the card. */
-export function guideImg(cls: string): HTMLImageElement {
-  return layer('guia-base.png', cls);
-}
-
-/** The full guide: body plus the hand layer (guia-hand.png) that waves around the wrist; still with reduced motion. */
-export function guideFigure(cls: string): HTMLElement {
+/** The full guide: body, closed eyelids (guia-blink.png, shown for an instant to blink) and, when asked, the hand layer
+ *  (guia-hand.png) that waves around the wrist; still with reduced motion. */
+export function guideFigure(cls: string, hand = true): HTMLElement {
   const fig = el('span', `guide-fig ${cls}`);
   fig.setAttribute('aria-hidden', 'true');
-  fig.append(layer('guia-base.png', 'gf-base'), layer('guia-hand.png', 'gf-hand'));
+  fig.append(layer('guia-base.png', 'gf-base'), layer('guia-blink.png', 'gf-blink'));
+  if (hand) fig.append(layer('guia-hand.png', 'gf-hand'));
   return fig;
 }
 
@@ -68,7 +65,7 @@ export function buildGuide(corpus: Corpus | null): HTMLElement {
   body.append(bubble, list, btn);
   const face = el('span', 'guide-face');
   face.setAttribute('aria-hidden', 'true');
-  face.append(guideImg('guide-face-img'));
+  face.append(guideFigure('guide-face-img', false));
   card.append(face, body);
   return card;
 }

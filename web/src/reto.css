@@ -217,9 +217,15 @@
 .guide-fig { position: relative; display: block; aspect-ratio: 334 / 417; }
 .guide-fig img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gf-hand { transform-origin: 78.4% 50.6%; }
+.gf-blink { opacity: 0; }
+.guide-face .guide-fig { position: absolute; }
 .rail-girl { width: 66%; max-width: 180px; margin: 6px 0 0 -4px; }
 @media (prefers-reduced-motion: no-preference) {
-  .guide-fig .gf-base { animation: breathe 5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .guide-fig .gf-base, .guide-fig .gf-blink { animation: breathe 5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .guide-fig .gf-blink { animation: breathe 5s ease-in-out infinite, blink 4.6s linear infinite; }
+  .guide-face .gf-base { animation: none; }
+  .guide-face .gf-blink { animation: blink 4.6s linear 1.3s infinite; }
+  @keyframes blink { 0%, 93% { opacity: 0; } 94%, 97% { opacity: 1; } 98%, 100% { opacity: 0; } }
   .guide-fig.waving .gf-hand { animation: wave 1.6s ease-in-out 1; }
   .guide-fig .gf-hand { animation: sway 5s ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-1px); } }
