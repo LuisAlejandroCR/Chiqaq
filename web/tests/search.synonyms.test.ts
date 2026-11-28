@@ -32,13 +32,14 @@ describe('synonyms', () => {
     expect(ra).toEqual(ids(b));
   });
 
-  it('a concept alone lists every khipu of the index', () => {
+  it('a concept alone lists the matching entries of the index', () => {
     expect(ids('khipu')).toHaveLength(4);
+    expect(ids('cuerda colgante')).toHaveLength(6);
   });
 
   it('the status words narrow the set', () => {
-    expect(ids('compatible')).toEqual(['QU1001']);
-    expect(ids('no compatible')).toEqual(['QU0504']);
-    expect(ids('evaluable').sort()).toEqual(['QU0504', 'QU1001']);
+    expect(ids('khipu compatible')).toEqual(['QU1001']);
+    expect(ids('khipu no compatible')).toEqual(['QU0504-KH0519']);
+    expect(ids('khipu evaluable').sort()).toEqual(['QU0504-KH0519', 'QU1001']);
   });
 });

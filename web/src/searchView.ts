@@ -1,33 +1,27 @@
 // searchView.ts: the search section of the page: form, examples, live results with the analysis and, beside it, the contrast with links.
 // DOM only; the matching lives in search.ts and every figure shown is read from the index entry.
 import type { KhipuView } from './types';
-import { loadIndex, search } from './search';
-import type { SearchEntry, SearchIndex } from './search';
+import { loadIndex, resolveUrl, search } from './search';
+import type { ContrastItem, FindingEntry, KhipuEntry, Result, SearchIndex, Seg, SegRecord, Status } from './search';
 import { describeReason } from './states';
 import { el, fmtP } from './util';
 import { getLang, t } from './i18n';
 import type { Key } from './i18n';
 
 const PAGE = 10;
-const INDEX_URL = `${import.meta.env.BASE_URL}data/search-index.json`;
-
-/** Only web links from the index become anchors; anything else is shown as plain text. */
-function safeHref(u: string): string | null {
-  try {
-    const url = new URL(u);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+const BASE = import.meta.env.BASE_URL;
+const INDEX_URL = `${BASE}data/search-index.json`;
+const lang = (): 'en' | 'es' => getLang();
 
 function link(text: string, url: string): HTMLElement {
-  const href = safeHref(url);
-  if (!href) return el('span', undefined, text);
+  const href = resolveUrl(url, BASE, __REPO__);
+  if (!href) return el('span', 'mono', text);
   const a = el('a', 'ext', text);
   a.href = href;
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
+  if (/^https:/.test(href)) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
   return a;
 }
 
@@ -38,61 +32,92 @@ function row(dl: HTMLElement, label: string, value: string | HTMLElement | null)
   dl.append(el('dt', undefined, label), dd);
 }
 
-function statusLabel(e: SearchEntry): string {
-  return t(`status.${e.status}` as Key);
-}
+const pText = (p: number | null): string => (p === null ? t('search.pNone') : fmtP(p));
+const statusText = (s: Status): string => t(`status.${s}` as Key);
 
-function analysisBlock(e: SearchEntry): HTMLElement {
-  const box = el('div', 'sr-col');
-  box.append(el('h4', undefined, t('search.analysis')));
+function segBlock(seg: Seg, r: SegRecord): HTMLElement {
+  const box = el('div', 'sr-seg');
+  box.append(el('h5', 'mono', `${t('search.seg')} ${seg}`));
   const dl = el('dl', 'sr-dl');
-  row(dl, t('search.status'), statusLabel(e));
-  row(dl, t('search.seg'), e.segmentation ?? null);
-  row(dl, t('search.p'), e.p === null || e.p === undefined ? t('search.pNone') : fmtP(e.p));
-  row(dl, t('search.pbh'), e.p_bh === null || e.p_bh === undefined ? t('search.pNone') : fmtP(e.p_bh));
-  if (e.reason) {
+  row(dl, t('search.status'), statusText(r.status));
+  row(dl, t('search.p'), pText(r.p));
+  row(dl, t('search.pbh'), pText(r.p_bh));
+  if (r.reason) {
     const why = el('span');
-    why.append(document.createTextNode(`${describeReason(e.reason)} `), el('span', 'mono', `(${e.reason})`));
+    why.append(document.createTextNode(`${r.reason_label?.[lang()] ?? describeReason(r.reason)} `), el('span', 'mono', `(${r.reason})`));
     row(dl, t('search.reason'), why);
   }
-  row(dl, t('search.collection'), e.collection);
-  row(dl, t('search.provenance'), e.provenance);
   box.append(dl);
   return box;
 }
 
-function contrastBlock(e: SearchEntry): HTMLElement {
-  const box = el('div', 'sr-col');
-  box.append(el('h4', undefined, t('search.contrast')));
-  if (!e.contrast.length) box.append(el('p', 'sr-none', t('search.noContrast')));
-  const ul = el('ul', 'sr-list');
-  for (const c of e.contrast) {
-    const li = el('li');
-    const text = (getLang() === 'es' ? c.text_es || c.text_en : c.text_en || c.text_es) ?? '';
-    li.append(el('span', undefined, `${text} `));
-    li.append(link(c.source, c.url), el('span', 'mono sr-date', ` · ${t('search.accessed', { date: c.accessed })}`));
-    ul.append(li);
-  }
-  if (e.contrast.length) box.append(ul);
-  if (e.sources.length) {
-    box.append(el('h5', undefined, t('search.sources')));
-    const sl = el('ul', 'sr-list');
-    for (const s of e.sources) {
-      const li = el('li');
-      li.append(link(s.name, s.url), el('span', 'mono sr-date', ` · ${t('search.license', { license: s.license })} · ${t('search.accessed', { date: s.accessed })}`));
-      sl.append(li);
-    }
-    box.append(sl);
-  }
-  return box;
+function khipuAnalysis(e: KhipuEntry): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  if (e.control) out.push(el('p', 'sr-note', t('search.control')));
+  (['S1', 'S2'] as const).forEach((s) => {
+    const r = e.segmentations[s];
+    if (r) out.push(segBlock(s, r));
+  });
+  const dl = el('dl', 'sr-dl');
+  row(dl, t('search.collection'), e.collection);
+  row(dl, t('search.provenance'), e.provenance);
+  if (dl.childElementCount) out.push(dl);
+  return out;
 }
 
-function card(e: SearchEntry): HTMLElement {
+function findingAnalysis(e: FindingEntry): HTMLElement[] {
+  const dl = el('dl', 'sr-dl');
+  row(dl, t('search.seg'), e.segmentation);
+  row(dl, t('search.records'), String(e.records));
+  (['compatible', 'not_compatible', 'not_evaluable'] as const).forEach((s) => row(dl, statusText(s), String(e.counts[s])));
+  row(dl, t('search.pGlobal'), pText(e.p_global));
+  row(dl, t('search.survivors'), String(e.survivors_bh));
+  const out: HTMLElement[] = [dl];
+  const reasons = Object.entries(e.reasons);
+  if (reasons.length) {
+    const list = el('ul', 'sr-list');
+    reasons.forEach(([code, n]) => {
+      const li = el('li', undefined, `${n} · ${describeReason(code)} `);
+      li.append(el('span', 'mono', `(${code})`));
+      list.append(li);
+    });
+    out.push(el('h5', 'mono', t('search.reasons')), list);
+  }
+  return out;
+}
+
+function contrastItem(c: ContrastItem, index: SearchIndex): HTMLElement {
+  const li = el('li');
+  const kind = c.kind === 'external' && c.relation ? `${t(`search.kind.${c.kind}` as Key)} · ${t(`search.rel.${c.relation}` as Key)}` : t(`search.kind.${c.kind}` as Key);
+  li.append(el('span', 'mono sr-kind', kind), el('br'), el('span', undefined, `${c.text[lang()] || c.text.en} `));
+  const src = c.source_id ? index.sources[c.source_id] : undefined;
+  li.append(link(src?.name ?? c.url, c.url));
+  if (src) {
+    const lic = el('span', 'mono sr-date', ` · ${t('search.license', { license: '' })}`);
+    li.append(lic, link(src.license, src.license_url), el('span', 'mono sr-date', ` · ${t('search.accessed', { date: src.consultado })}`));
+  }
+  return li;
+}
+
+function card(e: Result, index: SearchIndex): HTMLElement {
   const art = el('article', 'sr-card');
-  const head = el('h3', 'mono sr-id', [e.qu ?? e.id, e.kh].filter(Boolean).join(' / '));
-  const badge = el('span', `badge sr-status s-${e.status}`, statusLabel(e));
-  art.append(head, badge, el('div', 'sr-cols'));
-  art.querySelector('.sr-cols')?.append(analysisBlock(e), contrastBlock(e));
+  const title = e.type === 'khipu' ? [e.qu, e.kh].filter(Boolean).join(' / ') : e.title[lang()] || e.title.en;
+  art.append(el('h3', e.type === 'khipu' ? 'mono sr-id' : 'sr-id', title));
+  const cols = el('div', 'sr-cols');
+  const a = el('div', 'sr-col');
+  a.append(el('h4', undefined, t('search.analysis')), ...(e.type === 'khipu' ? khipuAnalysis(e) : findingAnalysis(e)));
+  const c = el('div', 'sr-col');
+  c.append(el('h4', undefined, t('search.contrast')));
+  if (!e.contrast.length) c.append(el('p', 'sr-none', t('search.noContrast')));
+  else {
+    const ul = el('ul', 'sr-list');
+    e.contrast.forEach((it) => ul.append(contrastItem(it, index)));
+    c.append(ul);
+  }
+  cols.append(a, c);
+  const foot = el('p', 'sr-foot mono');
+  foot.append(document.createTextNode(`${t('search.dataFrom')} `), link(e.fuente, e.url), document.createTextNode(` · ${t('search.accessed', { date: e.consultado })}`));
+  art.append(cols, foot);
   return art;
 }
 
@@ -138,17 +163,15 @@ export function buildSearch(host: HTMLElement, _views: KhipuView[]): void {
   let index: SearchIndex | null = null;
   let ready = false;
   let shown = 0;
-  let results: SearchEntry[] = [];
+  let results: Result[] = [];
 
   const paint = (): void => {
     const next = results.slice(shown, shown + PAGE);
-    next.forEach((e) => out.append(card(e)));
+    next.forEach((e) => index && out.append(card(e, index)));
     shown += next.length;
     more.hidden = shown >= results.length;
-    if (results.length) {
-      status.textContent = results.length === 1 ? t('search.count.one') : t('search.count.many', { n: results.length });
-      if (shown < results.length) status.textContent += ` · ${t('search.countShown', { shown, n: results.length })}`;
-    }
+    status.textContent = results.length === 1 ? t('search.count.one') : t('search.count.many', { n: results.length });
+    if (shown < results.length) status.textContent += ` · ${t('search.countShown', { shown, n: results.length })}`;
   };
 
   function run(): void {

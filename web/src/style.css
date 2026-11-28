@@ -413,3 +413,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .sr-dl { grid-template-columns: minmax(0, 1fr); }
   .sr-dl dd { margin-bottom: 6px; }
 }
+.sr-seg { margin-bottom: 12px; }
+.sr-seg h5 { margin: 0 0 6px; }
+.sr-note { margin: 0 0 12px; color: var(--ink-muted); font-size: 0.9rem; }
+.sr-kind { color: var(--ink-muted); font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.sr-foot { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 0.75rem; overflow-wrap: anywhere; }

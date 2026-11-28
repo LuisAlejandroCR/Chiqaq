@@ -1,34 +1,70 @@
 {
-  "generated_at": "2026-11-28T00:00:00Z",
+  "schema_version": 1,
+  "generated": "2026-11-28",
   "entries": [
     {
-      "id": "QU1001", "qu": "QU1001", "kh": "KH1001", "status": "compatible", "segmentation": "S2",
-      "p": 0.0129, "p_bh": 0.0129, "reason": null, "collection": "Huánuco", "provenance": "Huánuco, 1549 visit",
+      "type": "khipu", "id": "QU1001", "qu": "QU1001", "kh": null, "collection": null, "provenance": null, "control": true,
+      "segmentations": {
+        "S1": { "status": "compatible", "reason": null, "p": 0.3, "p_bh": 0.3, "view": "QU1001.S1.json" },
+        "S2": { "status": "compatible", "reason": null, "p": 0.32, "p_bh": 0.32, "view": "QU1001.S2.json" }
+      },
       "contrast": [
-        { "text_en": "The preregistration errata notes how this record is read.", "text_es": "La fe de erratas del preregistro anota cómo se lee este registro.",
-          "source": "PREREGISTRO.md", "url": "https://example.org/prereg#errata", "accessed": "2026-11-28" }
+        { "kind": "null", "segmentation": "S2", "figures": { "p": 0.32, "p_bh": 0.32 },
+          "text": { "en": "Against the permutation null (S2): example text.", "es": "Frente al nulo de permutaciones (S2): texto de ejemplo." }, "url": "data/QU1001.S2.json" },
+        { "kind": "erratum",
+          "text": { "en": "Erratum 1 of the preregistration corrects the negative control.", "es": "La fe de erratas 1 del preregistro corrige el control negativo." }, "url": "PREREGISTRO.md#errata" }
       ],
-      "sources": [ { "name": "Open Khipu Repository", "url": "https://example.org/okr", "license": "CC BY 4.0", "accessed": "2026-11-28" } ]
+      "fuente": "Chiqaq analysis view", "url": "data/QU1001.S1.json", "consultado": "2026-11-28"
     },
     {
-      "id": "QU0504", "qu": "QU0504", "kh": "KH0519", "status": "not_compatible", "segmentation": "S2",
-      "p": 0.003, "p_bh": 1, "reason": null, "collection": "Museo de sitio", "provenance": "Rimac valley",
+      "type": "khipu", "id": "QU0504-KH0519", "qu": "QU0504", "kh": "KH0519", "collection": null, "provenance": null, "control": false,
+      "segmentations": { "S2": { "status": "not_compatible", "reason": null, "p": 0.003, "p_bh": 1.0, "view": "corpus.json" } },
+      "contrast": [
+        { "kind": "external", "relation": "origin", "source_id": "SRC-OKR",
+          "text": { "en": "Cord data comes from the Open Khipu Repository.", "es": "Los datos de cuerdas vienen del Open Khipu Repository." }, "url": "https://example.org/okr" }
+      ],
+      "fuente": "Chiqaq corpus summary", "url": "data/corpus.json", "consultado": "2026-11-28"
+    },
+    {
+      "type": "khipu", "id": "QU0777-KH0777", "qu": "QU0777", "kh": "KH0777", "collection": "Huánuco", "provenance": "Huánuco, Pachacamac", "control": false,
+      "segmentations": {
+        "S1": { "status": "not_evaluable", "reason": "color_missing", "reason_label": { "en": "a cord has no recorded color", "es": "una cuerda no tiene color registrado" }, "p": null, "p_bh": null, "view": "QU0777.S1.json" },
+        "S2": { "status": "not_evaluable", "reason": "color_missing", "reason_label": { "en": "a cord has no recorded color", "es": "una cuerda no tiene color registrado" }, "p": null, "p_bh": null, "view": "QU0777.S2.json" }
+      },
+      "contrast": [
+        { "kind": "external", "relation": "differs", "source_id": "SRC-OKR",
+          "text": { "en": "A pendant cord is described with a color here.", "es": "Aquí una cuerda colgante se describe con un color." }, "url": "https://example.org/okr/777" }
+      ],
+      "fuente": "Example view", "url": "data/QU0777.S1.json", "consultado": "2026-11-28"
+    },
+    {
+      "type": "khipu", "id": "QU0888", "qu": "QU0888", "kh": null, "collection": "Museum catalog", "provenance": "Ica", "control": false,
+      "segmentations": { "S1": { "status": "not_evaluable", "reason": "no_level1_cords", "p": null, "p_bh": null, "view": "QU0888.S1.json" } },
       "contrast": [],
-      "sources": [ { "name": "Khipu Field Guide", "url": "https://example.org/kfg", "license": "CC BY-NC 4.0", "accessed": "2026-11-28" } ]
+      "fuente": "Example view", "url": "data/QU0888.S1.json", "consultado": "2026-11-28"
     },
     {
-      "id": "QU0777", "qu": "QU0777", "kh": "KH0777", "status": "not_evaluable", "segmentation": "S2",
-      "p": null, "p_bh": null, "reason": "color_missing", "collection": "Huánuco", "provenance": "Huánuco, Pachacamac",
+      "type": "finding", "id": "FINDING-S1", "segmentation": "S1", "records": 10,
+      "counts": { "compatible": 0, "not_compatible": 6, "not_evaluable": 4 },
+      "reasons": { "color_missing": 3, "no_level1_cords": 1 }, "p_global": 1.0, "survivors_bh": 0,
+      "title": { "en": "Corpus result under segmentation S1", "es": "Resultado del corpus con la segmentación S1" },
       "contrast": [
-        { "text_en": "A pendant cord has no recorded color.", "text_es": "Una cuerda colgante no tiene color registrado.",
-          "source": "Open Khipu Repository", "url": "https://example.org/okr/777", "accessed": "2026-11-28" }
+        { "kind": "erratum", "text": { "en": "Erratum 1 of the preregistration.", "es": "Fe de erratas 1 del preregistro." }, "url": "PREREGISTRO.md#errata" }
       ],
-      "sources": []
+      "fuente": "Chiqaq corpus summary", "url": "data/corpus.json", "consultado": "2026-11-28"
     },
     {
-      "id": "QU0888", "qu": "QU0888", "kh": null, "status": "not_evaluable", "segmentation": "S1",
-      "p": null, "p_bh": null, "reason": "no_level1_cords", "collection": "Museum catalog", "provenance": "Ica",
-      "contrast": [], "sources": []
+      "type": "finding", "id": "FINDING-S2", "segmentation": "S2", "records": 10,
+      "counts": { "compatible": 0, "not_compatible": 6, "not_evaluable": 4 },
+      "reasons": { "color_missing": 3, "no_level1_cords": 1 }, "p_global": 1.0, "survivors_bh": 0,
+      "title": { "en": "Corpus result under segmentation S2", "es": "Resultado del corpus con la segmentación S2" },
+      "contrast": [],
+      "fuente": "Chiqaq corpus summary", "url": "data/corpus.json", "consultado": "2026-11-28"
+    },
+    {
+      "type": "source", "id": "SRC-OKR", "name": "Open Khipu Repository", "title": "The Open Khipu Repository, example release",
+      "license": "MIT", "license_url": "https://example.org/okr/LICENSE",
+      "fuente": "Open Khipu Repository", "url": "https://example.org/okr", "consultado": "2026-11-28"
     }
   ]
 }

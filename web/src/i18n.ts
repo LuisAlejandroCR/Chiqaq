@@ -217,10 +217,19 @@ const EN = {
   'search.collection': 'Collection',
   'search.provenance': 'Provenance',
   'search.noContrast': 'No contrasting evidence is recorded for this khipu.',
-  'search.sources': 'Sources',
   'search.accessed': 'accessed {date}',
   'search.license': 'license: {license}',
-  'search.openSource': 'Open source',
+  'search.kind.null': 'Against the null',
+  'search.kind.erratum': 'Erratum',
+  'search.kind.external': 'External source',
+  'search.rel.origin': 'origin of the data',
+  'search.rel.differs': 'differs from the analysis',
+  'search.control': 'Public control: a reference, not a candidate.',
+  'search.records': 'Records read',
+  'search.reasons': 'Why records are not evaluable',
+  'search.pGlobal': 'Global p',
+  'search.survivors': 'Survive the BH correction',
+  'search.dataFrom': 'Data from',
 } as const;
 
 export type Key = keyof typeof EN;
@@ -425,10 +434,19 @@ const ES: Record<Key, string> = {
   'search.collection': 'Colección',
   'search.provenance': 'Procedencia',
   'search.noContrast': 'No hay evidencia de contraste registrada para este khipu.',
-  'search.sources': 'Fuentes',
   'search.accessed': 'consultado el {date}',
   'search.license': 'licencia: {license}',
-  'search.openSource': 'Abrir fuente',
+  'search.kind.null': 'Frente al nulo',
+  'search.kind.erratum': 'Fe de erratas',
+  'search.kind.external': 'Fuente externa',
+  'search.rel.origin': 'origen de los datos',
+  'search.rel.differs': 'difiere del análisis',
+  'search.control': 'Control público: una referencia, no un candidato.',
+  'search.records': 'Registros leídos',
+  'search.reasons': 'Por qué los registros no son evaluables',
+  'search.pGlobal': 'p global',
+  'search.survivors': 'Sobreviven a la corrección BH',
+  'search.dataFrom': 'Datos de',
 };
 
 export const DICT: Record<Lang, Record<Key, string>> = { en: EN, es: ES };
