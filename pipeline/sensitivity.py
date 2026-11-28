@@ -140,8 +140,9 @@ def null_counts(job):
 
 
 def legacy_control_rate(cords, n=N_REPLICATES):
-    """The preregistered negative control, verbatim: random.Random(1549), n shuffles of the cord list (the
-    group id travels with its cord in that version). Reproduces the 10.7 % and 10.8 % of Amendment 1."""
+    """The negative control as computed for Amendment 1, verbatim: random.Random(1549), n shuffles of the cord
+    list, so the S1 group id travels with its cord. Reproduces the 10.7 % and 10.8 % of Amendment 1. It is not
+    the section 6 null (that is N0, permute_cords); see PREREGISTRO.md, Erratum 1."""
     rng = random.Random(SEED)
     hits = {"S1": 0, "S2": 0}
     for _ in range(n):
