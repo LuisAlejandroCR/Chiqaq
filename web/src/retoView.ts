@@ -195,9 +195,9 @@ function extLink(text: string, href: string): HTMLAnchorElement {
 }
 
 /** A one-line source under a card, behind a "Source" disclosure so the card stays short. */
-function sourceFold(r: Reference): HTMLElement {
+function sourceFold(r: Reference | HTMLElement): HTMLElement {
   const d = el('details', 'card-src');
-  d.append(el('summary', undefined, t('onboard.src')), refLink(r));
+  d.append(el('summary', undefined, t('onboard.src')), r instanceof HTMLElement ? r : refLink(r));
   return d;
 }
 
@@ -252,7 +252,9 @@ function readPanel(view: KhipuView): HTMLElement {
   cards.push(cardOf(el('p', undefined, t('read.single'))));
   const kinds = el('ul', 'knot-list');
   for (const k of ['read.long', 'read.eight', 'read.empty'] as Key[]) kinds.append(el('li', undefined, t(k)));
-  cards.push(cardOf(kinds));
+  const guide = el('p', 'more-row');
+  guide.append(document.createTextNode(t('read.moreIn')), extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
+  cards.push(cardOf(kinds, sourceFold(guide)));
   const fig = lockeFigure(view);
   if (fig) cards.push(cardOf(fig));
   cards.push(cardOf(el('p', undefined, t('read.blocks'))));
@@ -284,9 +286,6 @@ function sourcesPanel(): HTMLElement {
     } else li.append(document.createTextNode(r.cite));
     ol.append(li);
   }
-  const li = el('li');
-  li.append(document.createTextNode(t('read.moreIn')), extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
-  ol.append(li);
   box.append(ol);
   return box;
 }

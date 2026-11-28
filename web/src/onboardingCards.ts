@@ -1,5 +1,5 @@
 // onboardingCards.ts: one-card-at-a-time stepper used by the History and "How is it read?" tabs (Next / Previous buttons of
-// 44 px, an "n of N" counter, a polite live region). The pure index logic lives in onboardingLogic.ts.
+// 44 px, an "n of N" counter, a polite live counter). The pure index logic lives in onboardingLogic.ts.
 import { t } from './i18n';
 import { stepIndex } from './onboardingLogic';
 import { el } from './util';
@@ -16,7 +16,6 @@ export function buildStepper(cards: HTMLElement[]): Stepper {
   const stage = el('div', 'onboard-cards');
   stage.setAttribute('role', 'group');
   stage.setAttribute('aria-label', t('onboard.cards'));
-  stage.setAttribute('aria-live', 'polite');
   cards.forEach((c) => {
     c.classList.add('onboard-card');
     stage.append(c);
@@ -30,6 +29,7 @@ export function buildStepper(cards: HTMLElement[]): Stepper {
   next.dataset.onboardNext = '';
   const count = el('span', 'onboard-count mono');
   count.dataset.onboardCount = '';
+  count.setAttribute('aria-live', 'polite'); // announces "2 of 5"; not on the card stack, so glossary terms can still wrap its text
   nav.append(prev, count, next);
   root.append(stage, nav);
   let at = 0;
