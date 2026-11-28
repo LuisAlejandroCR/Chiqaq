@@ -1,64 +1,132 @@
-<!-- README.md: what Chiqaq is, its project status and how to run what exists today.
-     It does not hold the rule (PREREGISTRO.md), the visual design (DESIGN.md) or the
-     acceptance criteria (docs/specs/). -->
+<!-- README.md: what Chiqaq is, its question, status, results with their sources, limits, how to run what exists,
+     and the AI-use declaration. It does not hold the rule (PREREGISTRO.md), the visual design (DESIGN.md),
+     the acceptance criteria (docs/specs/) or the hosting steps (docs/deploy.md). -->
 
 # Chiqaq
 
-*Chiqaq* (Quechua, "true"). A project for the Global Quipu Hackathon 2026.
+*Chiqaq* (Quechua, "true"). A project for the Global Quipu Hackathon 2026 (<https://hackatonquipu.com>).
 
-**Question:** do archaeological khipus in the official corpus show the structure of the Huánuco 1549
+**Question.** Do archaeological khipus in the official corpus show the structure of the Huánuco 1549
 record (two blocks, six local categories, values in units of 40), and is that more than chance?
+Source of the model: the event's Huánuco model, as encoded in the public control `QU1001` and
+described in [PREREGISTRO.md](PREREGISTRO.md) section 2.
+
+**Declared level.** Main: level 1 (which khipus show patterns compatible with the model). Secondary:
+level 3 (validation, controls and uncertainty). Source: the guiding questions in the event rules,
+<https://hackatonquipu.com/bases>.
+
+A match here means a **compatible structure**. It is not a translation and does not claim that the
+khipu records what the Huánuco model records ([PREREGISTRO.md](PREREGISTRO.md), "What a match is").
 
 ## Status
 
-| Part | State |
-|---|---|
-| Visual and motion design ([DESIGN.md](DESIGN.md)) | ✅ first version |
-| `PREREGISTRO.md` (the rule, written before looking at the corpus) | ✅ committed, with dated amendments (see below) |
-| Data contract and fixtures (`contracts/`, run `python contracts/validate.py`) | ✅ |
-| Acceptance specs (`docs/specs/`) | ✅ |
-| Analysis pipeline: download, load, rule, export | ✅ in review (pull request open) |
-| Ranking, null distribution and sensitivity analysis | ⏳ |
-| Web explorer | ⏳ first chapters in review |
-| ESP32-S3 "light khipu" | ⏳ |
+| Part | State | Where |
+|---|---|---|
+| Visual and motion design | done, first version | [DESIGN.md](DESIGN.md) |
+| Preregistration, written before the corpus was scored, with dated amendments and an erratum | committed | [PREREGISTRO.md](PREREGISTRO.md) |
+| Data contract and fixtures | done | `contracts/`, `python contracts/validate.py` |
+| Acceptance specs | done | `docs/specs/` |
+| Analysis pipeline: download, load, rule, null, export | done, 246 tests pass | `pipeline/`, `tests/` |
+| Sensitivity analysis and bounds (Amendments 2 and 3) | done, exploratory | `docs/amendment-3/` |
+| Web explorer, real run connected, ranking shown empty | in progress | `web/` |
+| ESP32-S3 "light khipu" | draft in the repo | `firmware/`, `hardware/` |
 
-### Result so far (not interpreted)
+## Result
 
-The preregistered rule, run over the 605 records of the Medium corpus, classifies **0 as compatible**
-with the Huánuco signature (455 not compatible, 150 not evaluable). The positive control (QU1001) is
-compatible, as required.
+The result is reported as obtained, not interpreted beyond what the controls allow. Every figure
+below comes from `web/public/data/corpus.json` (written by `python -m pipeline run`, corpus pinned to
+`open-quipu/quipus@3b88bc3`) or from [PREREGISTRO.md](PREREGISTRO.md).
 
-The preregistered negative control did **not** pass: 10.7 % (S1) and 10.8 % (S2) of 1,000
-permutations of QU1001 are classed as compatible, against a threshold of at most 1 %. The rule is
-therefore not specific enough to be read on its own. This is handled with a dated amendment: see
-`PREREGISTRO.md`, Amendments. The original text above the amendments is left unedited.
+| Quantity | Value | Source |
+|---|---|---|
+| Records scored (Medium corpus) | 605 | `corpus.json`, `records` |
+| Compatible | **0** (under both segmentations, S1 and S2) | `corpus.json`, `segmentations` |
+| Not compatible | 455 | same |
+| Not evaluable | 150 (68 color missing, 38 null value in the candidate stretch, 26 null value in a block, 18 no level-1 cords) | same |
+| Records that survive Benjamini-Hochberg correction (q = 0.05) | 0 | `corpus.json`, `survivors_bh` |
+| Global test, `p_global` | 1.0 | `corpus.json`, `p_global`; definition in PREREGISTRO.md section 6 |
+| Lowest per-record p | 0.003 (`QU0504`, `KH0519`, S2), BH-adjusted p = 1.0 | `corpus.json`, `lowest_p` |
+| Positive control `QU1001` | compatible and strong under S1 and S2, as required | `corpus.json`, `control`; PREREGISTRO.md section 7 |
+| `QU1001` against its own permutations | p ≈ 0.30 (S1 0.305, S2 0.326) | `web/public/data/QU1001.S1.json`, `QU1001.S2.json`; PREREGISTRO.md Amendment 3, part C item 10 |
+| Negative control (limit preregistered: at most 1 %) | **failed**: S1 6.1 % (61/1,000, 95 % interval 4.7-7.8 %); S2 10.2 % (102/1,000, 8.4-12.2 %), under the null of section 6 | PREREGISTRO.md, Erratum 1 |
+| Upper bound on the pass rate given 0/605 (one-sided 95 %) | 0.317 % (Jeffreys), 0.494 % (Clopper-Pearson); exploratory | PREREGISTRO.md, Amendment 3 part A; `docs/amendment-3/cotas_y_curva_k_out.json` |
+
+**Reading.** With this rule, as preregistered, there is no evidence of the signature in the corpus;
+the controls show the rule is too permissive to separate signal from chance. The binary gate
+accepts a share of shuffled copies of the positive control that is far above the 1 % limit, so 0/605
+is descriptive and is not a calibrated test (PREREGISTRO.md, Amendment 1 and Erratum 1). Because of
+this, the preregistered per-record p-values, BH correction and global test (section 6) were promoted
+to primary in Amendment 1; that choice was made after the gate result was known and is declared as
+such there. The original text of the preregistration is not edited; changes are dated amendments.
+
+## Corpus usage
+
+- **Source.** The Medium database of the Open Khipu Repository export, `open-quipu/quipus` at commit
+  `3b88bc3ed15bf18b404a89337156ab82695c0031`, with each file checked against its published SHA-256
+  (`pipeline/__init__.py`, `pipeline/download.py`). Repository of the OKR project:
+  <https://github.com/khipulab/open-khipu-repository>.
+- **Unit.** One record per `(quipu_id, record_index)`; only level-1 cords, in recorded order.
+  A missing value is null, never zero (PREREGISTRO.md section 1).
+- **Filter.** None by sampling: all 605 records are scored. A record that cannot be read is
+  `not_evaluable` with a stated reason, and is shown as such (PREREGISTRO.md section 8).
+- **Selection audit.** Against the OKR list of 702 KH numbers the corpus is over-represented in
+  Berlin (25.6 % against 21.9 %) and under-represented in Inkawasi (4.9 % against 7.4 %)
+  (PREREGISTRO.md, Amendment 3 part B; `docs/amendment-3/auditoria_seleccion_out.json`).
+- **Not redistributed.** The corpus is not stored in this repo; `data/`, `*.sqlite`, `*.csv` and
+  `*.zip` are git-ignored (`.gitignore`), and `scripts/check_public.sh` fails if any is tracked.
+  The event rules forbid redistributing the dataset outside the event.
+
+## Limits
+
+- **The model is a modern reconstruction** that reordered cords. `QU1001` is the only positive
+  control, so sensitivity is not independently demonstrated (PREREGISTRO.md section 7 and
+  Amendment 3 part C item 10).
+- **Asymmetry kept as recorded.** The model hypothesis expects 2,000 and 2,000; the cords add to
+  2,000 and 1,880 (second local block 580, not 700). The rule is evaluated on the real sums
+  (PREREGISTRO.md, Open issues 5).
+- **Colors are inverted between sources.** In the model slides cords 7-10 are white and 11-12
+  brown; the dataset has the opposite. The rule reads only the alternation, so the outcome does not
+  depend on it (PREREGISTRO.md, Open issues 1).
+- **Spacing between groups is reported, not gated**, because the spacings of the model are
+  illustrative (PREREGISTRO.md, Open issues 9).
+- **The noise tolerance is a team proposal**, not the organizers' rule (PREREGISTRO.md section 5,
+  Open issues 4).
+- **0/605 does not prove absence.** 150 records are not evaluable; 555 of the 605 cannot pass the
+  round-values gate in any order (PREREGISTRO.md, Amendment 1 "What 0/605 does not imply" and
+  Amendment 3 part E).
+- **Low power for a holdout.** If the signature is present in 5 % of khipus or fewer, a holdout
+  without passes does not exclude it (PREREGISTRO.md, Amendment 3 part C item 9).
 
 ## Deployment
 
-The web explorer is static and is deployed on **Cloudflare Pages**. Security headers, including a
-strict Content-Security-Policy, are served from `web/public/_headers`.
-
-## Data
-
-The corpus is **not** stored in this repo. A script will download it from the official event URL and
-check its hash. `data/`, `*.sqlite`, `*.csv` and `*.zip` are git-ignored.
+The web explorer is static and is deployed on **Cloudflare Pages**; steps in
+[docs/deploy.md](docs/deploy.md). Security headers, including a strict Content-Security-Policy,
+are served from `web/public/_headers`.
 
 ## How to run
 
-Only the data contract exists so far. Requires Python 3.
+Requires Python 3 and, for the web explorer, Node 22 ([docs/deploy.md](docs/deploy.md)).
 
 ```sh
 pip install -r requirements.txt
-python contracts/validate.py          # every valid fixture accepted, every invalid one rejected
-python contracts/validate.py FILE...  # validate specific view files
+python contracts/validate.py          # every valid fixture accepted, every invalid one rejected; ends with RESULT: PASS
+pip install -r requirements-dev.txt
+python -m pytest -q                   # 246 tests at the time of writing
+python -m pipeline run                # downloads the corpus into data/ (hash-checked) and rewrites web/public/data/
+sh scripts/check_public.sh            # fails if the tree or the commit log is unsafe to publish
+cd web && npm ci && npm run build     # type-check and build the explorer into web/dist
 ```
 
-The expected last line is `RESULT: PASS`. The pipeline and web commands will be added with those parts.
+`python -m pipeline sensitivity` runs the Amendment 2 sensitivity analysis. The scripts and outputs
+of Amendment 3 are in `docs/amendment-3/`.
 
 ## AI use
 
-This project uses AI assistants (Claude Code) for research, design drafts and code. Every module
-will be listed here with what was AI-assisted, and the team can explain and change each one live.
+This project uses AI assistants (Claude Code) for research, design drafts and code. The team reviews
+and can explain and change each module live. Where AI assistance was used, by area: the analysis
+pipeline and its tests (`pipeline/`, `tests/`), the web explorer (`web/`), the firmware draft
+(`firmware/`), and drafts of the documents in `docs/` and of this README. The preregistered rule
+(`PREREGISTRO.md`) is the team's, written before the corpus was scored.
 
 ## License
 
