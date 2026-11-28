@@ -221,8 +221,9 @@ def run(browser, base: str, lang: str, w: int, h: int, docs: dict) -> None:
 
     check(f"[{tag}] no horizontal overflow", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     check(f"[{tag}] console without errors", not logs, "; ".join(logs)[:300])
-    outside = [u for u in reqs if not (u.startswith(base) or u.startswith("data:") or u.startswith("blob:"))]
-    check(f"[{tag}] no request leaves the site", not outside, str(outside[:3]))
+    fonts = ("https://fonts.googleapis.com/", "https://fonts.gstatic.com/")  # already requested by the base page, allowed by its CSP
+    outside = [u for u in reqs if not (u.startswith(base) or u.startswith("data:") or u.startswith("blob:") or u.startswith(fonts))]
+    check(f"[{tag}] the comparison adds no request to another site", not outside, str(outside[:3]))
     ctx.close()
 
 
