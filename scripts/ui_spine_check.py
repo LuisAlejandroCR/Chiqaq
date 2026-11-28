@@ -104,6 +104,8 @@ page_url = [""]
 def goto_y(page, y: float, wait: int = 450) -> None:
     page.evaluate("(y) => window.scrollTo({ top: y, behavior: 'instant' })", y)
     page.wait_for_timeout(wait)
+    # the spine paints in requestAnimationFrame: read the canvas only after the frames of this scroll position have run
+    page.evaluate("() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))")
 
 
 def top_of(page, sel: str) -> float:
@@ -136,7 +138,10 @@ def check_a(browser, lang: str, w: int, h: int, reduced: bool) -> None:
         check(f"{tag}: spine ink inside chapter 3 text = 0 over {POSITIONS} positions", seen == POSITIONS and total == 0,
               f"ink px {total}, worst at position {at} ({worst} px)" if total else f"{seen} positions read")
     check(f"{tag}: console errors = 0", not logs, "; ".join(logs[:2]))
-    ctx.close()
+    try:
+        ctx.close()
+    except Exception:  # teardown only: the Firefox driver can fail while closing a context after the checks ran
+        pass
 
 
 def check_b(browser, lang: str, w: int, h: int, reduced: bool) -> None:
@@ -163,7 +168,10 @@ def check_b(browser, lang: str, w: int, h: int, reduced: bool) -> None:
           f"{worst_bad} threads outside at position {worst_at}, up to {worst_px}px" if worst_bad else f"counts {r['counts']}")
     check(f"{tag}: settled, every thread inside its basket strip", r["n"] > 0 and r["bad"] == 0, f"{r['bad']} outside, up to {r['worst']}px")
     check(f"{tag}: console errors = 0", not logs, "; ".join(logs[:2]))
-    ctx.close()
+    try:
+        ctx.close()
+    except Exception:  # teardown only: the Firefox driver can fail while closing a context after the checks ran
+        pass
 
 
 def main() -> int:
