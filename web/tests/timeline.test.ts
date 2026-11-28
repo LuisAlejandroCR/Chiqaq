@@ -13,9 +13,9 @@ describe('timeline: everything is cited', () => {
       expect(m.text.en.trim()).not.toBe('');
     }
   });
-  it('cites every milestone with an https DOI or publisher link and a full citation', () => {
+  it('cites every milestone with an https DOI or Library of Congress record and a full citation', () => {
     for (const r of [...TIMELINE.map((m) => m.ref), DECIMAL_REF]) {
-      expect(r.href).toMatch(/^https:\/\/(doi\.org\/10\.\d{4,}\/\S+|www\.cambridge\.org\/)/);
+      expect(r.href).toMatch(/^https:\/\/(doi\.org\/10\.\d{4,}\/\S+|lccn\.loc\.gov\/\d+)$/);
       expect(r.cite).toMatch(/\(\d{4}\)/);
     }
   });
