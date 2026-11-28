@@ -245,6 +245,7 @@ Controls ≥ 44 px touch target. Focus ring: 2 px `--signal` offset 2 px.
 {
   "id": "QU1001", "kh": "KH0000", "status": "compatible | not_compatible | not_evaluable",
   "reason": null,
+  "segmentation": "S2",
   "cords": [{ "order": 1, "color": "W", "rgb": [255,255,255], "value": 400, "group_s1": 1, "group_s2": 1 }],
   "groups": [{ "seg": "S2", "from": 7, "to": 10, "sum": 360 }],
   "score": { "sum": 0.0, "structure": 0.0, "color": 0.0, "round": 0.0 },
@@ -255,6 +256,12 @@ Controls ≥ 44 px touch target. Focus ring: 2 px `--signal` offset 2 px.
 
 The pipeline writes `web/public/data/*.json`; the web and the serial bridge both read it. `value: null`
 is never coerced to 0.
+
+- `segmentation` is optional (`S1` or `S2`; absent means `S2`). It names the segmentation that the
+  `status`, `score` and `null` of the view refer to, so one khipu yields one view per segmentation.
+- `rgb` is one triple (`[r,g,b]`) or, for a multi-color cord such as `W:KB`, one triple per color
+  component (`[[r,g,b],[r,g,b]]`), drawn as alternating segments and never averaged. It is `null`
+  when the color is unknown.
 
 ## 8. Stack (lean, on purpose)
 
