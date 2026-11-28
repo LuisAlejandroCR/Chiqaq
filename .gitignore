@@ -1,10 +1,25 @@
 /data/
 *.sqlite
+*.sqlite3
+*.db
 *.csv
+*.tsv
 *.zip
-.env
-.env.*
+*.7z
+*.tar
+*.tgz
+*.gz
+*.bin
+*.elf
+*.uf2
+*.pem
+*.key
+.env*
+!.env.example
 secrets.h
+credentials.h
+wifi_config.h
+LEARNINGS.md
 node_modules/
 dist/
 __pycache__/
@@ -12,7 +27,6 @@ __pycache__/
 .pio/
 .vscode/
 
-# generated pipeline output: only the public QU1001 model views are tracked
+# generated pipeline output: only small JSON views are tracked under web/public/data
 web/public/data/*
-!web/public/data/QU1001.S1.json
-!web/public/data/QU1001.S2.json
+!web/public/data/*.json
