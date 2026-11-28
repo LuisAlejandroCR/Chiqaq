@@ -202,6 +202,12 @@ export class KhipuCanvas {
   invalidate(): void {
     if (!this.raf) this.raf = requestAnimationFrame(this.frameFn);
   }
+  /** Re-reads every cord's text after its value changed (the challenge ties knots): hidden list and readout strip. */
+  refreshLabels(): void {
+    this.list.querySelectorAll('li').forEach((li, i) => (li.textContent = readoutText(this.view, this.view.cords[i].order)));
+    this.syncSelection(false);
+    this.invalidate();
+  }
 
   // ---- layout -----------------------------------------------------------------------------
   private readPalette(): void {
