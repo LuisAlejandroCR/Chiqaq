@@ -1,0 +1,52 @@
+{
+ "records": 605,
+ "source": "open-quipu/quipus@3b88bc3",
+ "shuffles": 1000,
+ "seed": 1549,
+ "q": 0.05,
+ "segmentations": {
+  "S1": {
+   "compatible": 0,
+   "not_compatible": 455,
+   "not_evaluable": 150,
+   "not_evaluable_reasons": {
+    "color_missing": 68,
+    "no_level1_cords": 18,
+    "null_value_in_block": 26,
+    "null_value_in_candidate_stretch": 38
+   },
+   "evaluable": 455,
+   "survivors_bh": 0,
+   "p_global": 1.0
+  },
+  "S2": {
+   "compatible": 0,
+   "not_compatible": 455,
+   "not_evaluable": 150,
+   "not_evaluable_reasons": {
+    "color_missing": 68,
+    "no_level1_cords": 18,
+    "null_value_in_block": 26,
+    "null_value_in_candidate_stretch": 38
+   },
+   "evaluable": 455,
+   "survivors_bh": 0,
+   "p_global": 1.0
+  }
+ },
+ "control": {
+  "id": "QU1001",
+  "S1": "compatible",
+  "S2": "compatible",
+  "strong": true
+ },
+ "lowest_p": {
+  "id": "QU0504",
+  "kh": "KH0519",
+  "segmentation": "S2",
+  "status": "not_compatible",
+  "observed": 0.8333,
+  "p": 0.002997002997002997,
+  "p_bh": 1.0
+ }
+}

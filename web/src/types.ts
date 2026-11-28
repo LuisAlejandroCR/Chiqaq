@@ -34,3 +34,24 @@ export interface KhipuView {
   rank: number | null;
   placeholder: boolean;
 }
+
+/** Per-segmentation totals of the corpus run (public/data/corpus.json, derived from the pipeline summary). */
+export interface CorpusSeg {
+  compatible: number;
+  not_compatible: number;
+  not_evaluable: number;
+  not_evaluable_reasons: Record<string, number>;
+  evaluable: number;
+  survivors_bh: number;
+  p_global: number;
+}
+export interface Corpus {
+  records: number;
+  source: string;
+  shuffles: number;
+  seed: number;
+  q: number;
+  segmentations: { S1: CorpusSeg; S2: CorpusSeg };
+  control: { id: string; S1: string; S2: string; strong: boolean };
+  lowest_p: { id: string; kh: string | null; segmentation: 'S1' | 'S2'; status: string; observed: number; p: number; p_bh: number };
+}

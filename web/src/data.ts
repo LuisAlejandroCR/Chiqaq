@@ -1,5 +1,5 @@
 // data.ts: loads khipu views from data/ (pipeline output) and falls back to fixtures/ while data/ is empty.
-import type { KhipuView } from './types';
+import type { Corpus, KhipuView } from './types';
 
 const BASE = import.meta.env.BASE_URL;
 const DEFAULT_NAMES = ['QU1001', 'placeholder_compatible_full', 'placeholder_not_compatible', 'placeholder_not_evaluable'];
@@ -34,4 +34,16 @@ export async function loadViews(): Promise<KhipuView[]> {
 
 export function describeCordValue(v: number | null): string {
   return v === null ? 'empty' : String(v);
+}
+
+function isCorpus(x: unknown): x is Corpus {
+  const c = x as Corpus;
+  return !!c && typeof c.records === 'number' && !!c.segmentations?.S1 && !!c.segmentations?.S2 && !!c.control && !!c.lowest_p;
+}
+
+/** Corpus totals of the real run; null when data/ is absent (the page then falls back to the fixtures and says PLACEHOLDER). */
+export async function loadCorpus(): Promise<Corpus | null> {
+  if (!__HAS_DATA__) return null;
+  const c = await getJson('data/corpus.json');
+  return isCorpus(c) ? c : null;
 }
