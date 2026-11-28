@@ -10,7 +10,8 @@ record (two blocks, six local categories, values in units of 40), and is that mo
 | Part | State |
 |---|---|
 | Visual and motion design ([DESIGN.md](DESIGN.md)) | ✅ first version |
-| `PREREGISTRO.md` (the rule, written before looking at the corpus) | ⏳ next |
+| `PREREGISTRO.md` (the rule, written before looking at the corpus) | ✅ committed |
+| Data contract and fixtures (`contracts/`, run `python contracts/validate.py`) | ✅ |
 | Analysis pipeline (download → rule → ranking → null) | ⏳ |
 | Web explorer | ⏳ |
 | ESP32-S3 "light khipu" | ⏳ |
