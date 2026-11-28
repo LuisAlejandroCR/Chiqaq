@@ -17,7 +17,7 @@ describe('timeline: everything is cited', () => {
     for (const m of TIMELINE) expect(m.refs.length).toBeGreaterThan(0);
     for (const r of [...TIMELINE.flatMap((m) => m.refs), DECIMAL_REF]) {
       expect(r.cite).toMatch(/\d{4}/);
-      if (r.href) expect(r.href).toMatch(/^https:\/\/(doi\.org\/10\.\d{4,}\/\S+|www\.cambridge\.org\/|hackatonquipu\.com\/)/);
+      if (r.href) expect(r.href).toMatch(/^https:\/\/(doi\.org\/10\.\d{4,}\/\S+|lccn\.loc\.gov\/\d+|hackatonquipu\.com\/)/);
     }
   });
   it('shows the DOI in the citation text when the link is a DOI', () => {

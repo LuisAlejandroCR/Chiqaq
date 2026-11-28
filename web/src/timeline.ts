@@ -1,5 +1,5 @@
 // timeline.ts: dated milestones of the khipu shown in the History tab; every milestone carries a reference checked on
-// 2026-11-28 against its DOI record (Crossref + doi.org) or the publisher's page. The 1549 edition (Mori and Malpartida, 1967)
+// 2026-11-28 against its DOI record (Crossref + doi.org) or the Library of Congress catalog. The 1549 edition (Mori and Malpartida, 1967)
 // has no DOI: its data are taken from the bibliography of Ordóñez (2019), which has one, and it is cited as such.
 import type { Lang } from './i18n';
 
@@ -21,8 +21,14 @@ const URTON_2014: Reference = {
   href: 'https://doi.org/10.1017/S0003598X00050316',
 };
 
-/** Backs the decimal reading of the knots in the "How is it read?" tab (the abstract names a decimal place-value system). */
-export const DECIMAL_REF = URTON_2014;
+const LOCKE_1912: Reference = {
+  cite: 'Locke, L. L. (1912). The Ancient Quipu, a Peruvian Knot Record. American Anthropologist, 14(2), 325–332.',
+  href: 'https://doi.org/10.1525/aa.1912.14.2.02a00070',
+};
+
+/** Backs the decimal reading of the knots in the "How is it read?" tab: Locke 1912 (full text read, JSTOR Early Journal
+ *  Content) gives 1, 10 and 100 for a single knot by its row from the main cord and calls the system strictly decimal. */
+export const DECIMAL_REF = LOCKE_1912;
 
 export const TIMELINE: Milestone[] = [
   {
@@ -86,13 +92,10 @@ export const TIMELINE: Milestone[] = [
   {
     year: { es: '1912', en: '1912' },
     text: {
-      es: 'L. Leland Locke publica un estudio del quipu peruano en American Anthropologist.',
-      en: 'L. Leland Locke publishes a study of the Peruvian quipu in American Anthropologist.',
+      es: 'L. Leland Locke describe la lectura decimal de los nudos: un nudo simple vale 1, 10 o 100 según su fila respecto de la cuerda principal.',
+      en: 'L. Leland Locke describes the decimal reading of the knots: a single knot is 1, 10 or 100 by its row from the main cord.',
     },
-    refs: [{
-        cite: 'Locke, L. L. (1912). The Ancient Quipu, a Peruvian Knot Record. American Anthropologist, 14(2), 325–332.',
-        href: 'https://doi.org/10.1525/aa.1912.14.2.02a00070',
-      }],
+    refs: [LOCKE_1912],
   },
   {
     year: { es: '1981', en: '1981' },
@@ -100,16 +103,18 @@ export const TIMELINE: Milestone[] = [
       es: 'Marcia y Robert Ascher publican *Code of the Quipu*, un estudio de medios, matemáticas y cultura (*University of Michigan Press*).',
       en: 'Marcia and Robert Ascher publish *Code of the Quipu*, a study in media, mathematics and culture (*University of Michigan Press*).',
     },
-    refs: [{
-        cite: 'Tropp, H. S. (1998). Review of Mathematics of the Incas: Code of the Quipu (first published by University of Michigan Press, 1981). The Mathematical Gazette, 82(494), 329–330.',
-        href: 'https://doi.org/10.2307/3620440',
-      }],
+    refs: [
+      {
+        cite: 'Ascher, M., & Ascher, R. (1981). Code of the Quipu: A Study in Media, Mathematics, and Culture. Ann Arbor: University of Michigan Press. Library of Congress, LCCN 80025409.',
+        href: 'https://lccn.loc.gov/80025409',
+      },
+    ],
   },
   {
     year: { es: 'Hoy', en: 'Today' },
     text: {
-      es: 'El Open Khipu Repository publica datos abiertos de khipus de estilo inca para la investigación.',
-      en: 'The Open Khipu Repository publishes open data on Inka-style khipus for research.',
+      es: 'El Open Khipu Repository reúne datos abiertos de los khipus de estilo inca que se conservan.',
+      en: 'The Open Khipu Repository holds open data on extant Inka-style khipus.',
     },
     refs: [{
         cite: 'OKR Team (2025). The Open Khipu Repository (v2.1.0) [Dataset]. Zenodo.',
