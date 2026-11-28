@@ -42,6 +42,10 @@ def check(path):
     """Return the list of problems found in one JSON file (empty means valid)."""
     try:
         view = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        return [f"cannot read file: {exc.strerror or exc}"]
+    except UnicodeDecodeError as exc:
+        return [f"not UTF-8 text: {exc.reason}"]
     except json.JSONDecodeError as exc:
         return [f"not JSON: {exc}"]
     errors = [f"{'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}" for e in VALIDATOR.iter_errors(view)]
