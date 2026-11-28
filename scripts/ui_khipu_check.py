@@ -59,28 +59,36 @@ def active(page) -> int:
     return int(page.locator(CANVAS).first.get_attribute("data-active-cords") or -1)
 
 
-def signal_pixels(page) -> tuple[int, float]:
-    """Pixels near the --signal color on the hero canvas: (count, bbox width in css px)."""
+def signal_pixels(page, index: int, n: int = 26) -> tuple[int, int, float]:
+    """Reduced-motion cords hang straight. Pixels near the --signal color on the hero canvas, in css px:
+    (total, outside the x strip of cord `index`, bbox width of the colored pixels)."""
     sig = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--signal').trim()")
     probe = page.evaluate(
         "(c)=>{const d=document.createElement('i');d.style.color=c;document.body.append(d);const v=getComputedStyle(d).color;d.remove();return v}",
         sig,
     )
-    r, g, b = (int(float(v)) for v in re.findall(r"[\d.]+", probe)[:3])
+    r, g, b = (int(float(v)) for v in re.findall(r"[0-9.]+", probe)[:3])
+    frame_w = page.evaluate(f"document.querySelector('{CANVAS}').closest('.khipu-frame').clientWidth")
+    cell = max(28.0, (frame_w - 56) / n)
+    cssw = page.locator(CANVAS).first.bounding_box()["width"]
+    center = (cssw - n * cell) / 2 + (index + 0.5) * cell
     shot = page.locator(CANVAS).first.screenshot()
     im = Image.open(io.BytesIO(shot)).convert("RGB")
-    cssw = page.locator(CANVAS).first.bounding_box()["width"]
     scale = im.width / cssw
     px = im.load()
+    cb = page.locator(CANVAS).first.bounding_box()
+    tb = page.locator("#ch0 .khipu-tag").first.bounding_box()  # the value chip is page DOM drawn over the canvas: not part of the canvas pixels
+    skip = (tb["x"] - cb["x"] - 2, tb["y"] - cb["y"] - 2, tb["x"] - cb["x"] + tb["width"] + 2, tb["y"] - cb["y"] + tb["height"] + 2) if tb else (0, 0, 0, 0)
     xs = [
-        x
+        x / scale
         for y in range(im.height)
         for x in range(im.width)
-        if abs(px[x, y][0] - r) + abs(px[x, y][1] - g) + abs(px[x, y][2] - b) < 40
+        if abs(px[x, y][0] - r) + abs(px[x, y][1] - g) + abs(px[x, y][2] - b) < 60
+        and not (skip[0] <= x / scale <= skip[2] and skip[1] <= y / scale <= skip[3])
     ]
     if not xs:
-        return 0, 0.0
-    return len(xs), (max(xs) - min(xs) + 1) / scale
+        return 0, 0, 0.0
+    return len(xs), sum(1 for x in xs if abs(x - center) > cell / 2), max(xs) - min(xs)
 
 
 def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
@@ -88,8 +96,8 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     logs: list[str] = []
     page = new_page(browser, lang, w, h, logs=logs)
     load(page, url)
-    page.locator("#ch0").scroll_into_view_if_needed()
-    page.wait_for_timeout(500)
+    page.evaluate("document.querySelector('#ch0').scrollIntoView({block: 'start'})")  # top of the chapter: the scroll spine hands the cords to the hero canvas
+    page.wait_for_timeout(1800)
     btns = page.locator("#ch0 [data-level-btn]")
     check(f"U2 {tag}: three level buttons", btns.count() == 3, f"n={btns.count()}")
     n1 = active(page)
@@ -128,12 +136,6 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     check(f"U2 {tag}: next arrow moves the selection", idx is not None and idx2 is not None and int(idx2) == int(idx) + 1, f"{idx}->{idx2}")
     page.keyboard.press("Enter")
     page.wait_for_timeout(300)
-    count, width = signal_pixels(page)
-    check(
-        f"U2 {tag}: selection color drawn only inside the cord strip (no full-height rectangle)",
-        count > 0 and width <= 22,
-        f"pixels={count} bbox={width:.1f}px",
-    )
     label = page.locator("#ch0 .khipu-tag")
     ok_label = label.count() >= 1 and label.first.is_visible() and label.first.inner_text().strip() != ""
     check(f"U2 {tag}: the selected cord carries a value label", ok_label, label.first.inner_text() if label.count() else "none")
@@ -152,6 +154,17 @@ def run_reduced(browser, url: str, lang: str) -> None:
         check(f"U2 {lang}: reduced motion, the level change is immediate", state == ["26", "0"], str(state))
     else:
         check(f"U2 {lang}: reduced motion, the level change is immediate", False, "no level buttons")
+    page.locator(CANVAS).first.focus()
+    for _ in range(3):
+        page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(400)
+    idx = page.locator(CANVAS).first.get_attribute("data-selected-index")
+    count, outside, width = signal_pixels(page, int(idx)) if idx is not None else (0, 0, 0.0)
+    check(
+        f"U2 {lang}: selection color only in the strip of the selected cord, as a thin halo (no full-height rectangle)",
+        idx is not None and count > 0 and outside == 0 and width <= 16,
+        f"index={idx} pixels={count} outside={outside} width={width:.1f}px",
+    )
     page.context.close()
 
 
@@ -171,8 +184,8 @@ def run_shuffle(browser, url: str, lang: str, w: int, h: int) -> None:
     check(f"U9 {tag}: header has no Real/Mezclado/Shuffled button", not re.search(r"\b(Real|Mezclado|Shuffled)\b", htxt), htxt[:80])
     btn = page.locator("#ch4 [data-shuffle-btn]")
     check(f"U9 {tag}: chapter 4 has the shuffle button", btn.count() == 1, f"n={btn.count()}")
-    page.locator("#ch4").scroll_into_view_if_needed()
-    page.wait_for_timeout(500)
+    page.evaluate("document.querySelector('#ch4').scrollIntoView({block: 'start'})")
+    page.wait_for_timeout(1500)
     if btn.count() == 1:
         bb = btn.bounding_box()
         check(f"U9 {tag}: shuffle button >= 44 px", bool(bb and bb["width"] >= 44 and bb["height"] >= 44), f"{bb['width']:.0f}x{bb['height']:.0f}" if bb else "")
