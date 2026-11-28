@@ -31,7 +31,7 @@ therefore not specific enough to be read on its own. This is handled with a date
 ## Deployment
 
 The web explorer is static and is deployed on **Cloudflare Pages**. Security headers, including a
-strict Content-Security-Policy, are served from `web/public/_headers`. GitHub Pages is not used.
+strict Content-Security-Policy, are served from `web/public/_headers`.
 
 ## Data
 
