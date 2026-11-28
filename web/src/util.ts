@@ -67,6 +67,11 @@ export function countTo(target: HTMLElement | SVGElement, value: number, ms = 90
   target.dataset.final = final;
   const finish = (): void => {
     target.textContent = final;
+    if (target instanceof HTMLElement && !reduced()) {
+      // the count is tied: a knot closes after the number lands on its real value
+      target.classList.remove('knotted');
+      requestAnimationFrame(() => target.classList.add('knotted'));
+    }
   };
   if (reduced() || document.visibilityState === 'hidden') {
     finish();

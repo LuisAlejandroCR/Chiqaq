@@ -62,8 +62,25 @@ Named after materials of the object: raw cotton, cochineal dye, undyed camelid, 
 | `--ink-muted` | `#5E554B` | `#A89C8D` | Secondary text, axis labels |
 | `--signal` | `#A3203A` cochineal | `#EE7A8E` | **The real order / the observed value.** Only ever means "what the khipu actually says" |
 | `--chance` | `#4F6070` river stone | `#9AAAB9` | **The shuffled order / the null.** Only ever means "what chance produces" |
-| `--gold` | `#8A6416` | `#D9A94A` | Sums that match the model (2,000 · 360 · 440 …), rank numbers |
+| `--gold` | `#7F5A0F` | `#D9A94A` | Sums that match the model (2,000 · 360 · 440 …), rank numbers; accent of chapter 1 |
+| `--indigo` | `#33449A` indigo dye | `#A9B7F4` | Accent of chapter 2 (the seal). Never a data meaning |
+| `--ochre` | `#97470F` ochre earth | `#EBA566` | Accent of chapter 3 (the corpus). Never a data meaning |
+| `--chillca` | `#2C6636` chillca green | `#93CD9B` | Accent of chapter 5 (the five). Never a data meaning |
 | `--line` | `#D9CFBF` | `#3A322B` | Hairlines, the primary cord when idle (non-text) |
+
+**Accents and washes (vuelta 3).** The base is unchanged (cotton, cochineal, river stone). Three accents come from real Andean dyes (indigo, ochre earth, chillca)
+and give each chapter its own atmosphere: a pastel **wash** (`--w1`..`--w5`, one per chapter) that crossfades behind the page as chapters pass, plus
+an accent for the eyebrow, the chapter rule, the progress knot and the card borders. Accents are **decoration of place, not data**: red stays "observed",
+grey-blue stays "chance", gold stays "sum", and no accent ever colors a cord (rule 2).
+
+| Chapter | Accent | Wash (light / dark) |
+|---|---|---|
+| 0 Hero | `--signal` | `--bg` (no wash) |
+| 1 The signature | `--gold` | `--w1` `#F3EBD3` / `#1F190F` |
+| 2 Sealed before looking | `--indigo` | `--w2` `#E7E9F3` / `#171A2B` |
+| 3 The corpus | `--ochre` | `--w3` `#F4E4D7` / `#251710` |
+| 4 Chance | `--chance` | `--w4` `#E3E9EE` / `#121A21` |
+| 5 The five | `--chillca` | `--w5` `#E4EDDF` / `#131D15` |
 
 The **signal vs chance** pair is the core of the story: red is truth, grey-blue is the shuffle. A
 viewer should learn that pairing in the first chart and never see it broken.
@@ -76,9 +93,38 @@ viewer should learn that pairing in the first chart and never see it broken.
 | `--ink-muted` | 6.32 | 6.89 | 6.98 | 6.41 |
 | `--signal` | 6.44 | 7.01 | 6.98 | 6.41 |
 | `--chance` | 5.61 | 6.12 | 7.89 | 7.25 |
-| `--gold` | 4.64 | 5.06 | 8.69 | 7.99 |
+| `--gold` | 5.39 | 5.88 | 8.69 | 7.99 |
 
-`--gold` on light is close to the line: use it at ≥ 16 px or bold, never for small captions.
+The table above is the base (`--gold` was darkened from `#8A6416` to `#7F5A0F` so it also passes on every wash). Every ink pair on every background,
+**computed** (WCAG 2.x relative luminance; lowest value 5.02:1, all ≥ 4.5:1):
+
+Light theme
+
+| Ink | `--bg` | `--surface` | `--w1` | `--w2` | `--w3` | `--w4` | `--w5` |
+|---|---|---|---|---|---|---|---|
+| `--ink` | 14.94 | 16.27 | 14.48 | 14.25 | 13.90 | 14.09 | 14.35 |
+| `--ink-muted` | 6.32 | 6.89 | 6.13 | 6.03 | 5.88 | 5.96 | 6.08 |
+| `--signal` | 6.44 | 7.01 | 6.24 | 6.14 | 5.99 | 6.07 | 6.19 |
+| `--chance` | 5.61 | 6.12 | 5.44 | 5.35 | 5.22 | 5.30 | 5.40 |
+| `--gold` | 5.39 | 5.88 | 5.23 | 5.14 | 5.02 | 5.09 | 5.18 |
+| `--indigo` | 7.47 | 8.14 | 7.24 | 7.13 | 6.95 | 7.05 | 7.18 |
+| `--ochre` | 5.64 | 6.14 | 5.47 | 5.38 | 5.25 | 5.32 | 5.42 |
+| `--chillca` | 5.94 | 6.47 | 5.76 | 5.67 | 5.53 | 5.60 | 5.71 |
+
+Dark theme
+
+| Ink | `--bg` | `--surface` | `--w1` | `--w2` | `--w3` | `--w4` | `--w5` |
+|---|---|---|---|---|---|---|---|
+| `--ink` | 15.71 | 14.43 | 14.59 | 14.42 | 14.54 | 14.70 | 14.47 |
+| `--ink-muted` | 6.98 | 6.41 | 6.48 | 6.40 | 6.46 | 6.53 | 6.43 |
+| `--signal` | 6.98 | 6.41 | 6.49 | 6.41 | 6.46 | 6.53 | 6.43 |
+| `--chance` | 7.89 | 7.25 | 7.33 | 7.24 | 7.30 | 7.38 | 7.27 |
+| `--gold` | 8.69 | 7.99 | 8.08 | 7.98 | 8.05 | 8.13 | 8.01 |
+| `--indigo` | 9.63 | 8.84 | 8.94 | 8.83 | 8.91 | 9.01 | 8.87 |
+| `--ochre` | 9.04 | 8.30 | 8.39 | 8.29 | 8.36 | 8.45 | 8.32 |
+| `--chillca` | 10.23 | 9.40 | 9.51 | 9.39 | 9.47 | 9.58 | 9.43 |
+
+`--gold` and `--ochre` on light stay at ≥ 5:1 on every wash, so they may be used for small captions.
 
 ### Color (data)
 
@@ -129,13 +175,33 @@ jury may jump).
 |---|---|---|---|---|
 | 0 | **Hero: "A record that hangs"** | QU1001 (Huánuco) full-width: 26 pendant cords with real colors, swaying | Cords drop from the primary cord on load and settle; the cursor brushes them; hover reads a value | This is a real object with real numbers |
 | 1 | **The signature** | The same khipu; the model's structure appears on top | Gaps open between S1 groups (spatial); color runs light up as S2 groups; under each group a `--gold` sum counts up: 360 · 440 · 240 · 180 · 40 · 120; state block 2,000 vs local 1,880 | What "looking like Huánuco" means, before we search |
-| 2 | **The preregistration** | A paper-like card with the commit hash and timestamp of `PREREGISTRO.md` | A knot is tied on the progress cord | We decided the rule before looking |
+| 2 | **Sealed before looking** | A paper-like card with the commit hash and timestamp of `PREREGISTRO.md`, and one honest line: *Amended on <date> after the negative control failed — see PREREGISTRO.md, Amendments* (`PLACEHOLDER` if the amendment commit is not reachable) | The strands of the khipu converge and the card's knot ties as they arrive; a knot is tied on the progress cord | We decided the rule before looking, and we say when we changed it |
 | 3 | **The corpus** | ~600 khipus as a field of thin threads | Threads fall into three baskets: compatible · not compatible · **not evaluable (with reason)**; counts land on real values | We looked at everything and show what we couldn't read |
 | 4 | **Chance** (the signature moment) | One candidate's cords | The cords physically **shuffle** inside their khipu; each shuffle drops one grey-blue bead into a histogram below; after ~200 visible shuffles it fast-forwards to 1,000; the real value lands as one red knot on the right tail, with its p-value (BH-corrected) | "This is what chance looks like, and this is where the real khipu falls" |
 | 5 | **The five** | Five candidates hanging side by side, ranked, plus the **6th** a little apart | Click one: it slides into the reading panel, groups and sums marked, components of the score as visible bars (sum · structure · color · round values) | Concrete khipus an archaeologist can go and look at, and why #6 didn't make it |
 | 6 | **What we don't claim** | Plain text, still cords | Nothing moves. On purpose | A match is a compatible structure, not a translation |
 | 7 | **The object** | Video loop of the ESP32 light khipu | — | The same evidence, held in a hand |
 | 8 | **Reproduce it** | One command, the repo, the AI declaration | Copy button | Transparency (15 pts) |
+
+### Scroll choreography (vuelta 3): one khipu, six forms
+
+The page is not a stack of sections that fade in; **the khipu travels with the scroll.** A fixed canvas (the *spine*) keeps the 26 cords of QU1001 on screen
+between chapters and reshapes them. Every motion is **scroll-linked** (a function of scroll position, so it plays backwards too), not triggered on entry.
+
+| Scroll position | What the cords do | Meaning |
+|---|---|---|
+| Hero (pinned, ~0.8 screens) | Cords leave their even spacing and gather into the 6 spatial groups, the caption lifts away | "Looking like Huánuco" starts with grouping |
+| Entering chapter 1 | Cords lower into the six groups with their gaps; inside the pinned stage, scroll picks the stage: groups → color runs → the two blocks | The signature is read before anything is searched |
+| Entering chapter 2 | Cords converge into a braid and the card's knot ties | Sealed: the rule is closed before looking |
+| Entering chapter 3 | Each cord multiplies into thin threads that fan out into the thread field, then condense into the real threads of the page | One record becomes a corpus (decorative; the counts are the real ones) |
+| Entering chapter 4 | Cords cross over each other (the shuffle) and land in the chance khipu | This is what shuffling does |
+| Entering chapter 5 | Cords split into five bundles plus one apart and hang from the cards, which swing in (damped oscillation of the scroll) and settle | Five candidates and a sixth |
+
+Supporting motion: the chapter washes crossfade (opacity only); the **progress cord** fills continuously, ties a knot per chapter with a small overshoot,
+sags and swings with scroll speed; a **count** that lands on its real value closes a knot beside it; a **hover or tap on a cord** makes it vibrate and
+shows its value; picking a card **flies** its khipu into the reading panel; the score bars grow with the scroll (and stay empty while the view is a
+placeholder). Only `transform` and `opacity` change per frame (canvas for cords); the engine runs one `requestAnimationFrame` with a read phase and a write
+phase. CSS `animation-timeline: view()` is used for the chapter-title wipe where supported; the JS engine covers every other effect.
 
 ### Interaction details
 
@@ -152,7 +218,9 @@ jury may jump).
 ### Reduced motion
 
 Static drawing of every khipu (cords straight, no sway), groups and sums shown at once, histogram
-drawn complete. Nothing is lost except the physics.
+drawn complete. Nothing is lost except the physics. **No scroll-linked motion at all:** no spine, no washes,
+no pinned scenes (the page scrolls as plain content), no swinging cards, bars drawn at their final length; the progress
+cord still fills and shows its knots, without sag.
 
 ## 4. The device: the light khipu (ESP32-S3)
 

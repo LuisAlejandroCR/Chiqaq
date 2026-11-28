@@ -3,6 +3,7 @@ import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { el, mulberry32, shuffled } from './util';
 import type { Mode } from './header';
+import { anchors } from './anchors';
 
 export function buildHero(host: HTMLElement, view: KhipuView | null): KhipuCanvas | null {
   const stage = el('div', 'hero-stage');
@@ -17,6 +18,9 @@ export function buildHero(host: HTMLElement, view: KhipuView | null): KhipuCanva
     label: `${view.id}, the public Huánuco model`,
     cordWidth: 3,
   });
+  anchors.hero = canvas;
+  anchors.heroSection = host;
+  anchors.heroStage = stage;
   const meta = el('div', 'hero-meta');
   const left = el('div');
   const h1 = el('h1', undefined, 'A record that hangs');
