@@ -411,6 +411,25 @@ export class KhipuCanvas {
     }
   }
 
+  /** Public: a neutral strand along an external polyline (no color, no knot, no value), for views the spine must not depict. */
+  paintPlain(ctx: CanvasRenderingContext2D, rx: ArrayLike<number>, ry: ArrayLike<number>, n: number, alpha: number, width: number): void {
+    const pts = KhipuCanvas.smooth(rx, ry, n);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = this.pal.inkMuted;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** CSS color of a neutral strand (the muted ink of the current theme). */
+  get neutralCss(): string {
+    return this.pal.inkMuted;
+  }
+
   private paintCord(pts: Pt[], i: number, mul: number, withState: boolean, widthOverride?: number): void {
     const ctx = this.ctx;
     const { inkMuted, dark } = this.pal;

@@ -1,6 +1,8 @@
 // spine.ts: the scroll spine. The 26 cords of QU1001 stay on screen as the page scrolls: they gather in the hero, land in the six
 // groups of chapter 1, tie into the seal of chapter 2, multiply into a field of threads, shuffle into chapter 4 and hang from the
 // five cards of chapter 5. One fixed canvas, driven only by scroll position; it never draws a number and never invents a result.
+// It paints the real cords (colors, knots) only between scenes that show the model itself; toward a placeholder or another khipu
+// (chapter 4 on fixtures, the cards of chapter 5) the strands go neutral, so no real value is ever shown under a foreign label.
 import { anchors } from './anchors';
 import type { KhipuCanvas } from './khipuCanvas';
 import { clamp01, lerp, onScroll, smooth, state } from './scroll';
@@ -183,6 +185,14 @@ export function initSpine(): void {
     }
   };
 
+  // a scene may carry the model's real cords only when it depicts the model itself (and the model is real data)
+  const realScene = (k: number): boolean => {
+    if (model.placeholder) return false;
+    if (k <= 4) return true; // hero, gathered, chapter 1, seal, field: all drawn from the model
+    if (k === 5) return !!anchors.chance && anchors.chance.view.id === model.id && !anchors.chance.view.placeholder;
+    return false; // the five cards are other khipus (or empty slots)
+  };
+
   // ---- progress ---------------------------------------------------------------------------
   const targetTop = (k: number): number | null => {
     const e: Element | null | undefined =
@@ -220,9 +230,19 @@ export function initSpine(): void {
     { k: 5, c: anchors.chance },
   ];
 
+  // the loop stays alive only while a transition is on screen and the reader scrolled within the last second
+  let lastScroll = performance.now();
+  window.addEventListener('scroll', () => (lastScroll = performance.now()), { passive: true });
+  const clear = (): void => {
+    if (!lastDrawn) return;
+    c2d.setTransform(1, 0, 0, 1, 0, 0);
+    c2d.clearRect(0, 0, canvas.width, canvas.height);
+    lastDrawn = false;
+  };
+
   onScroll({
     read: () => measure(),
-    busy: () => alpha > 0.01,
+    busy: () => alpha > 0.01 && performance.now() - lastScroll < 1000,
     write: (now) => {
       const k0 = Math.min(SCENES - 2, Math.floor(s));
       const f = s >= SCENES - 1 ? 1 : s - k0;
@@ -237,14 +257,15 @@ export function initSpine(): void {
       const card = anchors.sealCard;
       if (card) card.style.setProperty('--kp', smooth((s - 2.55) / 0.45).toFixed(3));
       if (alpha < 0.01) {
-        if (lastDrawn) {
-          c2d.setTransform(1, 0, 0, 1, 0, 0);
-          c2d.clearRect(0, 0, canvas.width, canvas.height);
-          lastDrawn = false;
-        }
+        clear();
         return;
       }
-      if (!fill(k0, A, now) || !fill(k0 + 1, B, now)) return;
+      // a scene that cannot be measured leaves nothing behind (no frozen frame over the text)
+      if (!fill(k0, A, now) || !fill(k0 + 1, B, now)) {
+        clear();
+        return;
+      }
+      const real = realScene(k0) && realScene(k0 + 1);
       const bowAmp = k0 + 1 === 5 ? 120 : k0 === 0 ? 30 : 60;
       c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
       c2d.clearRect(0, 0, cw, ch);
@@ -264,13 +285,14 @@ export function initSpine(): void {
           xs[j] = lerp(A.x[idx], B.x[idx], e) + sweep * Math.pow(u, 1.4);
           ys[j] = lerp(A.y[idx], B.y[idx], e);
         }
-        painter.paintOn(c2d, xs, ys, N, i, alpha, width);
+        if (real) painter.paintOn(c2d, xs, ys, N, i, alpha, width);
+        else painter.paintPlain(c2d, xs, ys, N, alpha * 0.8, width * 0.8);
         // multiplication into the field: thin ghost threads that travel with their strand
         for (let c = 1; c <= copies; c++) {
           const off = (c % 2 === 0 ? 1 : -1) * (6 + c * 5 + rs[(i + c) % S] * 8);
           c2d.globalAlpha = alpha * 0.55;
           c2d.lineWidth = 1.4;
-          c2d.strokeStyle = painter.cordCss(i);
+          c2d.strokeStyle = real ? painter.cordCss(i) : painter.neutralCss;
           c2d.beginPath();
           for (let j = 0; j < N; j++) {
             const x = xs[j] + off * (0.3 + (j / (N - 1)) * 0.7);
