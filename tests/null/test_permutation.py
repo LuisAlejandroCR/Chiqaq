@@ -63,3 +63,11 @@ def test_same_functions_for_observed_and_permuted(monkeypatch, control_cords):
     assert len(calls["evaluate"]) == 1 + 4 + 4  # observed + within-record null + harder null
     assert tuple(control_cords) in calls["score"]  # the observed record is scored by the same function
     assert len(calls["score"]) == 2 * (1 + 4 + 4)  # both segmentations
+
+
+def test_chunks_give_the_same_result_as_one_call(control_cords):
+    from pipeline.analysis import merge_chunks
+    whole = analyze_record((9, control_cords, 50))
+    parts = [analyze_record((9, control_cords, 50, lo, min(lo + 20, 50))) for lo in range(0, 50, 20)]
+    merged = merge_chunks(parts)
+    assert merged["stats"] == whole["stats"] and merged["hard"] == whole["hard"] and merged["compat"] == whole["compat"]

@@ -111,7 +111,8 @@ def _perm_for(null, cords, key, rep, pool):
 def null_counts(job):
     """For one record: counts of passed gates per null, spec and segmentation, over `n` replicates, plus the
     R0 statistics under N0 and N2 when `want_stats`. job = (key, cords, n, pool, want_stats)."""
-    key, cords, n, pool, want_stats = job
+    key, cords, n, pool, want_stats = job[:5]
+    lo, hi = (job[5], job[6]) if len(job) > 5 else (0, n)
     counts, stats, subst = {}, {}, Counter()
     for null, specs in NULL_SPECS.items():
         for name in specs:
@@ -120,7 +121,7 @@ def null_counts(job):
     for null, specs in NULL_SPECS.items():
         if null == "N3" and not pool:
             continue
-        for r in range(n):
+        for r in range(lo, hi):
             perm, donor_n = _perm_for(null, cords, key, r, pool)
             if null == "N3":
                 subst["same" if donor_n == len(cords) else "nearest"] += 1
@@ -191,16 +192,36 @@ def evaluable_segs(ev):
     return {seg for seg in SEGMENTATIONS if verdict_of(ev, seg).status != NOT_EVALUABLE}
 
 
+CHUNK = 125  # replicates per task, so that one slow record is spread over all workers; results do not depend on it
+
+
+def merge_counts(parts):
+    """Sum the chunks of one record; the R0 statistics are concatenated in replicate order."""
+    first = parts[0]
+    counts = {k: [sum(p["counts"][k][i] for p in parts) for i in range(5)] for k in first["counts"]}
+    stats = {k: [v for p in parts for v in p["stats"][k]] for k in first["stats"]}
+    subst = Counter()
+    for p in parts:
+        subst.update(p["substitution"])
+    return {"key": first["key"], "counts": counts, "stats": stats, "stratum": first["stratum"], "substitution": dict(subst)}
+
+
 def run_counts(jobs, workers):
     workers = workers or multiprocessing.cpu_count()
-    if workers <= 1 or len(jobs) < 2:
+    if workers <= 1:
         return [null_counts(j) for j in jobs]
-    out = []
+    tasks = [(*j[:5], lo, min(lo + CHUNK, j[2])) for j in jobs for lo in range(0, max(j[2], 1), CHUNK)]
+    done = []
     with multiprocessing.Pool(workers) as pool:
-        for i, res in enumerate(pool.imap(null_counts, jobs, chunksize=2), start=1):
-            out.append(res)
-            if i % 50 == 0:
-                print(f"sensitivity: {i}/{len(jobs)} records", file=sys.stderr, flush=True)
+        for i, res in enumerate(pool.imap(null_counts, tasks, chunksize=1), start=1):
+            done.append(res)
+            if i % 400 == 0:
+                print(f"sensitivity: {i}/{len(tasks)} tasks", file=sys.stderr, flush=True)
+    out, i = [], 0
+    for j in jobs:
+        k = len(range(0, max(j[2], 1), CHUNK))
+        out.append(merge_counts(done[i:i + k]))
+        i += k
     return out
 
 

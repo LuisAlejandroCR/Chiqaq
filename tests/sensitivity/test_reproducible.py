@@ -15,3 +15,15 @@ def test_two_runs_identical(tmp_path):
     assert names == sorted(p.name for p in (b / "sensitivity").iterdir()) and "fpr.json" in names
     for name in names:
         assert (a / "sensitivity" / name).read_bytes() == (b / "sensitivity" / name).read_bytes()
+
+
+def test_chunks_give_the_same_counts_as_one_call(control_cords):
+    from pipeline.nulls import donor_pool, record_key
+    from pipeline.sensitivity import merge_counts, null_counts
+    recs = sensitivity_records()
+    pool = donor_pool([(record_key(r.quipu_id, 1), r.cords) for r in recs if r.cords])
+    whole = null_counts((5, control_cords, 30, pool, True))
+    parts = [null_counts((5, control_cords, 30, pool, True, lo, min(lo + 12, 30))) for lo in range(0, 30, 12)]
+    merged = merge_counts(parts)
+    assert merged["counts"] == whole["counts"] and merged["stats"] == whole["stats"]
+    assert merged["substitution"] == whole["substitution"]

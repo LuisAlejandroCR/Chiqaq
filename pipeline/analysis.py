@@ -31,22 +31,23 @@ def statistic(cords, seg, evaluation=None):
 def analyze_record(job):
     """Observed and permuted statistics of one record. The same functions (`evaluate`, `score_record`)
     run on the observed record and on every permutation. `job` is (key, cords, replicates)."""
-    key, cords, n = job
+    key, cords, n = job[:3]
+    lo, hi = (job[3], job[4]) if len(job) > 3 else (0, n)  # a chunk of replicates lo..hi-1 (see run_jobs)
     obs = evaluate(cords)
     segs = [s for s in SEGMENTATIONS if is_evaluable(obs, s)]
     scores = {s: score_record(cords, s, verdict=verdict_of(obs, s)) for s in segs}
     stats = {s: [] for s in segs}
-    compat = {s: bytearray(n) for s in SEGMENTATIONS}
-    for r in range(n):
+    compat = {s: bytearray(hi - lo) for s in SEGMENTATIONS}
+    for r in range(lo, hi):
         perm = permute_cords(cords, stream(key, N0, r))
         ev = evaluate(perm)
         for s in SEGMENTATIONS:
-            compat[s][r] = verdict_of(ev, s).status == COMPATIBLE
+            compat[s][r - lo] = verdict_of(ev, s).status == COMPATIBLE
         for s in segs:
             stats[s].append(score_record(perm, s, verdict=verdict_of(ev, s)).statistic)
     hard = {s: [] for s in segs}
     if segs:
-        for r in range(n):
+        for r in range(lo, hi):
             perm = permute_values(cords, stream(key, N2, r))
             ev = evaluate(perm)
             for s in segs:
@@ -55,17 +56,35 @@ def analyze_record(job):
             "compat": {s: bytes(v) for s, v in compat.items()}}
 
 
+CHUNK = 125  # replicates per task: spreads a slow record over all workers; the result does not depend on it
+
+
+def merge_chunks(parts):
+    """Join the chunks of one record (in replicate order) into the result of one analyze_record call."""
+    first = parts[0]
+    return {"key": first["key"], "evaluation": first["evaluation"], "scores": first["scores"],
+            "stats": {s: [v for p in parts for v in p["stats"][s]] for s in first["stats"]},
+            "hard": {s: [v for p in parts for v in p["hard"][s]] for s in first["hard"]},
+            "compat": {s: b"".join(p["compat"][s] for p in parts) for s in first["compat"]}}
+
+
 def run_jobs(jobs, workers=None, progress=False):
     """analyze_record over all jobs, in order, on `workers` processes (1 = in this process)."""
     workers = workers or multiprocessing.cpu_count()
-    if workers <= 1 or len(jobs) < 2:
+    if workers <= 1:
         return [analyze_record(j) for j in jobs]
-    out = []
+    tasks = [(j[0], j[1], j[2], lo, min(lo + CHUNK, j[2])) for j in jobs for lo in range(0, max(j[2], 1), CHUNK)]
+    done = []
     with multiprocessing.Pool(workers) as pool:
-        for i, res in enumerate(pool.imap(analyze_record, jobs, chunksize=2), start=1):
-            out.append(res)
-            if progress and i % 50 == 0:
-                print(f"null: {i}/{len(jobs)} records", file=sys.stderr, flush=True)
+        for i, res in enumerate(pool.imap(analyze_record, tasks, chunksize=1), start=1):
+            done.append(res)
+            if progress and i % 400 == 0:
+                print(f"null: {i}/{len(tasks)} tasks", file=sys.stderr, flush=True)
+    out, i = [], 0
+    for j in jobs:
+        k = len(range(0, max(j[2], 1), CHUNK))
+        out.append(merge_chunks(done[i:i + k]))
+        i += k
     return out
 
 
