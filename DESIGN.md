@@ -144,6 +144,25 @@ Dark theme
 
 Scale (rem, ratio 1.25): 0.8 · 1 · 1.25 · 1.563 · 1.953 · 2.441 · 3.815 (hero only).
 
+### Warm layer (vuelta 4): Andean purple, rounded cards
+
+Adopted with the "Challenge 1" block (`web/src/reto.css`). Purple is **chrome only** (primary buttons, the selected tab, the
+current journey step, the challenge header); it never paints a cord and never means data. Cards and controls are rounded
+(`--r-card` 18 px, `--r-ctl` 12 px, pills 999 px); this replaces the 2 px radius below. Still no drop shadows.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--purple` | `#4A2A63` | `#5D3B7D` | Fill of primary buttons, selected tab, challenge header |
+| `--on-purple` | `#FFFFFF` | `#FFFFFF` | Text on `--purple` (11.65 light, 8.80 dark) |
+| `--purple-ink` | `#4A2A63` | `#CDB2EA` | Purple text and links (light: 10.09 on `--bg`, 9.41 on `--purple-soft`; dark: 9.97 on `--bg`, 8.18 on `--purple-soft`) |
+| `--purple-soft` | `#EDE4F1` | `#2A2133` | Callouts, goal box, hint pill (`--ink` 13.94 / 12.89, `--ink-muted` 5.90 / 5.72) |
+| `--card` | `#FFFAF2` | `#1F1A16` | Challenge cards (`--gold` 5.99 on light `--card`) |
+
+**Challenge 1 layout.** Three columns at ≥ 1181 px (journey rail 272 px · tabs · challenge panel ≤ 500 px), rail across the
+top with two columns below at 821–1180 px, one column at ≤ 820 px. The journey maps the five steps to what exists:
+Learn → the challenge, Explore → chapters 0–1, Solve → chapters 2–4, Share → chapter 5, Go further → the corpus search.
+The History tab lists only milestones whose reference was checked against a DOI record or a publisher page.
+
 ### Space, radius, depth
 
 - Spacing scale (px): 4 · 8 · 12 · 16 · 24 · 32 · 48 · 72 · 120. Chapters breathe at 120.
