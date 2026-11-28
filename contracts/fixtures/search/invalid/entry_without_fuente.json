@@ -1,0 +1,117 @@
+{
+ "schema_version": 1,
+ "generated": "2026-11-28",
+ "entries": [
+  {
+   "type": "khipu",
+   "id": "QU1001",
+   "qu": "QU1001",
+   "kh": null,
+   "collection": null,
+   "provenance": null,
+   "control": true,
+   "segmentations": {
+    "S1": {
+     "status": "compatible",
+     "reason": null,
+     "p": 0.3046953046953047,
+     "p_bh": 0.3046953046953047,
+     "view": "QU1001.S1.json"
+    },
+    "S2": {
+     "status": "compatible",
+     "reason": null,
+     "p": 0.3256743256743257,
+     "p_bh": 0.3256743256743257,
+     "view": "QU1001.S2.json"
+    }
+   },
+   "contrast": [
+    {
+     "kind": "null",
+     "segmentation": "S1",
+     "figures": {
+      "p": 0.3046953046953047,
+      "p_bh": 0.3046953046953047
+     },
+     "text": {
+      "en": "Against the permutation null (S1): p = 0.305, BH-adjusted p = 0.305.",
+      "es": "Frente al nulo de permutaciones (S1): p = 0,305, p ajustado BH = 0,305."
+     },
+     "url": "data/QU1001.S1.json"
+    },
+    {
+     "kind": "null",
+     "segmentation": "S2",
+     "figures": {
+      "p": 0.3256743256743257,
+      "p_bh": 0.3256743256743257
+     },
+     "text": {
+      "en": "Against the permutation null (S2): p = 0.326, BH-adjusted p = 0.326.",
+      "es": "Frente al nulo de permutaciones (S2): p = 0,326, p ajustado BH = 0,326."
+     },
+     "url": "data/QU1001.S2.json"
+    },
+    {
+     "kind": "erratum",
+     "text": {
+      "en": "Erratum 1 of the preregistration corrects how the negative control was computed; read it before citing the control.",
+      "es": "La fe de erratas 1 del preregistro corrige cómo se calculó el control negativo; leerla antes de citar el control."
+     },
+     "url": "PREREGISTRO.md#errata"
+    }
+   ],
+   "url": "data/QU1001.S1.json",
+   "consultado": "2026-11-28"
+  },
+  {
+   "type": "finding",
+   "id": "FINDING-S1",
+   "segmentation": "S1",
+   "records": 605,
+   "counts": {
+    "compatible": 0,
+    "not_compatible": 455,
+    "not_evaluable": 150
+   },
+   "reasons": {
+    "color_missing": 68,
+    "no_level1_cords": 18,
+    "null_value_in_block": 26,
+    "null_value_in_candidate_stretch": 38
+   },
+   "p_global": 1.0,
+   "survivors_bh": 0,
+   "title": {
+    "en": "Corpus result under segmentation S1",
+    "es": "Resultado del corpus con la segmentación S1"
+   },
+   "contrast": [
+    {
+     "kind": "erratum",
+     "text": {
+      "en": "Erratum 1 of the preregistration corrects how the negative control was computed; read it before citing the control.",
+      "es": "La fe de erratas 1 del preregistro corrige cómo se calculó el control negativo; leerla antes de citar el control."
+     },
+     "url": "PREREGISTRO.md#errata"
+    }
+   ],
+   "fuente": "Chiqaq corpus summary",
+   "url": "data/corpus.json",
+   "consultado": "2026-11-28"
+  },
+  {
+   "type": "source",
+   "id": "SRC-OKR",
+   "name": "Open Khipu Repository",
+   "title": "The Open Khipu Repository (OKR), release 2.1.0",
+   "identifier": "https://doi.org/10.5281/zenodo.18025748",
+   "license": "MIT",
+   "license_url": "https://github.com/khipulab/open-khipu-repository/blob/master/LICENSE",
+   "fuente": "Open Khipu Repository",
+   "url": "https://github.com/khipulab/open-khipu-repository",
+   "consultado": "2026-11-28"
+  }
+ ]
+}

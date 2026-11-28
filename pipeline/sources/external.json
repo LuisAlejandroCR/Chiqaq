@@ -1,0 +1,40 @@
+{
+  "_comment": "external.json: public sources about khipus that the search index may cite. Metadata only (name, title, URL, license, consulted date); no content is copied. A source enters 'sources' only when its license is declared and reusable; others stay in 'excluded' with the reason. Updating this file is a manual step.",
+  "consulted": "2026-11-28",
+  "sources": [
+    {
+      "id": "SRC-OKR",
+      "name": "Open Khipu Repository",
+      "title": "The Open Khipu Repository (OKR), release 2.1.0",
+      "url": "https://github.com/khipulab/open-khipu-repository",
+      "identifier": "https://doi.org/10.5281/zenodo.18025748",
+      "license": "MIT",
+      "license_url": "https://github.com/khipulab/open-khipu-repository/blob/master/LICENSE",
+      "origin_of_cord_data": true
+    },
+    {
+      "id": "SRC-OPENQUIPU",
+      "name": "Open Quipu Research Database",
+      "title": "Open Quipu: research databases built from OKR 2.1.0",
+      "url": "https://github.com/open-quipu/quipus",
+      "identifier": "https://doi.org/10.5281/zenodo.18025748",
+      "license": "MIT",
+      "license_url": "https://github.com/open-quipu/quipus/blob/main/LICENSE",
+      "origin_of_cord_data": true
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Khipu Field Guide",
+      "url": "https://www.khipufieldguide.com/",
+      "consulted": "2026-11-28",
+      "reason": "no reusable license declared on the pages consulted"
+    },
+    {
+      "name": "Museum catalogs",
+      "url": null,
+      "consulted": "2026-11-28",
+      "reason": "no catalog with a verified reusable license and a verified URL was found; none is indexed"
+    }
+  ]
+}
