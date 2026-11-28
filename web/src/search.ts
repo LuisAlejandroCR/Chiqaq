@@ -19,7 +19,7 @@ export interface ContrastItem {
   url: string;
 }
 interface Provenance {
-  fuente: string;
+  fuente: Text;
   url: string;
   consultado: string;
 }
@@ -70,6 +70,9 @@ export interface SearchIndex {
   sources: Record<string, SourceEntry>;
 }
 
+/** BH threshold of the preregistration (same value as corpus.json q); a test keeps the two equal. */
+export const Q_BH = 0.05;
+
 export type Outcome = { kind: 'empty' } | { kind: 'out_of_scope' } | { kind: 'ok'; results: Result[] };
 
 const STATUSES: readonly string[] = ['compatible', 'not_compatible', 'not_evaluable'];
@@ -98,6 +101,7 @@ export function parseIndex(x: unknown): SearchIndex | null {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const e = raw as Record<string, any> | null;
     if (!e || typeof e.id !== 'string') continue;
+    if (typeof e.fuente === 'string') e.fuente = { en: e.fuente, es: e.fuente };
     const contrast = Array.isArray(e.contrast) ? e.contrast.filter((c: ContrastItem) => c && isText(c.text) && typeof c.url === 'string') : [];
     if (e.type === 'khipu' && typeof e.qu === 'string' && e.segmentations && typeof e.segmentations === 'object') {
       const segmentations: Partial<Record<Seg, SegRecord>> = {};
@@ -138,7 +142,7 @@ export function resolveUrl(u: string, base: string, repo: string): string | null
 }
 
 // ---- lexicon: each concept lists its ES and EN terms; plurals are resolved by canon() ----
-type Family = 'topic' | 'status' | 'seg' | 'reason';
+type Family = 'topic' | 'status' | 'seg' | 'reason' | 'flag';
 interface Concept {
   id: string;
   family: Family;
@@ -154,12 +158,13 @@ const LEXICON: Concept[] = [
   { id: 'knot', family: 'topic', terms: ['nudo', 'knot', 'nudo largo', 'long knot', 'nudo simple', 'single knot', 'nudo en ocho', 'figure eight', 'figure eight knot'] },
   { id: 'color', family: 'topic', terms: ['color', 'colour'] },
   { id: 'group', family: 'topic', terms: ['grupo', 'group', 'bloque', 'block', 'tramo', 'run'] },
-  { id: 'signature', family: 'topic', terms: ['firma', 'signature', 'modelo', 'model', 'huanuco 1549', 'locke', 'decimal'] },
+  { id: 'signature', family: 'topic', terms: ['firma', 'signature', 'modelo', 'model', 'huanuco', 'huanuco 1549', 'locke', 'decimal'] },
   { id: 'stat', family: 'topic', terms: ['p', 'valor p', 'p value', 'p bh', 'bh', 'p global', 'benjamini hochberg', 'estadistico', 'statistic', 'significancia', 'significance'] },
   { id: 'null', family: 'topic', terms: ['nulo', 'null', 'azar', 'chance', 'permutacion', 'permutation', 'mezcla', 'shuffle', 'shuffled', 'mezclado'] },
   { id: 'finding', family: 'topic', only: 'finding', terms: ['hallazgo', 'finding', 'corpus', 'sobrevive', 'survivor', 'survive', 'superviviente'] },
   { id: 'analysis', family: 'topic', terms: ['analisis', 'analysis', 'filtro', 'gate', 'umbral', 'threshold', 'correccion', 'correction'] },
-  { id: 'control', family: 'topic', terms: ['control', 'chiqaq'] },
+  { id: 'control', family: 'flag', terms: ['control'] },
+  { id: 'project', family: 'topic', terms: ['chiqaq'] },
   { id: 'prereg', family: 'topic', terms: ['preregistro', 'preregistration', 'prereg', 'enmienda', 'amendment', 'fe de erratas', 'errata', 'erratas'] },
   { id: 'source', family: 'topic', terms: ['fuente', 'source', 'licencia', 'license', 'licence', 'coleccion', 'collection', 'procedencia', 'provenance', 'museo', 'museum', 'catalogo', 'catalog', 'repositorio', 'repository'] },
   // status filters
@@ -264,7 +269,7 @@ const STATUS_WORDS: Record<Status, string> = {
 const textOf = (t: Text): string => `${t.en} ${t.es}`;
 
 function haystack(e: Result): string[] {
-  const parts: string[] = [e.id, e.fuente, ...e.contrast.map((c) => textOf(c.text))];
+  const parts: string[] = [e.id, textOf(e.fuente), ...e.contrast.map((c) => textOf(c.text))];
   if (e.type === 'khipu') {
     parts.push(e.qu, e.kh ?? '', e.collection ?? '', e.provenance ?? '');
     for (const [seg, r] of Object.entries(e.segmentations)) {
@@ -306,6 +311,7 @@ function passes(e: Result, byFamily: Map<Family, Concept[]>, codes: string[], on
   if (st && !st.some((c) => statusMatches(e, c.id))) return false;
   const sg = byFamily.get('seg');
   if (sg && !sg.some((c) => (e.type === 'khipu' ? c.id.slice(4) in e.segmentations : c.id === `seg:${e.segmentation}`))) return false;
+  if (byFamily.has('flag') && !(e.type === 'khipu' && e.control)) return false;
   const rs = byFamily.get('reason');
   if (rs && !rs.some((c) => (e.type === 'khipu' ? Object.values(e.segmentations).some((r) => c.id === `reason:${r.reason}`) : (e.reasons[c.id.slice(7)] ?? 0) > 0))) return false;
   return true;

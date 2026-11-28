@@ -23,8 +23,9 @@ describe('scope', () => {
     ['khipus no evaluables', ['QU0777-KH0777', 'QU0888']],
     ['no evaluable', ['QU0777-KH0777', 'QU0888', 'FINDING-S1', 'FINDING-S2']],
     ['not evaluable', ['QU0777-KH0777', 'QU0888', 'FINDING-S1', 'FINDING-S2']],
-    ['Huánuco', ['QU0777-KH0777']],
-    ['huanuco', ['QU0777-KH0777']],
+    // "huanuco" is a topic word (the signature), so it limits nothing: the whole index answers
+    ['Huánuco', ['QU1001', 'QU0504-KH0519', 'QU0777-KH0777', 'QU0888', 'FINDING-S1', 'FINDING-S2']],
+    ['huanuco', ['QU1001', 'QU0504-KH0519', 'QU0777-KH0777', 'QU0888', 'FINDING-S1', 'FINDING-S2']],
     ['khipus no compatibles', ['QU0504-KH0519']],
     ['hallazgo', ['FINDING-S1', 'FINDING-S2']],
     ['finding S2', ['FINDING-S2']],
