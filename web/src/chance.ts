@@ -3,7 +3,7 @@ import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { anchors } from './anchors';
 import { isModel } from './model';
-import { easeOut, el, fmt, fmt4, fmtP, mulberry32, reduced, shuffled, svg } from './util';
+import { dec, easeOut, el, fmt, fmt4, fmtP, mulberry32, reduced, shuffled, svg } from './util';
 import { t } from './i18n';
 
 const VISIBLE = 200;
@@ -64,7 +64,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     const x = X0 + tk * PLOT_W;
     chart.append(svg('line', { class: 'axis', x1: x, y1: BASE_Y, x2: x, y2: BASE_Y + 5 }));
     const tx = svg('text', { class: 'tick', x, y: BASE_Y + 20, 'text-anchor': 'middle' });
-    tx.textContent = String(tk);
+    tx.textContent = dec(String(tk));
     chart.append(tx);
   });
   const cap = svg('text', { class: 'tick', x: X0 + PLOT_W, y: BASE_Y + 40, 'text-anchor': 'end' });
