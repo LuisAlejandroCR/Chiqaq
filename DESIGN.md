@@ -245,6 +245,7 @@ Controls ≥ 44 px touch target. Focus ring: 2 px `--signal` offset 2 px.
 {
   "id": "QU1001", "kh": "KH0000", "status": "compatible | not_compatible | not_evaluable",
   "reason": null,
+  "segmentation": "S2",
   "cords": [{ "order": 1, "color": "W", "rgb": [255,255,255], "value": 400, "group_s1": 1, "group_s2": 1 }],
   "groups": [{ "seg": "S2", "from": 7, "to": 10, "sum": 360 }],
   "score": { "sum": 0.0, "structure": 0.0, "color": 0.0, "round": 0.0 },
@@ -256,12 +257,18 @@ Controls ≥ 44 px touch target. Focus ring: 2 px `--signal` offset 2 px.
 The pipeline writes `web/public/data/*.json`; the web and the serial bridge both read it. `value: null`
 is never coerced to 0.
 
+- `segmentation` is optional (`S1` or `S2`; absent means `S2`). It names the segmentation that the
+  `status`, `score` and `null` of the view refer to, so one khipu yields one view per segmentation.
+- `rgb` is one triple (`[r,g,b]`) or, for a multi-color cord such as `W:KB`, one triple per color
+  component (`[[r,g,b],[r,g,b]]`), drawn as alternating segments and never averaged. It is `null`
+  when the color is unknown.
+
 ## 8. Stack (lean, on purpose)
 
 - **Web**: Vite + TypeScript, no framework (or Preact if state grows). Canvas 2D for cords, SVG for
   charts, scroll chapters with `IntersectionObserver` (and CSS scroll-driven animations where
   supported, with a JS fallback). No GSAP needed for physics; optional for chapter timelines.
-  Static deploy to GitHub Pages so the jury can open a URL if the call drops.
+  Static deploy to Cloudflare Pages (headers in `web/public/_headers`) so the jury can open a URL if the call drops.
 - **Device**: Arduino core for ESP32 + LovyanGFX, `arduino-cli`, versions written in
   `hardware/BUILD_LOG.md`; pinout in `hardware/PINOUT.md`.
 
