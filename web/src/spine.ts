@@ -7,6 +7,8 @@ import { anchors } from './anchors';
 import type { KhipuCanvas } from './khipuCanvas';
 import { clamp01, lerp, onScroll, smooth, state } from './scroll';
 import { easeIO, mulberry32, reduced } from './util';
+import { guardBoxes, translateYOf } from './spineGuard';
+import type { Box, Measured } from './spineGuard';
 
 const N = 10; // points per strand (same as the physics ropes)
 const SCENES = 7; // 0 hero, 1 gathered, 2 chapter 1, 3 seal, 4 field, 5 chance, 6 five
@@ -14,6 +16,18 @@ const SCENES = 7; // 0 hero, 1 gathered, 2 chapter 1, 3 seal, 4 field, 5 chance,
 const EPS: Record<number, number> = { 0: 0.05, 2: 0.05, 3: 0.12, 4: 0.5, 5: 0.05, 6: 0.05 };
 const TOP = 0.98;
 const END = 0.42;
+
+/** Vertical offset an element still carries from its entrance (`[data-rv]` translateY), own and inherited. */
+const entranceShift = (e: Element): number => {
+  let ty = 0;
+  for (let n: Element | null = e; n && n !== document.body; n = n.parentElement) ty += translateYOf(getComputedStyle(n).transform);
+  return ty;
+};
+/** Rect of an anchor at its resting place, so a measurement taken during the entrance animation cannot misplace the scene. */
+const restRect = (e: Element): { left: number; top: number; width: number; height: number } => {
+  const r = e.getBoundingClientRect();
+  return { left: r.left, top: r.top - entranceShift(e), width: r.width, height: r.height };
+};
 
 interface Buf {
   x: Float64Array;
@@ -115,7 +129,7 @@ export function initSpine(): void {
   const seal = (out: Buf, now: number): boolean => {
     const k = anchors.seal;
     if (!k) return false;
-    const r = k.getBoundingClientRect();
+    const r = restRect(k);
     const x0 = r.left + r.width / 2;
     const y0 = r.top + r.height / 2;
     for (let i = 0; i < S; i++) {
@@ -132,7 +146,7 @@ export function initSpine(): void {
   const field = (out: Buf, now: number): boolean => {
     const f = anchors.field;
     if (!f) return false;
-    const r = f.getBoundingClientRect();
+    const r = restRect(f);
     for (let i = 0; i < S; i++) {
       const x0 = r.left + ((i + 0.5) / S) * r.width;
       for (let j = 0; j < N; j++) {
@@ -197,7 +211,8 @@ export function initSpine(): void {
   const targetTop = (k: number): number | null => {
     const e: Element | null | undefined =
       k === 1 ? anchors.ch1?.canvas : k === 2 ? anchors.seal : k === 3 ? anchors.field : k === 4 ? anchors.chance?.canvas : anchors.fiveRow;
-    return e ? e.getBoundingClientRect().top : null;
+    if (!e) return null;
+    return k === 2 || k === 3 ? restRect(e).top : e.getBoundingClientRect().top;
   };
   let s = 0;
   let alpha = 0;
@@ -220,6 +235,46 @@ export function initSpine(): void {
       }
     }
     s = ss;
+  };
+
+  // text the strands pass behind: the strands of the seal-to-field and field-to-chance transitions cross chapter 3 (and 4) on a straight line
+  const guardBoxesNow = (): Box[] => {
+    const items: Measured[] = [];
+    const seen = new Set<Element>();
+    for (const host of [anchors.field?.closest('.chapter'), anchors.chance?.canvas.closest('.chapter')]) {
+      if (!host) continue;
+      host.querySelectorAll('h2, .eyebrow, .lede, p').forEach((e) => {
+        if (seen.has(e)) return;
+        seen.add(e);
+        const r = e.getBoundingClientRect();
+        items.push({ box: { l: r.left, t: r.top, r: r.right, b: r.bottom }, ty: entranceShift(e) });
+      });
+    }
+    return guardBoxes(items, 3);
+  };
+  // the ink is erased inside every box and fades out over FADE px above and below it, so a strand sinks behind a line of text instead of being cut
+  const FADE = 18;
+  const erase = (boxes: Box[]): void => {
+    c2d.globalCompositeOperation = 'destination-out';
+    for (const q of boxes) {
+      const x = Math.floor(q.l);
+      const w = Math.ceil(q.r - q.l) + 1;
+      const y = Math.floor(q.t);
+      const h = Math.ceil(q.b - q.t) + 1;
+      c2d.fillStyle = '#000';
+      c2d.fillRect(x, y, w, h);
+      const up = c2d.createLinearGradient(0, y - FADE, 0, y);
+      up.addColorStop(0, 'rgba(0,0,0,0)');
+      up.addColorStop(1, 'rgba(0,0,0,1)');
+      c2d.fillStyle = up;
+      c2d.fillRect(x, y - FADE, w, FADE);
+      const down = c2d.createLinearGradient(0, y + h, 0, y + h + FADE);
+      down.addColorStop(0, 'rgba(0,0,0,1)');
+      down.addColorStop(1, 'rgba(0,0,0,0)');
+      c2d.fillStyle = down;
+      c2d.fillRect(x, y + h, w, FADE);
+    }
+    c2d.globalCompositeOperation = 'source-over';
   };
 
   const xs = new Float64Array(N);
@@ -303,6 +358,7 @@ export function initSpine(): void {
         }
         c2d.globalAlpha = 1;
       }
+      if (k0 === 3 || k0 === 4) erase(guardBoxesNow());
     },
   });
 }
