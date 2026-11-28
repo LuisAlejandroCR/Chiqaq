@@ -9,6 +9,8 @@ node_modules/
 dist/
 __pycache__/
 .venv/
+.pio/
+.vscode/
 
 # generated pipeline output: only the public QU1001 model views are tracked
 web/public/data/*

@@ -1,0 +1,6 @@
+{
+  "name": "khipu_core",
+  "version": "0.1.0",
+  "description": "Pure C++ core of the light khipu: rope physics, state machine, view parser. No Arduino dependency.",
+  "dependencies": { "bblanchon/ArduinoJson": "7.2.1" }
+}

@@ -1,0 +1,35 @@
+// pins.h: the single place for every GPIO number and panel constant of the light khipu.
+// GPIOs: confirmed on the previous wiring of this board (2026-11-12); re-check after any rewiring.
+// Panel orientation and color: the three DISPLAY_* constants are set by running the display_check environment.
+#pragma once
+
+namespace pins {
+
+// Button (active low, internal pull-up).
+constexpr int BUTTON = 7;
+
+// MAX98357A I2S amplifier. Audio output is not implemented yet.
+constexpr int AMP_BCLK = 15;
+constexpr int AMP_LRC = 16;
+constexpr int AMP_DIN = 17;
+
+// ILI9341 2.8" panel driven in ILI9342 mode over SPI. Backlight is tied to 3V3.
+constexpr int TFT_SCLK = 12;
+constexpr int TFT_MOSI = 11;
+constexpr int TFT_MISO = 13;
+constexpr int TFT_CS = 10;
+constexpr int TFT_DC = 9;
+constexpr int TFT_RST = 21;
+constexpr int TFT_BL = -1;  // tied to 3V3
+
+// 20 MHz by default (DESIGN.md section 4). 40 MHz worked on the previous wiring: an option to measure.
+constexpr unsigned long TFT_SPI_HZ = 20000000UL;
+constexpr int TFT_WIDTH = 320;
+constexpr int TFT_HEIGHT = 240;
+
+// Set after running display_check (see hardware/PINOUT.md). TODO(display_check): confirm on the mounted panel.
+constexpr int DISPLAY_ROTATION = 0;        // LovyanGFX setRotation(0..7): the one that fills the frame upright
+constexpr bool DISPLAY_INVERT = true;      // color inversion on
+constexpr bool DISPLAY_RGB_ORDER = false;  // false = RGB, true = BGR (swaps red and blue)
+
+}  // namespace pins
