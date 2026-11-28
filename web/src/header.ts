@@ -1,6 +1,7 @@
 // header.ts: fixed top bar: brand, the progress cord (one knot per chapter), search, Real|Shuffled toggle and theme switch.
 import type { KhipuView } from './types';
 import { el, svg, cssVar, reduced } from './util';
+import { closeState, showNotEvaluable, showNotFound } from './states';
 
 export const CHAPTERS = [
   { id: 'ch0', title: 'A record that hangs' },
@@ -8,6 +9,7 @@ export const CHAPTERS = [
   { id: 'ch2', title: 'The preregistration' },
   { id: 'ch3', title: 'The corpus' },
   { id: 'ch4', title: 'Chance' },
+  { id: 'ch5', title: 'The five' },
 ];
 
 export type Mode = 'real' | 'shuffled';
@@ -131,15 +133,23 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     const q = input.value.trim().toUpperCase();
     if (!q) return;
     const v = views.find((x) => x.id.toUpperCase() === q || (x.kh ?? '').toUpperCase() === q);
+    msg.hidden = true;
     if (!v) {
-      msg.textContent = `${q} is not in the loaded data (${views.length} views loaded).`;
-    } else if (v.status === 'not_evaluable') {
-      msg.textContent = `${v.id}${v.kh ? ' · ' + v.kh : ''}: not evaluable (${v.reason}).${v.placeholder ? ' PLACEHOLDER view.' : ''}`;
-      scrollToId('ch3');
+      showNotFound(input.value.trim());
+      return;
+    }
+    closeState();
+    if (v.status === 'not_evaluable') {
+      showNotEvaluable(v);
+      return;
+    }
+    if (v.score !== null && v.id !== 'QU1001') {
+      document.dispatchEvent(new CustomEvent('selectkhipu', { detail: v.id }));
+      scrollToId('ch5');
     } else {
-      msg.textContent = `${v.id}${v.kh ? ' · ' + v.kh : ''}: ${v.status.replace('_', ' ')}.${v.placeholder ? ' PLACEHOLDER view.' : ''}`;
       scrollToId(v.null ? 'ch4' : 'ch0');
     }
+    msg.textContent = `${v.placeholder ? 'QU••••' : v.id}: ${v.status.replace('_', ' ')}.${v.placeholder ? ' PLACEHOLDER view.' : ''}`;
     msg.hidden = false;
     window.setTimeout(() => (msg.hidden = true), 6000);
   });
