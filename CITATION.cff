@@ -1,0 +1,24 @@
+# CITATION.cff: citation metadata for the Chiqaq repository (Citation File Format 1.2.0).
+# Read by GitHub ("Cite this repository") and by reference managers; does not describe the
+# method itself, which lives in PREREGISTRO.md.
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it using these metadata."
+type: software
+title: "Chiqaq"
+version: 0.1.0
+date-released: 2026-11-28
+license: MIT
+repository-code: "https://github.com/LuisAlejandroCR/Chiqaq"
+url: "https://chiqaq.pages.dev"
+authors:
+  - alias: "LuisAlejandroCR"
+abstract: >-
+  Chiqaq tests a preregistered rule for a signature in the Open Khipu Repository
+  corpus (605 records). With the rule as preregistered there is no evidence of the
+  signature in the corpus; the controls show the rule is too permissive to separate
+  signal from chance. All figures, nulls and seeds are published as static JSON.
+keywords:
+  - khipu
+  - quipu
+  - preregistration
+  - negative result

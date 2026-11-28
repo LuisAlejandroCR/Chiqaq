@@ -1,0 +1,38 @@
+# Chiqaq
+
+> Chiqaq tests a preregistered rule for a signature in the Open Khipu Repository corpus (605 records). Reading approved for citation: with the rule as preregistered there is no evidence of the signature in the corpus; the controls show the rule is too permissive to separate signal from chance. It is a negative result, not a finding about khipus.
+
+## Result in figures
+
+- Records scored: 605 (source: open-quipu/quipus@3b88bc3; 1000 shuffles, seed 1549, q = 0.05).
+- Status per record, segmentation S1 and S2 alike: 0 compatible, 455 not compatible, 150 not evaluable.
+- Records surviving Benjamini-Hochberg correction: 0. Global test p_global: 1.0.
+- Lowest per-record p: QU0504 (KH0519), S2, p = 0.003, p_bh = 1.0.
+- Positive control QU1001: compatible under S1 and S2, but p is about 0.30 (0.305 S1, 0.326 S2), so even the control is not flagged by the per-record test.
+- Negative control: failed its preregistered limit (at most 1 %); see PREREGISTRO.md, Erratum 1, in the repository.
+
+## Data (static JSON, read-only)
+
+- [corpus.json](https://chiqaq.pages.dev/data/corpus.json): summary counts, seed, shuffles, control and lowest p.
+- [search-index.json](https://chiqaq.pages.dev/data/search-index.json): one entry per record for lookup.
+- [QU1001.S1.json](https://chiqaq.pages.dev/data/QU1001.S1.json): positive control, segmentation S1, with cords, groups, score and null.
+- [QU1001.S2.json](https://chiqaq.pages.dev/data/QU1001.S2.json): positive control, segmentation S2.
+
+## Schema and method
+
+- [Khipu view schema](https://github.com/LuisAlejandroCR/Chiqaq/blob/main/contracts/khipu_view.schema.json): fields of each per-khipu file. A missing value is null, never zero.
+- [Search index schema](https://github.com/LuisAlejandroCR/Chiqaq/blob/main/contracts/search_index.schema.json)
+- [Preregistration](https://github.com/LuisAlejandroCR/Chiqaq/blob/main/PREREGISTRO.md): rule, thresholds, amendments and errata.
+- [README](https://github.com/LuisAlejandroCR/Chiqaq/blob/main/README.md): corpus usage and results.
+
+## How to cite
+
+Cite the repository, https://github.com/LuisAlejandroCR/Chiqaq, using [CITATION.cff](https://github.com/LuisAlejandroCR/Chiqaq/blob/main/CITATION.cff). There is no DOI yet. Quote the figures above together with the limits below.
+
+## Limits
+
+- The null result has no demonstrated sensitivity: the rule accepts shuffled copies of the positive control well above the preregistered 1 % limit.
+- The corpus is over-represented in Berlin and under-represented in Inkawasi against the OKR list.
+- 150 records are not evaluable (missing colour or values) and are reported as such, not imputed.
+- The OKR corpus itself is not redistributed in the repository.
+- There is no API or MCP server; only the static files listed above.
