@@ -2,12 +2,13 @@
 # source view, checks external sources against pipeline/sources/external.json and, unless --offline, that each
 # URL answers (HTTP 2xx/3xx). Prints findings and a final "RESULT: PASS|FAIL"; exit code 0/1. Stdlib only.
 import argparse
+import re
 import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .search_index import (DATA_DIR, EXTERNAL, INDEX_NAME, ROOT, VIEW_RE, external_sources, fmt, fmt_es,
+from .search_index import (DATA_DIR, EXTERNAL, INDEX_NAME, NA_CONTROL, ROOT, VIEW_RE, external_sources, fmt,
                            load_json, null_figures)
 
 TIMEOUT_S = 20
@@ -81,6 +82,9 @@ def verify(data_dir=DATA_DIR, external=EXTERNAL, online=False, root=ROOT, status
             for key in ("fuente", "url", "consultado", "type", "id"):
                 if not e.get(key):
                     bad(e, key, "missing")
+            fu = e.get("fuente")
+            if fu and not (isinstance(fu, dict) and fu.get("en") and fu.get("es")):
+                bad(e, "fuente", "must be bilingual text with en and es")
             seen.add((e.get("type"), e.get("id")))
             kind = e.get("type")
             if kind == "khipu":
@@ -169,10 +173,16 @@ def check_contrast(e, c, sources, bad):
                 if c["figures"][k] != rec[k]:
                     bad(e, f"contrast.{seg}.{k}", f"item has {c['figures'][k]!r}, record has {rec[k]!r}")
         f = c["figures"]
-        if fmt(f["p"]) not in c["text"]["en"] or fmt(f["p_bh"]) not in c["text"]["en"]:
-            bad(e, f"contrast.{seg}.text", "English text does not show the figures")
-        if fmt_es(f["p"]) not in c["text"]["es"] or fmt_es(f["p_bh"]) not in c["text"]["es"]:
-            bad(e, f"contrast.{seg}.text", "Spanish text does not show the figures")
+        for lang in ("en", "es"):
+            name = "English" if lang == "en" else "Spanish"
+            text = c["text"][lang]
+            if re.search(r"[0-9],[0-9]", text):
+                bad(e, f"contrast.{seg}.text", f"{name} text must use the decimal point")
+            if e.get("control"):
+                if fmt(f["p"]) not in text or NA_CONTROL[lang] not in text:
+                    bad(e, f"contrast.{seg}.text", f"{name} text must show p and say BH does not apply to the control")
+            elif fmt(f["p"]) not in text or fmt(f["p_bh"]) not in text:
+                bad(e, f"contrast.{seg}.text", f"{name} text does not show the figures")
     elif c["kind"] == "external":
         src = sources.get(c.get("source_id"))
         if src is None:

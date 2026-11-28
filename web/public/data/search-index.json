@@ -35,8 +35,8 @@
       "p_bh": 0.3046953046953047
      },
      "text": {
-      "en": "Against the permutation null (S1): p = 0.305, BH-adjusted p = 0.305.",
-      "es": "Frente al nulo de permutaciones (S1): p = 0,305, p ajustado BH = 0,305."
+      "en": "Against the permutation null (S1): p = 0.305, BH-adjusted p: not applicable (control, outside the BH family).",
+      "es": "Frente al nulo de permutaciones (S1): p = 0.305, p ajustado BH: no aplica (control, fuera de la familia BH)."
      },
      "url": "data/QU1001.S1.json"
     },
@@ -48,8 +48,8 @@
       "p_bh": 0.3256743256743257
      },
      "text": {
-      "en": "Against the permutation null (S2): p = 0.326, BH-adjusted p = 0.326.",
-      "es": "Frente al nulo de permutaciones (S2): p = 0,326, p ajustado BH = 0,326."
+      "en": "Against the permutation null (S2): p = 0.326, BH-adjusted p: not applicable (control, outside the BH family).",
+      "es": "Frente al nulo de permutaciones (S2): p = 0.326, p ajustado BH: no aplica (control, fuera de la familia BH)."
      },
      "url": "data/QU1001.S2.json"
     },
@@ -62,7 +62,10 @@
      "url": "PREREGISTRO.md#errata"
     }
    ],
-   "fuente": "Chiqaq analysis view",
+   "fuente": {
+    "en": "Chiqaq analysis view",
+    "es": "Vista de análisis de Chiqaq"
+   },
    "url": "data/QU1001.S1.json",
    "consultado": "2026-11-28"
   },
@@ -93,7 +96,7 @@
      },
      "text": {
       "en": "Against the permutation null (S2): p = 0.003, BH-adjusted p = 1.000.",
-      "es": "Frente al nulo de permutaciones (S2): p = 0,003, p ajustado BH = 1,000."
+      "es": "Frente al nulo de permutaciones (S2): p = 0.003, p ajustado BH = 1.000."
      },
      "url": "data/corpus.json"
     },
@@ -118,7 +121,10 @@
      "url": "https://github.com/open-quipu/quipus"
     }
    ],
-   "fuente": "Chiqaq corpus summary (lowest p)",
+   "fuente": {
+    "en": "Chiqaq corpus summary (lowest p)",
+    "es": "Resumen del corpus de Chiqaq (p más baja)"
+   },
    "url": "data/corpus.json",
    "consultado": "2026-11-28"
   },
@@ -154,7 +160,10 @@
      "url": "PREREGISTRO.md#errata"
     }
    ],
-   "fuente": "Chiqaq corpus summary",
+   "fuente": {
+    "en": "Chiqaq corpus summary",
+    "es": "Resumen del corpus de Chiqaq"
+   },
    "url": "data/corpus.json",
    "consultado": "2026-11-28"
   },
@@ -190,7 +199,10 @@
      "url": "PREREGISTRO.md#errata"
     }
    ],
-   "fuente": "Chiqaq corpus summary",
+   "fuente": {
+    "en": "Chiqaq corpus summary",
+    "es": "Resumen del corpus de Chiqaq"
+   },
    "url": "data/corpus.json",
    "consultado": "2026-11-28"
   },
@@ -202,7 +214,10 @@
    "identifier": "https://doi.org/10.5281/zenodo.18025748",
    "license": "MIT",
    "license_url": "https://github.com/khipulab/open-khipu-repository/blob/master/LICENSE",
-   "fuente": "Open Khipu Repository",
+   "fuente": {
+    "en": "Open Khipu Repository",
+    "es": "Open Khipu Repository"
+   },
    "url": "https://github.com/khipulab/open-khipu-repository",
    "consultado": "2026-11-28"
   },
@@ -214,7 +229,10 @@
    "identifier": "https://doi.org/10.5281/zenodo.18025748",
    "license": "MIT",
    "license_url": "https://github.com/open-quipu/quipus/blob/main/LICENSE",
-   "fuente": "Open Quipu Research Database",
+   "fuente": {
+    "en": "Open Quipu Research Database",
+    "es": "Open Quipu Research Database"
+   },
    "url": "https://github.com/open-quipu/quipus",
    "consultado": "2026-11-28"
   }

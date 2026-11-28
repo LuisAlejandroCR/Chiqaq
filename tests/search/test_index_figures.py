@@ -50,7 +50,32 @@ def test_contrast_figures_equal_record_and_text_shows_them():
                 continue
             rec = e["segmentations"][c["segmentation"]]
             assert c["figures"] == {"p": rec["p"], "p_bh": rec["p_bh"]}
-            assert si.fmt(rec["p"]) in c["text"]["en"] and si.fmt_es(rec["p"]) in c["text"]["es"]
+            for lang in ("en", "es"):
+                assert si.fmt(rec["p"]) in c["text"][lang]
+                assert not __import__("re").search(r"[0-9],[0-9]", c["text"][lang])
+                if e["control"]:
+                    assert si.NA_CONTROL[lang] in c["text"][lang]
+                else:
+                    assert si.fmt(rec["p_bh"]) in c["text"][lang]
+
+
+def test_control_text_never_presents_a_bh_figure():
+    qu = entries()["QU1001"]
+    for c in qu["contrast"]:
+        if c["kind"] == "null":
+            assert "BH-adjusted p = " not in c["text"]["en"] and "p ajustado BH = " not in c["text"]["es"]
+
+
+def test_texts_use_the_decimal_point_in_both_languages():
+    import re
+    for e in entries().values():
+        for c in e.get("contrast", []):
+            assert not re.search(r"[0-9],[0-9]", c["text"]["es"]), c["text"]["es"]
+
+
+def test_fuente_is_bilingual_everywhere():
+    for e in entries().values():
+        assert e["fuente"]["en"] and e["fuente"]["es"], e["id"]
 
 
 def test_contrast_has_erratum_for_control_and_origin_for_others():
