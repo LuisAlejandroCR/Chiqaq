@@ -51,7 +51,11 @@ function traceList(): HTMLOListElement {
   const ol = el('ol', 'm-trace');
   for (const s of TRACE) {
     const li = el('li');
-    li.append(el('span', undefined, t(s.key)), el('br'), el('code', undefined, s.file), document.createTextNode(' '), el('code', undefined, s.commit));
+    // file names and commits are English identifiers: marked lang="en" so a Spanish page does not read them as Spanish words
+    const raw = el('i', 'raw');
+    raw.lang = 'en';
+    raw.append(el('code', undefined, s.file), document.createTextNode(' '), el('code', undefined, s.commit));
+    li.append(el('span', undefined, t(s.key)), el('br'), raw);
     ol.append(li);
   }
   return ol;

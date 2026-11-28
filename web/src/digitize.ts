@@ -22,8 +22,14 @@ function rankTable(p: Priority): HTMLTableElement {
   const body = el('tbody');
   for (const s of topStrata(p, 5)) {
     const tr = el('tr');
-    const name = el('th', undefined, s.estrato);
+    const name = el('th');
     name.scope = 'row';
+    // collection names are proper nouns; an English one is marked lang="en" so a Spanish page does not read it as Spanish
+    if (/(of|the|and)/i.test(s.estrato)) {
+      const i = el('i', 'raw', s.estrato);
+      i.lang = 'en';
+      name.append(i);
+    } else name.textContent = s.estrato;
     tr.append(name, el('td', 'num', fmtInt(s.n_corpus)), el('td', 'num', fixed(s.eig_bits, 4)), el('td', 'num', fixed(s.eig_relativo_al_global, 1)));
     body.append(tr);
   }

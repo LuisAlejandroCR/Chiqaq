@@ -21,6 +21,7 @@
 .m-det p { margin: 0 16px 8px 0; max-width: 62ch; }
 
 .m-trace { margin: 12px 16px 14px 0; padding-left: 22px; }
+.raw { font-style: normal; }
 .m-trace li { margin: 0 0 12px; padding-left: 4px; }
 .m-trace code, .m-found code, .dg-table code { font: 400 0.9rem var(--font-mono); overflow-wrap: anywhere; color: var(--ink-muted); }
 
