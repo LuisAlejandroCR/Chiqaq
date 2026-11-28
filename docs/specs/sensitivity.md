@@ -77,11 +77,11 @@ segmentation. Rates are proportions in [0,1] with a Clopper-Pearson 95 % interva
 - **Then** it carries `mean_over_evaluable_records`, the number of evaluable records used, and the distribution (`p05`, `p50`, `p95`, `max`) of per-record rates; `not_evaluable` records are excluded and their count is reported.
 - **Check:** `python -m pytest tests/sensitivity/test_fpr.py::test_corpus_distribution -q` (future)
 
-### B4. The null that failed is reproduced
-- **Given** `QU1001`, null N0, seed `1549`, 1,000 replicates.
-- **When** the rate of the complete gate under R0 is computed.
-- **Then** it equals the preregistered negative-control rate recorded in the summary of the primary run (10.7 % for S1 and 10.8 % for S2, the values reported in Amendment 1).
-- **Check:** `python -m pytest tests/sensitivity/test_fpr.py::test_n0_reproduces_failed_control -q` (future)
+### B4. The reported control is reproduced, and N0 gives the section 6 figures
+- **Given** `QU1001`, seed `1549`, 1,000 replicates, R0.
+- **When** the complete-gate rate is computed (a) with the procedure of Amendment 1 (`legacy_control_rate`: one `random.Random(1549)` stream shuffling the cord objects, the S1 group id travelling with its cord) and (b) under N0 (the null of section 6: group ids fixed at their positions, one stream per record and per replicate, see A2).
+- **Then** (a) equals the reported negative-control rate verbatim, 107/1000 (10.7 %) for S1 and 108/1000 (10.8 %) for S2, as written in Amendment 1; and (b) equals the figures of Erratum 1 of PREREGISTRO.md, 61/1000 (6.1 %) for S1 and 102/1000 (10.2 %) for S2. (a) is a check that the reported number is reproduced, not a property of N0.
+- **Check:** `python -m pytest tests/sensitivity/test_fpr.py::test_legacy_control_reproduces_reported_rates tests/sensitivity/test_fpr.py::test_n0_gives_section6_rates -q` (future)
 
 ## C. Calibrated threshold (Amend 2, B)
 
