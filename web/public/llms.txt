@@ -33,6 +33,6 @@ Cite the repository, https://github.com/LuisAlejandroCR/Chiqaq, using [CITATION.
 
 - The null result has no demonstrated sensitivity: the rule accepts shuffled copies of the positive control well above the preregistered 1 % limit.
 - The corpus is over-represented in Berlin and under-represented in Inkawasi against the OKR list.
-- 150 records are not evaluable (missing colour or values) and are reported as such, not imputed.
+- 150 records are not evaluable and are reported as such, not imputed: 68 color_missing, 38 null_value_in_candidate_stretch, 26 null_value_in_block, 18 no_level1_cords.
 - The OKR corpus itself is not redistributed in the repository.
 - There is no API or MCP server; only the static files listed above.
