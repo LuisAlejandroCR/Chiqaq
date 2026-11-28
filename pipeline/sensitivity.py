@@ -348,7 +348,8 @@ def assemble(records, control_cords, results, n, curves=None, primary_summary=No
 
 
 def fmt(x, digits=4):
-    return "n/a" if x is None else f"{x:.{digits}f}"
+    """Four significant digits, so that a rate such as 1.8e-05 is not shown as 0.0000."""
+    return "n/a" if x is None else f"{x:.{digits}g}"
 
 
 def report(files):
