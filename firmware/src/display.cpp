@@ -291,7 +291,7 @@ void Display::frame(const Machine& m, uint32_t now) {
   d.lcd.waitDMA();
   d.draw_header(m, sc);
   d.draw_footer(m, sc, now);
-  d.lcd.pushImageDMA(0, REGION_Y, SCREEN_W, REGION_H, reinterpret_cast<lgfx::rgb565_t*>(back.getBuffer()));
+  d.lcd.pushImageDMA(0, REGION_Y, SCREEN_W, REGION_H, reinterpret_cast<lgfx::swap565_t*>(back.getBuffer()));
   d.back ^= 1;
 
   ++fps_frames_;
