@@ -7,6 +7,7 @@ import './cover.css';
 import './compare.css';
 import './method.css';
 import './khipu3d.css';
+import './levels.css';
 import { loadCorpus, loadViews } from './data';
 import { buildHeader, initTheme } from './header';
 import { buildHero } from './hero';
@@ -34,6 +35,7 @@ import { buildMethod } from './method';
 import { buildKhipu3d } from './khipu3d';
 import { buildDigitize } from './digitize';
 import { buildClosing } from './closing';
+import { initLevels } from './levels';
 
 initTheme();
 
@@ -75,6 +77,7 @@ async function build(): Promise<void> {
   buildGlossary(get('glosario'));
   addWhy();
   initExtra(get('top'));
+  initLevels();
   initTerms();
   initReveal();
   anchors.model = model;
