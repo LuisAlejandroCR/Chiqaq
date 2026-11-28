@@ -58,6 +58,35 @@ const EN = {
   'hero.label': '{id}, the public Huánuco model',
   'topsearch.label': 'Search khipus and findings',
   'topsearch.placeholder': 'QU1001, Huánuco, control, not evaluable…',
+  'cover.aria': 'What Chiqaq is',
+  'cover.id': 'Chiqaq tests a rule for finding the Huánuco pattern in {n} khipus, and shows with controls why it is not enough.',
+  'cover.idNoN': 'Chiqaq tests a rule for finding the Huánuco pattern in the khipu corpus, and shows with controls why it is not enough.',
+  'cover.levels': 'Challenge levels',
+  'cover.main': 'Main',
+  'cover.l3': 'Level III · Validation',
+  'cover.l3.sub': 'Controls and the BH correction: this is where the rule is shown not to be enough.',
+  'cover.l1': 'Level I · Visual finder',
+  'cover.l1.sub': 'Base: a real khipu that can be touched and shuffled.',
+  'cover.l2': 'Level II · Ranking',
+  'cover.l2.sub': 'Shown with its limits (none survives BH)',
+  'cover.answerH': 'The short answer',
+  'cover.answer': 'With this rule, as preregistered, there is no evidence of the signature in the corpus; the controls show the rule is too permissive to separate signal from chance.',
+  'cover.asks': 'Questions',
+  'cover.ask.khipu': 'What is a khipu?',
+  'cover.ask.tested': 'What was tested?',
+  'cover.ask.result': 'What came out?',
+  'why.label': 'Why does it matter?',
+  'why.0': 'All the analysis starts here: before looking for a pattern, one has to know how a khipu stores a number.',
+  'why.1': 'Without an exact definition of the signature there is nothing to look for; the two blocks and their sums are what each khipu is compared with.',
+  'why.2': 'Fixing the rule before looking prevents tuning it to the result; that is why every later change is dated and visible.',
+  'why.3': 'The corpus is read in full: nothing is hidden and what cannot be read says why, so the result does not depend on what was left out.',
+  'why.4': 'Chance also produces resemblances; only by comparing with the shuffles can one tell how much of a resemblance is luck.',
+  'why.5': 'With hundreds of tests, some come out well by luck; the correction and the controls say whether the rule separates signal from chance.',
+  'gloss.eyebrow': 'Glossary',
+  'gloss.title': 'Glossary',
+  'gloss.lede': 'The {n} technical terms of this page, each with a short definition and links to go deeper.',
+  'gloss.deeper': 'Go deeper',
+  'gloss.link': 'Glossary',
   // ---- chapter 1 ----
   'sig.title': 'The signature',
   'sig.noModel': 'The QU1001 model view is not loaded, so the signature cannot be drawn.',
@@ -125,7 +154,7 @@ const EN = {
   'chance.pPh': 'p = PLACEHOLDER',
   'chance.phNote': 'PLACEHOLDER · not pipeline output',
   'chance.replay': 'Replay',
-  'chance.rngNote': 'Illustration: the order of the draws in this replay comes from a seeded random generator in the page, applied to the real bins. It is not the order in which the pipeline produced the shuffles.',
+  'chance.rngNote': 'Illustration: the order of the draws in this replay comes from a seeded random generator in the page, applied to the real histogram bins. It is not the order in which the pipeline produced the shuffles.',
   'chance.skip': 'Skip to result',
   'chance.lede':
     'Shuffle the cords inside a khipu and the structure breaks. Do it many times and the pile of grey-blue beads shows what chance alone produces. The red knot is where the real khipu falls.',
@@ -290,7 +319,7 @@ const EN = {
   'read.lv.u': 'units',
   'read.svg': 'Drawing of cord {n}: {h} knots at the hundreds level and {t} at the tens level, {v} in all.',
   'read.more': 'Knot signs in the Khipu Field Guide',
-  'src.lede': 'Every historical date on this page cites its source, and the DOI record of each one was checked; a date that could not be checked is left out. The model figures come from PREREGISTRO.md (section 2) and README.md (Limits).',
+  'src.lede': 'Every historical date on this page cites its source, and the DOI record of each one was checked, except the 1967 edition of the 1549 inspection, which has no DOI (its data come from the bibliography of Ordóñez, 2019). The model figures come from PREREGISTRO.md (section 2) and README.md (Limits).',
   'puzzle.title': 'Complete the khipu',
   'puzzle.about': 'About this challenge',
   'puzzle.aboutText': 'The cords and values are those of QU1001. Cords 22–24 are residual and are left out. The challenge teaches how to read; it is not part of the analysis.',
@@ -380,6 +409,35 @@ const ES: Record<Key, string> = {
   'hero.label': '{id}, el modelo público de Huánuco',
   'topsearch.label': 'Buscar khipus y hallazgos',
   'topsearch.placeholder': 'QU1001, Huánuco, control, no evaluables…',
+  'cover.aria': 'Qué es Chiqaq',
+  'cover.id': 'Chiqaq pone a prueba una regla para encontrar el patrón de Huánuco en {n} khipus, y muestra con controles por qué no basta.',
+  'cover.idNoN': 'Chiqaq pone a prueba una regla para encontrar el patrón de Huánuco en el corpus de khipus, y muestra con controles por qué no basta.',
+  'cover.levels': 'Niveles del reto',
+  'cover.main': 'Principal',
+  'cover.l3': 'Nivel III · Validación',
+  'cover.l3.sub': 'Controles y corrección BH: aquí se ve por qué la regla no basta.',
+  'cover.l1': 'Nivel I · Buscador visual',
+  'cover.l1.sub': 'Base: un khipu real que se puede tocar y mezclar.',
+  'cover.l2': 'Nivel II · Ranking',
+  'cover.l2.sub': 'Mostrado con sus límites (ninguno sobrevive a BH)',
+  'cover.answerH': 'La respuesta corta',
+  'cover.answer': 'Con esta regla, tal como se preregistró, no hay evidencia de la firma en el corpus; los controles muestran que la regla es demasiado permisiva para separar señal de azar.',
+  'cover.asks': 'Preguntas',
+  'cover.ask.khipu': '¿Qué es un khipu?',
+  'cover.ask.tested': '¿Qué se probó?',
+  'cover.ask.result': '¿Qué salió?',
+  'why.label': '¿Por qué importa?',
+  'why.0': 'Todo el análisis parte de aquí: antes de buscar un patrón hay que saber cómo un khipu guarda un número.',
+  'why.1': 'Sin una definición exacta de la firma no hay nada que buscar; los dos bloques y sus sumas son lo que se compara con cada khipu.',
+  'why.2': 'Fijar la regla antes de mirar impide ajustarla a lo que salga; por eso cada cambio posterior queda fechado y a la vista.',
+  'why.3': 'El corpus se lee entero: nada se oculta y lo que no se puede leer dice por qué, así que el resultado no depende de lo que se omitió.',
+  'why.4': 'El azar también produce parecidos; solo comparando con las mezclas se sabe cuánto de un parecido es suerte.',
+  'why.5': 'Con cientos de pruebas, alguna sale bien por suerte; la corrección y los controles dicen si la regla separa señal de azar.',
+  'gloss.eyebrow': 'Glosario',
+  'gloss.title': 'Glosario',
+  'gloss.lede': 'Los {n} términos técnicos de esta página, cada uno con su definición corta y enlaces para profundizar.',
+  'gloss.deeper': 'Profundizar',
+  'gloss.link': 'Glosario',
   'sig.title': 'La firma',
   'sig.noModel': 'La vista del modelo QU1001 no está cargada, así que no se puede dibujar la firma.',
   'sig.stageAria': 'Etapa de la firma',
@@ -441,16 +499,16 @@ const ES: Record<Key, string> = {
   'chance.realPh': 'real · PLACEHOLDER',
   'chance.real': 'real {obs}',
   'chance.pPh': 'p = PLACEHOLDER',
-  'chance.phNote': 'PLACEHOLDER · no es salida del pipeline',
+  'chance.phNote': 'PLACEHOLDER · no es salida del análisis',
   'chance.replay': 'Repetir',
-  'chance.rngNote': 'Ilustración: el orden de los sorteos de esta repetición lo genera la página con un generador aleatorio con semilla, aplicado a los bins reales. No es el orden en que el pipeline produjo los barajados.',
+  'chance.rngNote': 'Ilustración: el orden de los sorteos de esta repetición lo genera la página con un generador aleatorio con semilla, aplicado a las barras reales del histograma. No es el orden en que el análisis produjo los barajados.',
   'chance.skip': 'Ir al resultado',
   'chance.lede':
     'Si se mezclan las cuerdas de un khipu, la estructura se rompe. Repitiéndolo muchas veces, la pila de cuentas gris azuladas muestra lo que produce el azar por sí solo. El nudo rojo marca dónde cae el khipu real.',
   'chance.noteControl': '{id} es el control, no un candidato: ningún khipu del corpus pasó el filtro',
   'chance.noteSeg': 'se muestra {seg}',
   'chance.noteOther': '{seg}: real {obs}, p {p}',
-  'chance.noteRun': '{n} mezclas en la corrida del pipeline',
+  'chance.noteRun': '{n} mezclas en la corrida del análisis',
   'chance.counter': 'mezclas {k} / {total}',
   'five.title': 'Los cinco',
   'five.whyPh': 'PLACEHOLDER',
@@ -464,7 +522,7 @@ const ES: Record<Key, string> = {
     'La regla solo conserva un khipu si pasa el filtro y sobrevive a la corrección por comparaciones múltiples. Ninguno lo logró, así que no hay ranking y los cinco lugares quedan vacíos. Abajo se muestran, como referencia y con su etiqueta, el control y el p más bajo del corpus.',
   'five.ledeRanked':
     'Khipus concretos que un arqueólogo puede ir a ver: los cinco candidatos mejor clasificados y un sexto, un poco aparte. Al elegir uno se leen sus grupos, sus sumas y las partes de su puntaje.',
-  'five.phSlots': '  {n} de 5 lugares se llenan con vistas cargadas; el resto espera el ranking del pipeline',
+  'five.phSlots': '  {n} de 5 lugares se llenan con vistas cargadas; el resto espera el ranking del análisis',
   'five.rowAria': 'Candidatos clasificados',
   'five.whyNot': 'Por qué no está entre los 5 primeros: {why}',
   'five.cardEmptyAria': '{rank}: aún sin llenar por el ranking (marcador de posición)',
@@ -604,7 +662,7 @@ const ES: Record<Key, string> = {
   'read.lv.u': 'unidades',
   'read.svg': 'Dibujo de la cuerda {n}: {h} nudos en el nivel de las centenas y {t} en el de las decenas, {v} en total.',
   'read.more': 'Los signos de los nudos en el Khipu Field Guide',
-  'src.lede': 'Cada fecha histórica de esta página cita su fuente, y el registro DOI de cada una se comprobó; una fecha que no se pudo comprobar no se pone. Las cifras del modelo vienen de PREREGISTRO.md (sección 2) y de README.md (Limits).',
+  'src.lede': 'Cada fecha histórica de esta página cita su fuente, y el registro DOI de cada una se comprobó, salvo la edición de 1967 de la visita de 1549, que no tiene DOI (sus datos vienen de la bibliografía de Ordóñez, 2019). Las cifras del modelo vienen de PREREGISTRO.md (sección 2) y de README.md (Limits).',
   'puzzle.title': 'Completa el khipu',
   'puzzle.about': 'Sobre este reto',
   'puzzle.aboutText': 'Las cuerdas y los valores son los de QU1001. Las cuerdas 22–24 son residuales y quedan fuera. El reto enseña a leer; no es parte del análisis.',
@@ -680,6 +738,14 @@ let current: Lang = 'en';
 
 export const getLang = (): Lang => current;
 
+/** An integer: EN groups with commas (1,740); ES leaves four digits alone and groups longer ones with a no-break space (20 000). */
+export function fmtInt(n: number): string {
+  if (current !== 'es') return new Intl.NumberFormat('en-US').format(n);
+  const digits = String(Math.abs(Math.trunc(n)));
+  const grouped = digits.length < 5 ? digits : digits.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+  return (n < 0 ? '-' : '') + grouped;
+}
+
 /** Sets the active language, mirrors it to <html lang> and remembers it; storage failures never break the page. */
 export function setLang(l: Lang, doc?: DocLike | null, store?: StoreLike | null, remember = true): void {
   current = l;
@@ -718,6 +784,15 @@ export function chooseLang(l: Lang): void {
   setLang(l, document, store);
   window.location.reload();
 }
+
+/** Decimal mark of the active language: ES writes 0,30; EN writes 0.30. Input is a number already written with a dot. */
+export const dec = (s: string): string => (current === 'es' ? s.replace('.', ',') : s);
+/** A statistic as the pipeline reports it: four decimals. */
+export const fmt4 = (n: number): string => dec(n.toFixed(4));
+/** A value with a fixed number of decimals, in the decimal mark of the active language. */
+export const fixed = (n: number, d: number): string => dec(n.toFixed(d));
+/** A p-value: four significant digits below 0.01 (0.002997), four decimals otherwise (0.3047), 1.0 stays 1.0. */
+export const fmtP = (p: number): string => dec(p >= 1 ? p.toFixed(1) : p < 0.01 ? p.toPrecision(4) : p.toFixed(4));
 
 export function t(key: Key, params?: Record<string, string | number>): string {
   const raw = DICT[current][key] ?? EN[key] ?? key;
