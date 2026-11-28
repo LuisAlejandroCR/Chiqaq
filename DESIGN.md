@@ -164,8 +164,11 @@ current journey step, the challenge header); it never paints a cord and never me
 dark 5.72:1 (`--ink-muted` on `--purple-soft`). Chapter kickers use the challenge style (gold serif), buttons and the pressed
 Real/Shuffled toggle use the purple. Data colors keep their meaning.
 
-**The guide.** `web/public/guia.svg` is original vector art drawn for the project (a young Andean woman with a purple shawl and
-a book), decorative (`alt=""`): her words are in the rail bubble, which names the current step and says one line about it.
+**The guide.** The illustrated guide comes from the project's own challenge mockup, cut out of its background in two layers:
+`web/public/guia-base.png` (body) and `web/public/guia-hand.png` (the raised hand). Publishing it was a project decision on
+2026-11-28. It is decorative (`alt=""`): her words are in the rail bubble, which names the current step and says one line
+about it. Motion: a slow breath and sway, and a short wave of the hand around the wrist each time the step changes; with
+`prefers-reduced-motion` she is still.
 
 **Challenge 1 layout.** Three columns at ≥ 1181 px (journey rail 272 px, fixed on the left for the whole page and following the scroll · tabs · challenge panel ≤ 500 px), rail across the
 top with two columns below at 821–1180 px, one column at ≤ 820 px. The journey maps the five steps to what exists:

@@ -2,7 +2,7 @@
 // and the "Complete the khipu" panel) that collapse to one column on a phone. The panel reuses KhipuCanvas on the real QU1001
 // cords; every control is a native button (keyboard, screen reader, 44 px), and the canvas drag is only a shortcut.
 import type { Corpus, KhipuView } from './types';
-import { buildGuide, guideImg } from './guide';
+import { buildGuide, guideFigure, wave } from './guide';
 import { KhipuCanvas } from './khipuCanvas';
 import { SECTION_IDS, digit, focusAfterStep, initialState, move, slots, step, stepForSection, totals, verify } from './reto';
 import type { RetoState, Side } from './reto';
@@ -89,7 +89,8 @@ function buildRail(): HTMLElement {
   const say = el('span', 'rail-say');
   const hello = el('b', 'rail-hello');
   bubble.append(hello, say);
-  guide.append(bubble, guideImg('rail-girl'));
+  const girl = guideFigure('rail-girl');
+  guide.append(bubble, girl);
   rail.append(head, h2, place, nav, guide);
 
   let current = -1;
@@ -110,6 +111,7 @@ function buildRail(): HTMLElement {
     hello.textContent = k === 0 ? t('railguide.hello') : t(`journey.${STEPS[k].key}` as Key);
     say.textContent = t(`railguide.s${k}` as Key);
     rail.dataset.step = String(k);
+    wave(girl);
   };
   setStep(0);
   let raf = 0;

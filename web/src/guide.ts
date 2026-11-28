@@ -1,18 +1,38 @@
-// guide.ts: the challenge guide card: a drawn guide (own inline SVG), an opening line, one question, and up to three
-// hints revealed on request. The last hint reads the not-evaluable reasons of the real corpus (data/corpus.json).
+// guide.ts: the challenge guide: the illustrated guide of the project mockup (two layers, body and waving hand), and the
+// guide card with an opening line, one question and up to three hints; the last hint reads data/corpus.json.
 import type { Corpus } from './types';
 import { hintTexts } from './reto';
 import { t } from './i18n';
 import type { Key } from './i18n';
 import { el } from './util';
 
-/** Guide drawing (web/public/guia.svg, original vector art of the project), decorative: its words are in the bubble. */
-export function guideImg(cls: string): HTMLImageElement {
+const layer = (file: string, cls: string): HTMLImageElement => {
   const img = el('img', cls);
-  img.src = `${import.meta.env.BASE_URL}guia.svg`;
+  img.src = `${import.meta.env.BASE_URL}${file}`;
   img.alt = '';
   img.decoding = 'async';
   return img;
+};
+
+/** The guide's body (web/public/guia-base.png), decorative: her words are in the bubble or the card. */
+export function guideImg(cls: string): HTMLImageElement {
+  return layer('guia-base.png', cls);
+}
+
+/** The full guide: body plus the hand layer (guia-hand.png) that waves around the wrist; still with reduced motion. */
+export function guideFigure(cls: string): HTMLElement {
+  const fig = el('span', `guide-fig ${cls}`);
+  fig.setAttribute('aria-hidden', 'true');
+  fig.append(layer('guia-base.png', 'gf-base'), layer('guia-hand.png', 'gf-hand'));
+  return fig;
+}
+
+/** Restarts the wave, e.g. when the journey moves to another step. */
+export function wave(fig: HTMLElement): void {
+  fig.classList.remove('waving');
+  void fig.offsetWidth;
+  fig.classList.add('waving');
+  fig.querySelector('.gf-hand')?.addEventListener('animationend', () => fig.classList.remove('waving'), { once: true });
 }
 
 export function buildGuide(corpus: Corpus | null): HTMLElement {
