@@ -73,6 +73,16 @@ bool Display::begin() {
   d.footer.setPsram(false);
   d.footer.setColorDepth(16);
   ok = ok && d.footer.createSprite(SCREEN_W, FOOTER_H) != nullptr;
+  if (!ok) {
+    // Say it on the panel too: a black screen would look like a wiring fault.
+    d.lcd.setFont(&fonts::Font2);
+    d.lcd.setTextColor(col(SIGNAL));
+    d.lcd.setTextDatum(lgfx::middle_center);
+    d.lcd.drawString("DISPLAY ERROR", SCREEN_W / 2, SCREEN_H / 2 - 10);
+    d.lcd.setTextColor(col(MUTED));
+    d.lcd.drawString("sprite allocation failed", SCREEN_W / 2, SCREEN_H / 2 + 10);
+    return false;
+  }
   d.lcd.startWrite();  // keep the bus: frames go out as DMA transfers inside one transaction
   fps_t0_ = millis();
   return ok;
@@ -142,7 +152,8 @@ void Display::Impl::draw_cord(lgfx::LGFX_Sprite& s, const Machine& m, const Scen
   // Locke knots: only for a real value, never for a null.
   if (cv && cv->has_value && !still) {
     Knot k[MAX_KNOTS];
-    const int nk = knots_for_value(cv->value, k);
+    bool saturated = false;
+    const int nk = knots_for_value(cv->value, k, &saturated);
     Rgb c = cv->n_colors > 0 ? Rgb{cv->rgb[0][0], cv->rgb[0][1], cv->rgb[0][2]} : GREY;
     for (int a = 0; a < nk; ++a) {
       const float f = k[a].t * (ROPE_POINTS - 1);
@@ -160,6 +171,10 @@ void Display::Impl::draw_cord(lgfx::LGFX_Sprite& s, const Machine& m, const Scen
           s.drawCircle(x, y + 2, 2, col(c));
           break;
       }
+    }
+    if (saturated) {  // the value has more than 4 Locke places: mark it, do not clip silently
+      const int j2 = ROPE_POINTS - 2;
+      s.fillRect(static_cast<int>(r.p[j2].x) - 3, static_cast<int>(r.p[j2].y), 7, 2, col(SIGNAL));
     }
   }
 }

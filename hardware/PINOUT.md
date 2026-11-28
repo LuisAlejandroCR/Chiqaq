@@ -48,6 +48,14 @@ The main firmware draws a 320x240 landscape layout: choose a rotation whose size
 USB CDC (native USB port). The host sends one JSON message per line (DESIGN.md section 7). The device
 sends the line `NEXT` when the button is pressed briefly and prints `fps ...` every 2 s.
 
+- The firmware sets a 16384-byte serial receive buffer before opening the port (`setRxBufferSize`), so a
+  message of about 4 KB survives while a frame is being drawn. **To confirm with a burst test on hardware**
+  (send several messages back to back and check that none is reported as `ERR`).
+- Cord values and group sums are limited to 2^31-1; a larger one is rejected with `ERR range sum`, never wrapped.
+  A cord value above 9999 has more than four Locke places: its knots are drawn as 9999 and a red bar marks the cord.
+- If the sprites cannot be allocated, the device prints `ERR display: sprite allocation failed` and shows
+  `DISPLAY ERROR` on the panel instead of drawing.
+
 ## First power-up plan
 
 Do these in order and stop at the first step that fails. Flashing is always a manual step.
@@ -61,5 +69,9 @@ Do these in order and stop at the first step that fails. Flashing is always a ma
 4. **Button.** Flash the main firmware or any sketch printing the pin level; press the button and watch the serial line change on GPIO 7.
 5. **Amplifier.** Play a test tone and listen to it. Do not rely on the first sound after power-up: the amplifier needs time to wake.
 6. **Full firmware.** Flash it, send a view over serial, and check boot, idle, next and chance.
+   Also check that the **color of the cord region matches the header and footer** (same white, same red). The cord
+   region is sent as a PSRAM sprite by DMA as `rgb565_t`; if only that region shows swapped red and blue or a wrong
+   tint, change `rgb565_t` to `swap565_t` in the `pushImageDMA` call of `firmware/src/display.cpp`. Do not change
+   it before seeing the panel.
 
 Do not flash while the video is being recorded.

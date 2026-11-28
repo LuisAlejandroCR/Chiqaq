@@ -21,6 +21,7 @@ char line[SERIAL_LINE_MAX];
 size_t line_len = 0;
 bool line_overflow = false;
 uint32_t last_stats = 0;
+bool display_ok = false;  // false: sprite allocation failed, frame() must never run
 
 void handle_line() {
   if (line_len == 0) return;
@@ -51,9 +52,11 @@ void read_serial() {
 }  // namespace
 
 void setup() {
+  Serial.setRxBufferSize(16384);  // before begin(): a ~4 KB message arrives between frames. To confirm with a burst test on hardware.
   Serial.begin(115200);
   pinMode(pins::BUTTON, INPUT_PULLUP);
-  if (!display.begin()) Serial.println("ERR display sprite allocation failed");
+  display_ok = display.begin();
+  if (!display_ok) Serial.println("ERR display: sprite allocation failed (PSRAM missing or too small); drawing disabled");
   machine.begin(millis());
 }
 
@@ -71,10 +74,11 @@ void loop() {
   if (machine.take_want_next()) Serial.println("NEXT");
   machine.take_tone();  // TODO: tones go to the MAX98357A once audio is implemented
 
-  display.frame(machine, now);
+  if (display_ok) display.frame(machine, now);
 
   if (now - last_stats >= 2000) {
     last_stats = now;
+    if (!display_ok) Serial.println("ERR display: sprite allocation failed; drawing disabled");
     Serial.printf("fps %.1f state %d heap %u psram %u\n", display.fps(), static_cast<int>(machine.state()),
                   static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getFreePsram()));
   }
