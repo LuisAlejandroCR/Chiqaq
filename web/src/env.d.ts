@@ -1,0 +1,3 @@
+// env.d.ts: ambient declarations for build-time constants.
+declare const __PREREG__: { hash: string; time: string };
+declare const __HAS_DATA__: boolean;
