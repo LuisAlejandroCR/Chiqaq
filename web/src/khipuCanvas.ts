@@ -319,7 +319,15 @@ export class KhipuCanvas {
       if (local < 0) s = 0.02;
       else if (local < 2.2) s = Math.max(0.02, 1 - Math.exp(-5 * local) * Math.cos(10 * local));
       r.rest = seg * s;
-      r.ax = this.anchorX(i);
+      const nax = this.anchorX(i);
+      const shift = (nax - r.ax) * 0.92; // the cord slides with its anchor; the rest is left as swing
+      if (shift !== 0) {
+        for (let k = 0; k < r.n; k++) {
+          r.x[k] += shift;
+          r.px[k] += shift;
+        }
+      }
+      r.ax = nax;
       r.ay = TOP;
       const g = this.grab.rope === i ? this.grab.point : 0;
       r.step(windAt(this.clock, i), g, this.grab.x, this.grab.y);
