@@ -45,3 +45,8 @@ export function cordText(v: KhipuView, order: number): string {
   const val = c.value === null ? t('cord.empty') : String(c.value);
   return t('cord.text', { order: c.order, color: c.color ?? t('cord.noColor'), value: val, group: groupLabel(v, order) });
 }
+
+/** Text of the fixed cord readout: the selected cord's value, group and level, or the idle hint when none is selected. */
+export function readoutText(v: KhipuView, order: number | null): string {
+  return order === null ? t('readout.idle') : cordText(v, order);
+}

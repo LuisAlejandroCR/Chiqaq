@@ -1,8 +1,8 @@
 // khipuCanvas.ts: KhipuCanvas component. Canvas 2D khipu with Verlet cords, Locke knots, brush/drag,
-// hover/focus tooltip, keyboard navigation and a hidden accessible list. Physics pauses off-screen and when the tab is hidden.
+// hover/focus readout strip, keyboard navigation and a hidden accessible list. Physics pauses off-screen and when the tab is hidden.
 import type { KhipuView, Rgb } from './types';
 import { Rope, windAt } from './physics';
-import { cordText } from './model';
+import { readoutText } from './model';
 import { t } from './i18n';
 import { cssVar, easeIO, el, reduced, reducedMotionQuery } from './util';
 
@@ -48,7 +48,6 @@ export class KhipuCanvas {
   onLayout: (() => void) | null = null;
 
   private ctx: CanvasRenderingContext2D;
-  private tip: HTMLElement;
   private list: HTMLElement;
   private ropes: Rope[] = [];
   private tweens: Tween[] = [];
@@ -71,6 +70,7 @@ export class KhipuCanvas {
   private clock = 0;
   private introT0: number | null = null;
   private hover = -1;
+  private readout: HTMLElement;
   private focusIdx = -1;
   private grab = { rope: -1, point: 0, x: 0, y: 0 };
   private lastPtr: Pt | null = null;
@@ -90,13 +90,15 @@ export class KhipuCanvas {
     this.frame = el('div', 'khipu-frame');
     this.track = el('div', 'khipu-track');
     this.canvas = el('canvas', 'khipu-canvas');
-    this.tip = el('div', 'khipu-tip');
-    this.tip.hidden = true;
+    this.readout = el('div', 'khipu-readout mono', readoutText(view, null));
+    this.readout.setAttribute('aria-live', 'polite');
+    this.readout.setAttribute('aria-atomic', 'true');
+    this.readout.setAttribute('role', 'status');
     this.list = el('ul', 'sr-only');
     this.list.setAttribute('role', 'listbox');
     this.list.id = `${this.uid}-list`;
     view.cords.forEach((c, i) => {
-      const li = el('li', undefined, cordText(view, c.order));
+      const li = el('li', undefined, readoutText(view, c.order));
       li.id = `${this.uid}-o${i}`;
       li.setAttribute('role', 'option');
       this.list.append(li);
@@ -109,9 +111,9 @@ export class KhipuCanvas {
       t('canvas.aria', { label: opts.label, n: view.cords.length }),
     );
     this.canvas.setAttribute('aria-owns', this.list.id);
-    this.track.append(this.canvas, this.tip);
+    this.track.append(this.canvas);
     this.frame.append(this.track);
-    this.wrap.append(this.frame, this.list);
+    this.wrap.append(this.frame, this.readout, this.list);
     parent.append(this.wrap);
     this.ctx = this.canvas.getContext('2d')!;
     this.readPalette();
@@ -659,18 +661,11 @@ export class KhipuCanvas {
     return Math.hypot(p.x - (ax + t * dx), p.y - (ay + t * dy));
   }
 
+  /** Shows cord i in the fixed strip under the canvas (never over the cords); -1 returns the strip to its idle hint. */
   private showTip(i: number): void {
-    if (i < 0) {
-      this.tip.hidden = true;
-      return;
-    }
-    const r = this.ropes[i];
-    const mid = Math.floor(r.n * 0.45);
-    this.tip.textContent = cordText(this.view, this.view.cords[i].order);
-    this.tip.hidden = false;
-    const tw = this.tip.offsetWidth;
-    const x = Math.min(Math.max(4, r.x[mid] - tw / 2), this.w - tw - 4);
-    this.tip.style.transform = `translate(${x}px, ${Math.max(4, r.y[mid] - 46)}px)`;
+    const text = readoutText(this.view, i < 0 ? null : this.view.cords[i].order);
+    if (this.readout.textContent !== text) this.readout.textContent = text;
+    this.readout.classList.toggle('on', i >= 0);
   }
 
   private bind(): void {
