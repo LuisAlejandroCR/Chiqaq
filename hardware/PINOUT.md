@@ -26,9 +26,9 @@ All GPIOs below are **confirmed on the previous wiring of this board (2026-11-12
 
 | Constant | Value |
 |---|---|
-| Controller | ILI9341 module behaving as ILI9342 (native 320x240 landscape), `lgfx::Panel_ILI9342` |
+| Controller | ILI9341 module behaving as ILI9342 (native 320x240 landscape, mounted vertically), `lgfx::Panel_ILI9342` |
 | SPI clock | 20 MHz by default. 40 MHz worked on the previous wiring: an option to measure, not the default |
-| `DISPLAY_ROTATION` | 0 until display_check says otherwise |
+| `DISPLAY_ROTATION` | 1 (default guess for portrait); a human confirms 1, 3, 5 or 7 with display_check |
 | `DISPLAY_INVERT` | true |
 | `DISPLAY_RGB_ORDER` | false (RGB). true swaps red and blue |
 
@@ -41,7 +41,14 @@ upright (portrait) on the previous wiring and its new mounting is unknown, so th
 4. Red and blue swapped: flip `DISPLAY_RGB_ORDER`. Colors look negative: flip `DISPLAY_INVERT`. Re-run to confirm.
 5. Write the chosen values into `pins.h` and into the table above.
 
-The main firmware draws a 320x240 landscape layout: choose a rotation whose size reads 320x240.
+The main firmware draws a **portrait 240x320** layout (the panel is native landscape but mounted vertically):
+choose among the rotations display_check marks `PORTRAIT` (width 240, height 320), normally 1, 3, 5 or 7. The panel
+config in `lgfx_panel.h` stays native; orientation is only `setRotation`. At start-up the firmware checks that the
+rotation reports 240x320 and otherwise shows `DISPLAY ERROR  rotation is not portrait`.
+
+Flashing note: run `display_check` first, then pick the portrait rotation that reads upright (not mirrored,
+header text at the top when the device stands in its enclosure) with the stripes in order R-G-B; write it into
+`DISPLAY_ROTATION` and rebuild the main firmware.
 
 ## Serial link
 

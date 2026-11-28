@@ -231,24 +231,29 @@ cord still fills and shows its knots, without sag.
 ## 4. The device: the light khipu (ESP32-S3)
 
 Hardware: ESP32-S3 DevKitC (8 MB PSRAM), ILI9341 2.8" 320×240 SPI panel driven in ILI9342 mode
-(color inversion on, 20 MHz SPI over jumper wires), one button, MAX98357A + speaker. Landscape
-320×240. Firmware is **new, written during the event**; pinout and panel constants go in
+(color inversion on, 20 MHz SPI over jumper wires), one button, MAX98357A + speaker. The panel is native
+landscape but **mounted vertically**: the firmware draws **portrait 240×320** and orientation is only
+`setRotation` (`DISPLAY_ROTATION` in `pins.h`, chosen by a human with `display_check`). Firmware is **new, written during the event**; pinout and panel constants go in
 `hardware/PINOUT.md`.
 
-### Layout (320×240)
+### Layout (240×320, portrait)
 
 ```
-┌────────────────────────────────────────────┐
-│ ① QU0000 · KH0000            rank 1/5    │  20 px header, JetBrains-like bitmap font
-│━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│  primary cord, --line
-│ │ │ │ │  │ │ │ │ │ │  │ │ │ │ │ │ │      │
-│ │ │ ┊ │  │ │ │ │ │ │  │ │ ┊ │ │ │ │      │  pendant cords: 150 px tall, real RGB,
-│ │ │ ┊ │  │ │ │ │ │ │  │ │ ┊ │ │ │ │      │  knots as dots, empty = dotted
-│ ▔▔▔▔▔▔▔  ▔▔▔▔▔▔▔▔▔▔▔  ▔▔▔▔▔▔▔▔▔▔▔         │  group underline, --gold
-│  360       440           240                │  sums, count up
-│ real ■■■■■■■■■■■■■■■■│ p = 0.003            │  40 px footer: mini null histogram
-└────────────────────────────────────────────┘
+┌──────────────────────────┐
+│ QU0000 / KH0000  rank 1  │  20 px header, bitmap font
+│━━━━━━━━━━━━━━━━━━━━━━━━━━│  primary cord, 4 px, --line
+│ │ │ │ ┊ │  │ │ │ │ │ │ │ │  │
+│ │ │ │ ┊ │  │ │ │ │ │ │ │ │  │  pendant cords: 220 px tall, real RGB,
+│ │ │ │ ┊ │  │ │ │ │ │ │ │ │  │  knots as dots, empty = dotted;
+│ │ │ │ ┊ │  │ │ │ │ │ │ │ │  │  slots ~6 px apart for 26 cords
+│ ▔▔▔▔▔▔  ▔▔▔▔▔▔▔▔  ▔▔▔▔▔▔     │  group underline, --gold
+│  360     440      240        │  sums, count up (two alternating rows)
+│ ▂▃▅▇▇▅▃▂▁│ real   p = 0.003  │  48 px footer: null histogram + text row
+└──────────────────────────┘
 ```
+
+Zones, top to bottom (`firmware/lib/khipu_core/layout.h`; everything derives from `SCREEN_W`/`SCREEN_H`):
+header 20 + primary cord 4 + cord region 248 + footer 48 = 320 px. Margins 10 px, group gap 5 px.
 
 Background is near-black `#0E0B09` (cords read best on dark; all inks ≥ 7:1 on it).
 
@@ -271,10 +276,10 @@ mapped to its group. Pre-generated tones, never network TTS.
 
 - Physics is cheap: ~30 cords × 12 points × 3 passes ≈ 1,100 constraint solves per frame; trivial for
   the S3's FPU at 240 MHz.
-- The bottleneck is SPI: a full 320×240×16-bit frame is 1.23 Mbit → **~61 ms at 20 MHz (~16 fps)**.
+- The bottleneck is SPI: a full 240×320×16-bit frame is 1.23 Mbit → **~61 ms at 20 MHz (~16 fps)**.
   So we never push the full frame:
   - The header and footer are static sprites, redrawn only when they change.
-  - Only the **cord region** (320×170 ≈ 43 ms) is a PSRAM sprite pushed with DMA; the next frame is
+  - Only the **cord region** (240×248 ≈ 48 ms) is a PSRAM sprite pushed with DMA; the next frame is
     computed into a second sprite while the first is transferring (double buffer).
   - Target 22–25 fps in the cord region. If wires allow 40 MHz cleanly, more; **measure it** with a
     serial fps print, do not assume.
