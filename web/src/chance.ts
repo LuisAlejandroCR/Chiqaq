@@ -112,6 +112,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   skip.type = 'button';
   actions.append(play, skip, counter);
   right.append(actions);
+  right.append(el('p', 'note rng-note', t('chance.rngNote')));
   grid.append(left, right);
   host.append(grid);
 

@@ -119,13 +119,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .khipu-track { position: relative; }
 .khipu-canvas { display: block; touch-action: pan-x pan-y; }
 .snap { position: absolute; top: 0; width: 1px; height: 1px; scroll-snap-align: start; }
-.khipu-tip {
-  position: absolute; left: 0; top: 0; pointer-events: none; z-index: 4; white-space: nowrap;
-  background: var(--tip-bg); color: var(--tip-ink); border: 1px solid var(--line); border-radius: 2px;
-  padding: 6px 10px; font: 500 0.8rem/1.2 var(--font-mono);
-  transition: opacity var(--t-fast) var(--ease-out);
-}
-.khipu-tip[hidden] { display: none; }
 
 /* ---- hero ---- */
 .hero-stage { display: flex; flex-direction: column; }
@@ -421,3 +414,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sr-foot { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 0.75rem; overflow-wrap: anywhere; }
 .brand { display: inline-flex; align-items: center; min-height: 44px; }
 .search-toggle { width: auto; min-width: 44px; padding: 0 10px; }
+
+/* ---- theme button, flag language picker and the fixed cord readout ---- */
+.theme-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); cursor: pointer; }
+.theme-btn svg { display: block; }
+.lang .flagbtn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: var(--ink); }
+.lang .flagbtn .flag { display: block; border-radius: 1px; }
+.lang .flagbtn .flag-code { font: 500 0.625rem/1 var(--font-mono); letter-spacing: 0.06em; color: var(--ink); }
+.lang .flagbtn[aria-pressed='true'] { background: var(--line); box-shadow: inset 0 -3px 0 var(--signal); color: var(--ink); }
+.khipu-readout {
+  min-height: 44px; display: flex; align-items: center; padding: 6px 12px; margin-top: 6px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 2px;
+  font: 500 0.8rem/1.3 var(--font-mono); color: var(--ink-muted); overflow-wrap: anywhere;
+}
+.khipu-readout.on { color: var(--ink); border-color: var(--signal); }
+.rng-note { margin-top: 8px; }
+.theme-curtain { position: fixed; inset: 0; z-index: 1000; background: var(--curtain, var(--bg)); pointer-events: none; transform: translateY(-100%); }
+html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-vt::view-transition-old(root) { z-index: 1; }
+html.theme-vt::view-transition-new(root) { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .theme-curtain { display: none; } }
