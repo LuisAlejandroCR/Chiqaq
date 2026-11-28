@@ -64,6 +64,14 @@ def contrast(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
+def close_ctx(ctx) -> None:
+    # Firefox sometimes fails to remove a context (a harness quirk after the page work is done); that is not a criterion
+    try:
+        ctx.close()
+    except Exception:
+        pass
+
+
 def new_page(browser, lang, w, h, *, theme="light", logs=None, requests=None):
     ctx = browser.new_context(
         viewport={"width": w, "height": h},
@@ -256,7 +264,7 @@ def u8(browser, url, corpus, qu):
             page.evaluate("document.getElementById('method').scrollIntoView()")
             page.wait_for_timeout(300)
             page.locator("#method").screenshot(path=str(SHOTS / f"method-{lang}-{w}.png"))
-            ctx.close()
+            close_ctx(ctx)
 
 
 # ---------------------------------------------------------------- U10
@@ -322,7 +330,7 @@ def u10(browser, url, prio):
             page.evaluate("document.getElementById('digitize').scrollIntoView()")
             page.wait_for_timeout(300)
             page.locator("#digitize").screenshot(path=str(SHOTS / f"digitize-{lang}-{w}.png"))
-            ctx.close()
+            close_ctx(ctx)
 
 
 # ---------------------------------------------------------------- U11
@@ -360,7 +368,7 @@ def u11(browser, url, corpus):
             page.evaluate("document.getElementById('closing').scrollIntoView()")
             page.wait_for_timeout(300)
             page.locator("#closing").screenshot(path=str(SHOTS / f"closing-{lang}-{w}.png"))
-            ctx.close()
+            close_ctx(ctx)
 
 
 def themes_and_motion(browser, url):
@@ -372,7 +380,7 @@ def themes_and_motion(browser, url):
         load(page, url)
         scan(page, f"dark {lang}")
         check(f"dark {lang} console without errors", not logs, str(logs[:2]))
-        ctx.close()
+        close_ctx(ctx)
 
 
 def main() -> int:
