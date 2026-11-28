@@ -1,0 +1,13 @@
+EIG global (n=605): 0.00087 bits
+Art, Design and Architecture Museum, UC Santa Barbara        n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=1 pi50=0.723
+Beloit College                                               n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=3 pi50=0.723
+Colección del censo sin ningún KH (lista pendiente del apénd n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=0 pi50=-
+College of Southern Idaho                                    n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=1 pi50=0.723
+Dumbarton Oaks                                               n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=2 pi50=0.723
+Landesmuseum Hannover                                        n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=1 pi50=0.723
+Linden Museum                                                n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=2 pi50=0.723
+Lippisches Landesmuseum                                      n=  0 EIG=0.0478 x55 sinpool=0.443 Ncand=3 pi50=0.723
+Ethnologisches Museum                                        n=153 EIG=0.0032 x4 sinpool=0.003 Ncand=1 pi50=0.049
+Museo Nacional de Arqueología, Antropología e Historia del P n= 49 EIG=0.0088 x10 sinpool=0.011 Ncand=15 pi50=0.133
+American Museum of Natural History                           n= 33 EIG=0.0120 x14 sinpool=0.016 Ncand=0 pi50=-
+{'registros_con_foto_y_G1_decidible': 405, 'G1_pasa': 76, 'G1_falla': 329, 'sin_foto': 2, 'color_incompleto': 145, 'semilla': 1549, 'sha256_muestra': '4c3feeffc6a99adfd39e2477b58e1725e1db9cb924edd57bd0ea5fa9fd73aca8', 'semiancho_wilson_sens_0.9_n40': 0.09547092810458205, 'semiancho_wilson_esp_0.9_n60': 0.0774273727339373, 'semiancho_wilson_acuerdo_0.85_n100': 0.06988915070497768}

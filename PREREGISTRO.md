@@ -357,6 +357,38 @@ analysis). Simonsohn et al. 2020, doi:10.1038/s41562-020-0912-z (specification c
 al. 2014, NeuroImage (permutation inference). Gotelli 2000, Ecology (null model analysis). Lipsitch
 et al. 2010, Epidemiology (negative controls). ICH E9(R1) (estimands and sensitivity analysis).
 
+**Amendment 3: bounds on 0/605, selection audit, and a holdout registered before its data. Dated 2026-11-28 07:38 (America/Lima, UTC-5).**
+
+**Status.** Written after the results of section 7, Amendment 1, Amendment 2 and Erratum 1 were known. It changes no gate: G1, G2, G3 and G4 (section 2), the segmentations (section 3), the null (section 6) and `pipeline/rule.py` (sha256 `b1888e960f5cf2a273e012eaef7d15d5b4e8cdd2b233b1ee5802081c906895a6`, analysis branch at `c19e17a`) stay as they are. Parts A, B, D and E are exploratory or design tools and are not evidence about the signature. Part C is the only confirmatory analysis this project can still run. The commit timestamp in `git log` is the authority for the date of this amendment.
+
+**A. Descriptive bounds (exploratory, under exchangeability).** With 0 compatible records out of 605, the one-sided 95 % upper bound on the pass rate is 0.317 % (Jeffreys), 0.494 % (Clopper-Pearson) and 0.496 % (rule of three). If the khipus without public data are exchangeable with the corpus, the beta-binomial predictive gives an expected 0.64 passes among 781 (95 % quantile 3) and 0.91 among ~1,100 (95 % quantile 4) with a Jeffreys prior, and 1.29 and 1.81 with a uniform prior. These bounds describe 0/605; they say nothing about khipus that differ from the corpus. 0/605 is reported as exploratory, next to the negative control rates of Erratum 1 (6.1 % S1, 10.2 % S2). If the 605 records were as compatible as a shuffled `QU1001`, 37 to 62 passes would be expected, and 0 were observed. This is a descriptive contrast, not a test calibrated at 1 %.
+
+**B. Selection audit.** Against the OKR list of 702 KH numbers (OKR commit `4039ca51`), the corpus differs little by country (total variation distance 0.055) and more by collection (0.121). Berlin is over-represented (25.6 % of the corpus against 21.9 % of the OKR), Inkawasi is under-represented (4.9 % against 7.4 %), and 20 OKR collections have no record in the corpus. The comparison with the census of at least 1,386 khipus by collection needs the census appendix, which is not public. The odds ratio k of passing among non-digitized khipus relative to the corpus cannot be estimated. The 95 % bound is therefore reported as a curve over k = 0.5 to 20. The bound reaches 1 % at k ≈ 3.2 (Jeffreys) and 6.1 % at k ≈ 20.
+
+**C. Preregistered holdout (confirmatory).**
+
+1. *Tiers.* Each tier is tested separately and tiers are never pooled.
+   - Tier 1: KH numbers issued by the OKR after the date of this amendment (number above KH0702 or issue date later than this commit), i.e. data created after registration.
+   - Tier 2: the ~164 khipus held in non-public databases, if released, analyzed only if first accessed after this commit.
+   - Tier 3: the 105 public KH numbers outside the 605 corpus records, frozen as a sorted list with sha256 `39c6bb4acbbbc93d3d4368a268f921593a1c2d016e63a1ae1ae21418cae121bf`. Before this amendment only their metadata were read (collection, country, region), no cord was read and the rule was not run. Eleven KH outside `khipu.db` are already in the corpus and are excluded.
+2. *Pipeline.* The rule, segmentations and evaluability criteria of sections 2, 3 and 8 apply unchanged.
+3. *Hypotheses.* H0: the per-record probability of a counted pass is p0 = 6.1 % (the S1 negative control rate, Erratum 1), on the S1 verdict. H1: p > p0. Test: exact one-sided binomial, α = 0.05.
+4. *Sensitivity analyses.* Always reported, never decisive: p0 = 0.494 % on S1, and p0 = 10.2 % on S2.
+5. *N and threshold.* N is the number of `evaluable` records of the tier. The tier is significant when K ≥ k(N), where k(N) is the smallest k with P(K ≥ k | N, p0) ≤ 0.05, read from the frozen table `umbral_k_por_N_eval` (N = 1 to 300). Examples: N = 54, k ≥ 7; N = 79, k ≥ 10; N = 123, k ≥ 13.
+6. *Counted pass.* A record counts in K only if it is `compatible` and also beats its own permutations: the section 6 null, B = 999, seed 1549 with one stream per record, p = (b+1)/(B+1) ≤ 0.05.
+7. *One look per tier.* Tier 3 is opened once, after the sensitivity estimate with planted synthetic positives (negative-control plan, step 3) has been committed, whatever its value. Tier 2 is opened once, when released. Tier 1 is analyzed once, at the first of N ≥ 50 evaluable records or 2028-11-28.
+8. *Blinding.* For tiers 1 and 2, whoever records colors and knots does not know G1-G4.
+9. *Declared low power.* Under p0 = 6.1 % with sensitivity s = 1, power is 0.35 for tier 3 and 0.58 for tier 2 if the signature is present in π = 5 % of khipus, and 0.80 and 0.95 if π = 10 %. With s = 0.5 it is 0.12 and 0.22 at π = 5 %. **If π ≤ 5 %, power is low and a holdout without passes does not exclude the signature.**
+10. *Sensitivity not demonstrated.* The only positive control, `QU1001`, scores p ≈ 0.30 against its own permutations, so it would not count as a pass under item 6. The power figures hold only for the s they assume.
+
+**D. Digitization priority (design).** Strata are collections. The preregistered criterion is the expected information gain per new khipu under Beta(0.5, n_h + 10.5), where n_h is the number of corpus records of the collection. A collection absent from the corpus gives 0.048 bits per khipu, about 55 times a khipu of the global stratum (0.00087 bits). Selection is Poisson sampling with π_hi = min(1, B · EIG_h / Σ_j N_j · EIG_j). The probabilities and the seed are committed before drawing, and the analysis weights by 1/π_hi. Before G1 is screened from photos, it is validated on 100 OKR records with photos (40 passing and 60 failing G1, seed 1549, list sha256 `4c3feeffc6a99adfd39e2477b58e1725e1db9cb924edd57bd0ea5fa9fd73aca8`). The reader is blind to the recorded colors. The screen is used only if its sensitivity is at least 0.8, and it never replaces recording knots, because G2 cannot be read from photos.
+
+**E. Prior predictive (design tool, not evidence).** Simulated passes among non-digitized khipus are conditioned on composition, not on order. In the corpus, 555 of 605 records cannot pass G2 in any order, and none has at least 70 % multiples of 40, as `QU1001` does. Under H0 conditioned on that composition, 0.03 passes are expected among 781 (0.56 if the odds of a `QU1001`-like composition are 20 times higher). Under the flat H0 of 6.1 % that part C adopts, 36 are expected. Part C keeps the flat H0 because the composition of non-digitized khipus is unknown.
+
+**Rules.** No tier, threshold, H0, α, seed or list is changed after any datum of a tier is seen. Every tier is reported, including those with no passes. A change to this amendment is a new dated amendment and makes the affected tier exploratory.
+
+**Scripts.** `docs/amendment-3/` holds `auditoria_seleccion.py`, `cotas_y_curva_k.py`, `holdout_potencia.py`, `predictiva_previa.py` and `prioridad_digitalizacion.py`, each with its `*_out.json` and `*_stdout.txt`. The frozen lists of part C and the table `umbral_k_por_N_eval` are in `auditoria_seleccion_out.json` and `holdout_potencia_out.json`.
+
 ## Errata
 
 **Erratum 1 (2026-11-28): the negative control reported in Amendment 1 was not computed under the null of section 6. Dated 2026-11-28 (America/Lima, UTC-5).**
