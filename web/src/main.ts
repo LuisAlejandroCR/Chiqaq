@@ -1,4 +1,5 @@
 // main.ts: boots the explorer: theme, loading cord, data, header with the progress cord, the chapters and their entrance choreography.
+import { buildTopSearch } from './topSearch';
 import './style.css';
 import './v3.css';
 import { loadCorpus, loadViews } from './data';
@@ -40,6 +41,7 @@ async function build(): Promise<void> {
   const model = views.find((v) => v.id === 'QU1001') ?? views.find((v) => !v.placeholder) ?? null;
   const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
   buildHeader(get('top'), views);
+  buildTopSearch(get('top-search'));
   buildHero(get('ch0'), model);
   buildSignature(get('ch1'), model);
   buildPrereg(get('ch2'));
