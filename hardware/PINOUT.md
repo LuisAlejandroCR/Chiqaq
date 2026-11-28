@@ -1,38 +1,65 @@
-<!-- PINOUT.md: GPIO map and panel constants of the light khipu (ESP32-S3 DevKitC + ILI9342 panel).
+<!-- PINOUT.md: GPIO map, panel constants and first power-up plan of the light khipu (ESP32-S3 DevKitC + ILI9342 panel).
      Mirrors firmware/include/pins.h, which is the file the code reads; this one explains it.
-     It is not a build log (see hardware/BUILD_LOG.md for toolchain versions) and not DESIGN.md section 4 (the layout). -->
+     It is not DESIGN.md section 4 (the screen layout) and not a toolchain log. -->
 
 # Light khipu pinout
 
 Board: ESP32-S3 DevKitC-1, N16R8 (16 MB flash, 8 MB octal PSRAM).
 
-| Function | GPIO | Status | Notes |
-|---|---|---|---|
-| Button | 7 | confirmed | Active low, internal pull-up |
-| Amplifier BCLK | 15 | confirmed | MAX98357A, I2S1. Audio is not implemented yet |
-| Amplifier LRC | 16 | confirmed | |
-| Amplifier DIN | 17 | confirmed | |
-| TFT SCLK | 12 | **TODO** | Provisional: the TFT wiring is not recorded anywhere readable |
-| TFT MOSI | 11 | **TODO** | Provisional |
-| TFT DC | 9 | **TODO** | Provisional |
-| TFT CS | 10 | **TODO** | Provisional |
-| TFT RST | 8 | **TODO** | Provisional |
-| TFT backlight | none | **TODO** | -1 means tied to 3V3 |
+All GPIOs below are **confirmed on the previous wiring of this board (2026-11-12); re-check after any rewiring.**
 
-The TFT row values must be compared with the wires on the real board before the first flash. They only
-need to change in `firmware/include/pins.h`.
+| Function | GPIO | Notes |
+|---|---|---|
+| Button | 7 | Active low, internal pull-up |
+| Amplifier BCLK | 15 | MAX98357A, I2S. Audio is not implemented yet |
+| Amplifier LRC | 16 | |
+| Amplifier DIN | 17 | |
+| TFT SCLK | 12 | |
+| TFT MOSI | 11 | |
+| TFT MISO | 13 | Declared; the panel is write-only |
+| TFT CS | 10 | |
+| TFT DC | 9 | |
+| TFT RST | 21 | |
+| TFT backlight | none | Tied to 3V3 |
 
 ## Panel constants
 
 | Constant | Value |
 |---|---|
-| Controller | ILI9341 module behaving as ILI9342 (320x240 landscape) |
-| Driver class | `lgfx::Panel_ILI9342` |
-| Color inversion | on |
-| SPI clock | 20 MHz write (jumper wires; 40 MHz only if measured clean) |
-| Rendering | cord region 320x170 as a PSRAM sprite, double buffered, pushed with DMA |
+| Controller | ILI9341 module behaving as ILI9342 (native 320x240 landscape), `lgfx::Panel_ILI9342` |
+| SPI clock | 20 MHz by default. 40 MHz worked on the previous wiring: an option to measure, not the default |
+| `DISPLAY_ROTATION` | 0 until display_check says otherwise |
+| `DISPLAY_INVERT` | true |
+| `DISPLAY_RGB_ORDER` | false (RGB). true swaps red and blue |
+
+The three `DISPLAY_*` constants live separately in `firmware/include/pins.h`. The panel was mounted
+upright (portrait) on the previous wiring and its new mounting is unknown, so they are chosen by eye:
+
+1. `pio run -e display_check -t upload` (by hand, see the plan below).
+2. It cycles 8 rotations, 6 s each, drawing red, green, blue stripes and the rotation number, also on serial.
+3. Pick the rotation that fills the whole frame, reads upright and shows the stripes in the order R, G, B.
+4. Red and blue swapped: flip `DISPLAY_RGB_ORDER`. Colors look negative: flip `DISPLAY_INVERT`. Re-run to confirm.
+5. Write the chosen values into `pins.h` and into the table above.
+
+The main firmware draws a 320x240 landscape layout: choose a rotation whose size reads 320x240.
 
 ## Serial link
 
-USB CDC (native USB port), 115200 baud is ignored by CDC. The laptop sends one JSON message per line
-(DESIGN.md section 7). The device sends the line `NEXT` when the button is pressed briefly.
+USB CDC (native USB port). The host sends one JSON message per line (DESIGN.md section 7). The device
+sends the line `NEXT` when the button is pressed briefly and prints `fps ...` every 2 s.
+
+## First power-up plan
+
+Do these in order and stop at the first step that fails. Flashing is always a manual step.
+
+1. **Board alone.** USB only, nothing else wired. The serial port must appear.
+   Port missing: suspect the cable (data, not charge-only) or the boot mode (hold BOOT, tap RESET) before suspecting code.
+2. **Back up the current firmware** before the first flash. Run by hand, replacing the port:
+   `python -m esptool --chip esp32s3 --port COMx --baud 460800 read_flash 0x0 0x1000000 board_backup_16MB.bin`
+   Keep the file outside the repository (binaries are never committed).
+3. **display_check.** Flash it, photograph each rotation, confirm the three constants above.
+4. **Button.** Flash the main firmware or any sketch printing the pin level; press the button and watch the serial line change on GPIO 7.
+5. **Amplifier.** Play a test tone and listen to it. Do not rely on the first sound after power-up: the amplifier needs time to wake.
+6. **Full firmware.** Flash it, send a view over serial, and check boot, idle, next and chance.
+
+Do not flash while the video is being recorded.

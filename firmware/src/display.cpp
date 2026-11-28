@@ -1,63 +1,18 @@
 // display.cpp: LovyanGFX panel setup and drawing. Cord region = two 320x170 PSRAM sprites pushed with DMA
 // (double buffer); header and footer are static sprites redrawn only when their content changes.
-#define LGFX_USE_V1
 #include "display.h"
 
 #include <Arduino.h>
-#include <LovyanGFX.hpp>
 #include <math.h>
 #include <stdio.h>
 
 #include "layout.h"
+#include "lgfx_panel.h"
 #include "pins.h"
 
 using namespace khipu;
 
 namespace {
-
-class LGFX : public lgfx::LGFX_Device {
-  lgfx::Panel_ILI9342 panel_;
-  lgfx::Bus_SPI bus_;
-
- public:
-  LGFX() {
-    {
-      auto cfg = bus_.config();
-      cfg.spi_host = SPI2_HOST;
-      cfg.spi_mode = 0;
-      cfg.freq_write = pins::TFT_SPI_HZ;
-      cfg.freq_read = 16000000;
-      cfg.spi_3wire = false;
-      cfg.use_lock = true;
-      cfg.dma_channel = SPI_DMA_CH_AUTO;
-      cfg.pin_sclk = pins::TFT_SCLK;
-      cfg.pin_mosi = pins::TFT_MOSI;
-      cfg.pin_miso = pins::TFT_MISO;
-      cfg.pin_dc = pins::TFT_DC;
-      bus_.config(cfg);
-      panel_.setBus(&bus_);
-    }
-    {
-      auto cfg = panel_.config();
-      cfg.pin_cs = pins::TFT_CS;
-      cfg.pin_rst = pins::TFT_RST;
-      cfg.pin_busy = -1;
-      cfg.panel_width = pins::TFT_WIDTH;
-      cfg.panel_height = pins::TFT_HEIGHT;
-      cfg.memory_width = pins::TFT_WIDTH;
-      cfg.memory_height = pins::TFT_HEIGHT;
-      cfg.offset_x = 0;
-      cfg.offset_y = 0;
-      cfg.offset_rotation = 0;
-      cfg.invert = pins::TFT_INVERT;
-      cfg.rgb_order = false;
-      cfg.readable = false;
-      cfg.bus_shared = false;
-      panel_.config(cfg);
-    }
-    setPanel(&panel_);
-  }
-};
 
 // UI colors (DESIGN.md section 2, dark theme tokens) and the device background.
 struct Rgb {
@@ -85,7 +40,7 @@ bool is_dark(const Rgb& c) { return (2126 * c.r + 7152 * c.g + 722 * c.b) / 1000
 }  // namespace
 
 struct Display::Impl {
-  LGFX lcd;
+  PanelLGFX lcd;
   lgfx::LGFX_Sprite region[2] = {lgfx::LGFX_Sprite(&lcd), lgfx::LGFX_Sprite(&lcd)};
   lgfx::LGFX_Sprite header{&lcd};
   lgfx::LGFX_Sprite footer{&lcd};
@@ -103,7 +58,7 @@ bool Display::begin() {
   p_ = new Display::Impl();
   Impl& d = *p_;
   d.lcd.init();
-  d.lcd.setRotation(0);
+  d.lcd.setRotation(pins::DISPLAY_ROTATION);
   d.lcd.setBrightness(255);
   d.lcd.fillScreen(col(BG));
   bool ok = true;
