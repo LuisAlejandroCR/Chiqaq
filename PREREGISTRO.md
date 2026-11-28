@@ -241,9 +241,10 @@ repeats it.
 the pattern A B A B A B and pass G1. G2 reads the multiset of values in the stretch, which a
 permutation of cords does not change, so it passes whenever G1 does. G3 searches any split of the
 segments (Open issues 6) and almost always finds two blocks within 10 %. Permuting cords therefore
-does not destroy what G2 and G3 measure, and the pass rate of this control is a property of the
-composition of the record, not evidence about the specificity of the rule (a negative control must
-be irrelevant to the mechanism under test; Lipsitch et al. 2010).
+does not destroy what G2 and G3 measure, so shuffling cords is not a valid null for those two gates
+(a negative control must be irrelevant to the mechanism under test; Lipsitch et al. 2010). In
+addition, conditioned on the color composition of the record, the gate is not specific: about one
+in nine reorderings of the positive control passes.
 
 **Deviation table** (format of Willroth & Atherton 2024, doi:10.1177/25152459231213802).
 
@@ -255,6 +256,11 @@ be irrelevant to the mechanism under test; Lipsitch et al. 2010).
 | Original wording | "1,000 random permutations of the cords of `QU1001` must come out `compatible` in at most **1 %** of cases under each segmentation. If more, the gate is too permissive and is tightened before touching the corpus." (section 7) |
 | Description | (a) The preregistered result is kept as is: 0/605 and the failed control, with the figures above. (b) The binary gate G1-G4 is declared non-specific; its counts are reported as descriptive and are not evidence for or against a match. (c) The primary evidence becomes the continuous score, the per-record p-value, Benjamini-Hochberg correction, the global test and the harder null, all of section 6, which were preregistered as secondary. They are labeled "preregistered secondary analysis promoted to primary (Amendment 1)". No threshold, statistic or null of section 6 is changed. |
 | Reader impact | 0/605 must not be read as a calibrated test: the gate that produced it accepts about one in nine reorderings of the positive control. The headline claim rests on analyses whose definitions were fixed before the corpus was opened, but whose promotion to primary was decided after the gate result was known, so the choice of primary analysis is data-dependent. The preregistered counts remain in the report for comparison |
+
+**Consequence for the null of section 6.** Under N0 (shuffle of cords within the record), the
+`round` component of the score is invariant to the permutation and `sum` almost is, so the
+per-record p-values under N0 rest mainly on `color` and `structure`. This is why Amendment 2 also
+reports N2 and N3. No definition of section 6 is changed.
 
 **Rejected alternative (A): tightening G3 to contiguous blocks.** Not adopted, for three reasons.
 First, it breaks the positive control: in `QU1001` the state cords (1-6 and 25) and the local cords
