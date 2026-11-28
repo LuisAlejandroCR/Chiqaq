@@ -20,12 +20,13 @@ static_assert((SCREEN_W == pins::TFT_WIDTH && SCREEN_H == pins::TFT_HEIGHT) || (
 
 namespace {
 
-// UI colors (DESIGN.md section 2, dark theme tokens) and the device background.
+// UI colors (DESIGN.md section 2, dark theme tokens) adapted to the panel: it renders #0E0B09 as dark blue
+// and #F1EADF as pale green, so the device uses pure black and white (confirmed on the board, 2026-11-28).
 struct Rgb {
   uint8_t r, g, b;
 };
-constexpr Rgb BG{0x0E, 0x0B, 0x09};
-constexpr Rgb INK{0xF1, 0xEA, 0xDF};
+constexpr Rgb BG{0x00, 0x00, 0x00};
+constexpr Rgb INK{0xFF, 0xFF, 0xFF};
 constexpr Rgb MUTED{0xA8, 0x9C, 0x8D};
 constexpr Rgb SIGNAL{0xEE, 0x7A, 0x8E};
 constexpr Rgb CHANCE{0x9A, 0xAA, 0xB9};
@@ -41,7 +42,7 @@ Rgb mix(Rgb a, Rgb b, float t) {
 
 uint32_t col(const Rgb& c) { return lgfx::color565(c.r, c.g, c.b); }
 
-bool is_dark(const Rgb& c) { return (2126 * c.r + 7152 * c.g + 722 * c.b) / 10000 < 70; }
+bool is_dark(const Rgb& c) { return (2126 * c.r + 7152 * c.g + 722 * c.b) / 10000 < 120; }  // blue and dark green cords get an outline on black
 
 }  // namespace
 
@@ -157,8 +158,8 @@ void Display::Impl::draw_cord(lgfx::LGFX_Sprite& s, const Machine& m, const Scen
       s.fillCircle(static_cast<int>((x0 + x1) * 0.5f + 0.5f), static_cast<int>((y0 + y1) * 0.5f + 0.5f), 1, col(c));
       continue;
     }
-    if (is_dark(c)) s.drawWideLine(x0, y0, x1, y1, 2.0f, col(mix(BG, MUTED, 0.7f)));  // light outline for dark cords
-    s.drawWideLine(x0, y0, x1, y1, 1.0f, col(c));
+    if (is_dark(c)) s.drawWideLine(x0, y0, x1, y1, 3.0f, col(mix(BG, MUTED, 0.7f)));  // light outline for dark cords
+    s.drawWideLine(x0, y0, x1, y1, 2.0f, col(c));
   }
 
   // Locke knots: only for a real value, never for a null.
