@@ -1,4 +1,4 @@
-// display.h: LovyanGFX rendering of the light khipu on the 320x240 ILI9342 panel (DESIGN.md section 4).
+// display.h: LovyanGFX rendering of the light khipu on the ILI9342-mode panel, mounted vertically (240x320) (DESIGN.md section 4).
 // Device-only code: it draws what khipu::Machine describes, it decides nothing.
 #pragma once
 

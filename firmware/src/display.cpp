@@ -1,5 +1,6 @@
-// display.cpp: LovyanGFX panel setup and drawing. Cord region = two 320x170 PSRAM sprites pushed with DMA
-// (double buffer); header and footer are static sprites redrawn only when their content changes.
+// display.cpp: LovyanGFX panel setup and drawing for the 240x320 portrait screen. Cord region = two
+// SCREEN_W x REGION_H PSRAM sprites pushed with DMA (double buffer); header and footer are static sprites
+// redrawn only when their content changes. All geometry comes from layout.h.
 #include "display.h"
 
 #include <Arduino.h>
@@ -12,14 +13,20 @@
 
 using namespace khipu;
 
+// The panel is native 320x240: portrait comes only from setRotation, so the layout must be the transpose.
+static_assert(SCREEN_W * SCREEN_H == pins::TFT_WIDTH * pins::TFT_HEIGHT, "layout must cover exactly the panel pixels");
+static_assert((SCREEN_W == pins::TFT_WIDTH && SCREEN_H == pins::TFT_HEIGHT) || (SCREEN_W == pins::TFT_HEIGHT && SCREEN_H == pins::TFT_WIDTH),
+              "SCREEN_W x SCREEN_H must be the panel size or its transpose");
+
 namespace {
 
-// UI colors (DESIGN.md section 2, dark theme tokens) and the device background.
+// UI colors (DESIGN.md section 2, dark theme tokens) adapted to the panel: it renders #0E0B09 as dark blue
+// and #F1EADF as pale green, so the device uses pure black and white (confirmed on the board, 2026-11-28).
 struct Rgb {
   uint8_t r, g, b;
 };
-constexpr Rgb BG{0x0E, 0x0B, 0x09};
-constexpr Rgb INK{0xF1, 0xEA, 0xDF};
+constexpr Rgb BG{0x00, 0x00, 0x00};
+constexpr Rgb INK{0xFF, 0xFF, 0xFF};
 constexpr Rgb MUTED{0xA8, 0x9C, 0x8D};
 constexpr Rgb SIGNAL{0xEE, 0x7A, 0x8E};
 constexpr Rgb CHANCE{0x9A, 0xAA, 0xB9};
@@ -35,7 +42,7 @@ Rgb mix(Rgb a, Rgb b, float t) {
 
 uint32_t col(const Rgb& c) { return lgfx::color565(c.r, c.g, c.b); }
 
-bool is_dark(const Rgb& c) { return (2126 * c.r + 7152 * c.g + 722 * c.b) / 10000 < 70; }
+bool is_dark(const Rgb& c) { return (2126 * c.r + 7152 * c.g + 722 * c.b) / 10000 < 120; }  // blue and dark green cords get an outline on black
 
 }  // namespace
 
@@ -62,6 +69,16 @@ bool Display::begin() {
   d.lcd.setBrightness(255);
   d.lcd.fillScreen(col(BG));
   bool ok = true;
+  if (d.lcd.width() != SCREEN_W || d.lcd.height() != SCREEN_H) {
+    // DISPLAY_ROTATION is landscape (or a variant with another size): the layout would be cut off.
+    d.lcd.setFont(&fonts::Font2);
+    d.lcd.setTextColor(col(SIGNAL));
+    d.lcd.setTextDatum(lgfx::middle_center);
+    d.lcd.drawString("DISPLAY ERROR", d.lcd.width() / 2, d.lcd.height() / 2 - 10);
+    d.lcd.setTextColor(col(MUTED));
+    d.lcd.drawString("rotation is not portrait", d.lcd.width() / 2, d.lcd.height() / 2 + 10);
+    return false;
+  }
   for (auto& s : d.region) {
     s.setPsram(true);
     s.setColorDepth(16);
@@ -111,10 +128,6 @@ void Display::Impl::draw_header(const Machine& m, const Scene& sc) {
       header.setTextColor(col(GOLD));
       header.drawString(buf, SCREEN_W - 4, 1);
     }
-    if (v.placeholder) {
-      header.setTextColor(col(SIGNAL));
-      header.drawString("PLACEHOLDER", v.rank > 0 ? SCREEN_W - 70 : SCREEN_W - 4, 1);
-    }
   }
   const Rgb cord = mix(LINE, MUTED, 0.45f + 0.55f * sc.pulse);
   const int w = static_cast<int>(prim * SCREEN_W);
@@ -145,8 +158,8 @@ void Display::Impl::draw_cord(lgfx::LGFX_Sprite& s, const Machine& m, const Scen
       s.fillCircle(static_cast<int>((x0 + x1) * 0.5f + 0.5f), static_cast<int>((y0 + y1) * 0.5f + 0.5f), 1, col(c));
       continue;
     }
-    if (is_dark(c)) s.drawWideLine(x0, y0, x1, y1, 2.0f, col(mix(BG, MUTED, 0.7f)));  // light outline for dark cords
-    s.drawWideLine(x0, y0, x1, y1, 1.0f, col(c));
+    if (is_dark(c)) s.drawWideLine(x0, y0, x1, y1, 3.0f, col(mix(BG, MUTED, 0.7f)));  // light outline for dark cords
+    s.drawWideLine(x0, y0, x1, y1, 2.0f, col(c));
   }
 
   // Locke knots: only for a real value, never for a null.
@@ -220,8 +233,8 @@ void Display::Impl::draw_region(lgfx::LGFX_Sprite& s, const Machine& m, const Sc
     s.drawString("waiting for data", SCREEN_W / 2, REGION_H / 2);
   } else if (sc.state == State::NotEvaluable) {
     s.setTextColor(col(MUTED));
-    s.drawString("not evaluable", SCREEN_W / 2, 20);
-    s.drawString(m.view().reason, SCREEN_W / 2, 40);
+    s.drawString("not evaluable", SCREEN_W / 2, REGION_H / 8);
+    s.drawString(m.view().reason, SCREEN_W / 2, REGION_H / 8 + 20);
   }
 }
 
@@ -229,16 +242,16 @@ void Display::Impl::draw_footer(const Machine& m, const Scene& sc, uint32_t now)
   const KhipuView& v = m.view();
   const bool anim = sc.state == State::Chance && !sc.chance_done;
   uint32_t key = static_cast<uint32_t>(sc.state) * 101u + static_cast<uint32_t>(sc.chance_cols) * 13u + (sc.chance_done ? 7u : 0u) +
-                 static_cast<uint32_t>(v.id[5]) * 3u + static_cast<uint32_t>(v.id[4]) * 29u;
+                 static_cast<uint32_t>(v.id[5]) * 3u + static_cast<uint32_t>(v.id[4]) * 29u + (v.placeholder ? 1009u : 0u);
   if (!anim && key == footer_key) return;
   footer_key = key;
   footer.fillScreen(col(BG));
   footer.setFont(&fonts::Font2);
   footer.setTextDatum(lgfx::middle_left);
   if (sc.state == State::Chance && v.nul.present) {
-    const int x0 = 40, wtot = 220, base = 36, hmax = 30;
+    const int x0 = HIST_X0, wtot = HIST_W, base = HIST_BASE_Y, hmax = HIST_MAX_H;
     footer.setTextColor(col(MUTED));
-    footer.drawString("real", 2, 20);
+    footer.drawString("real", x0, FOOT_TEXT_Y);
     const int nb = v.nul.n_bins;
     const int cw = wtot / nb;
     for (int k = 0; k < nb; ++k) {
@@ -252,15 +265,21 @@ void Display::Impl::draw_footer(const Machine& m, const Scene& sc, uint32_t now)
       float o = v.nul.observed;
       o = o < 0.f ? 0.f : (o > 1.f ? 1.f : o);  // the contract does not declare the bin range: 0..1 assumed
       const int xo = x0 + static_cast<int>(o * (wtot - 2));
-      footer.fillRect(xo, 4, 2, base - 4, col(SIGNAL));
+      footer.fillRect(xo, 2, 2, base - 2, col(SIGNAL));
       char buf[24];
       snprintf(buf, sizeof buf, "p=%.3f", static_cast<double>(v.nul.p_bh));
       footer.setTextColor(col(INK));
-      footer.drawString(buf, x0 + wtot + 4, 20);
+      footer.setTextDatum(lgfx::middle_right);
+      footer.drawString(buf, x0 + wtot, FOOT_TEXT_Y);
     }
   } else if (sc.state == State::Read || sc.state == State::Idle) {
     footer.setTextColor(col(MUTED));
-    if (v.nul.present) footer.drawString("hold: chance", 4, 20);
+    if (v.nul.present) footer.drawString("hold: chance", HIST_X0, FOOT_TEXT_Y);
+    if (v.placeholder) {
+      footer.setTextColor(col(SIGNAL));
+      footer.setTextDatum(lgfx::middle_right);
+      footer.drawString("PLACEHOLDER", HIST_X0 + HIST_W, FOOT_TEXT_Y);
+    }
   }
   footer.pushSprite(0, FOOTER_Y);
 }
@@ -273,7 +292,7 @@ void Display::frame(const Machine& m, uint32_t now) {
   d.lcd.waitDMA();
   d.draw_header(m, sc);
   d.draw_footer(m, sc, now);
-  d.lcd.pushImageDMA(0, REGION_Y, SCREEN_W, REGION_H, reinterpret_cast<lgfx::rgb565_t*>(back.getBuffer()));
+  d.lcd.pushImageDMA(0, REGION_Y, SCREEN_W, REGION_H, reinterpret_cast<lgfx::swap565_t*>(back.getBuffer()));
   d.back ^= 1;
 
   ++fps_frames_;

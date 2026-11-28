@@ -10,7 +10,7 @@ namespace khipu {
 
 constexpr int MAX_CORDS = 40;
 constexpr int ROPE_POINTS = 12;
-constexpr float ROPE_LENGTH = 150.f;  // px, anchor to tip (DESIGN.md section 4)
+constexpr float ROPE_LENGTH = 220.f;  // px, anchor to tip: uses the height of the portrait screen (DESIGN.md section 4)
 
 struct Vec2 {
   float x, y;
