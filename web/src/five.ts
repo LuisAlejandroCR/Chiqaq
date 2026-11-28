@@ -4,7 +4,9 @@ import { beadStack, cordX, drawMini } from './mini';
 import { mode as currentMode } from './header';
 import { isModel } from './model';
 import { shown } from './states';
-import { countTo, el, mulberry32, reduced, shuffled, svg } from './util';
+import { anchors } from './anchors';
+import { clamp01, onScroll, smooth, state as scr, wake } from './scroll';
+import { countTo, easeIO, easeOut, el, mulberry32, reduced, shuffled, svg } from './util';
 
 const maskId = (v: KhipuView): string => (v.placeholder ? 'QU••••' : v.id);
 const maskKh = (v: KhipuView): string => (v.kh ? (v.placeholder ? 'KH••••' : v.kh) : '');
@@ -86,6 +88,8 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
   apart.append(rule, mkCard(sixth, '#6'));
   row.append(apart);
   host.append(row);
+  anchors.fiveRow = row;
+  anchors.five = cards.map((c) => c.btn);
   host.append(el('p', 'why mono', `Why not top 5: ${sixth ? whyNot(sixth) : 'PLACEHOLDER'}`));
   [...top, sixth].forEach((v) => v && shown.add(v.id));
 
@@ -111,7 +115,7 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
     applyShuffle();
   });
 
-  const show = (v: KhipuView): void => {
+  const show = (v: KhipuView, origin: HTMLElement | null = null): void => {
     cards.forEach((c) => {
       if (c.btn.getAttribute('aria-pressed') !== null) c.btn.setAttribute('aria-pressed', String(c.view === v));
     });
@@ -167,6 +171,7 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
     const right = el('div', 'rd-eval');
     right.append(el('h3', undefined, 'Evaluation'));
     const bars: { fill: HTMLElement; w: number }[] = [];
+    barP = 0;
     COMPONENTS.forEach((c) => {
       const val = v.score ? v.score[c.key] : null;
       const rowEl = el('div', 'bar-row');
@@ -208,18 +213,88 @@ export function buildFive(host: HTMLElement, views: KhipuView[]): void {
     panel.replaceChildren(rd);
     applyShuffle();
 
-    // entrance: bars grow, the sums count up to their real values
+    // entrance: the bars grow with the scroll (see the scroll block below), the sums count up to their real values,
+    // and when a card was picked its khipu flies from the card into the panel
+    liveBars = bars;
     const go = (): void => {
-      bars.forEach((b) => (b.fill.style.transform = `scaleX(${b.w})`));
-      sums.forEach((s) => countTo(s.t, s.value, 900));
+      sums.forEach((s2) => countTo(s2.t, s2.value, 900));
       if (!reduced()) art.el.classList.add('pluck');
+      wake();
     };
-    if (reduced()) go();
-    else requestAnimationFrame(() => requestAnimationFrame(go));
+    if (reduced()) {
+      bars.forEach((b) => (b.fill.style.transform = `scaleX(${b.w})`));
+      go();
+    } else {
+      requestAnimationFrame(() => requestAnimationFrame(go));
+      if (origin) fly(origin, art.el);
+    }
   };
 
+  // ---- scroll-linked: the cards hang and swing in, the score bars grow with the scroll ----
+  let liveBars: { fill: HTMLElement; w: number }[] = [];
+  let barP = 0;
+  let barTarget = 0;
+  let rowP = 1;
+  const phase = cards.map((_, i) => i * 0.9);
+  const flyEl = (src: SVGSVGElement, from: DOMRect, to: DOMRect): void => {
+    const clone = src.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute('class', 'fly');
+    clone.style.left = `${to.left}px`;
+    clone.style.top = `${to.top}px`;
+    clone.style.width = `${to.width}px`;
+    clone.style.height = `${to.height}px`;
+    document.body.append(clone);
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    const anim = clone.animate(
+      [
+        { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.9 },
+        { transformOrigin: '0 0', transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
+      ],
+      { duration: 560, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' },
+    );
+    anim.finished.then(() => clone.remove(), () => clone.remove());
+  };
+  const fly = (origin: HTMLElement, dest: SVGSVGElement): void => {
+    const srcArt = origin.querySelector('svg');
+    if (!srcArt || typeof dest.animate !== 'function') return;
+    const from = srcArt.getBoundingClientRect();
+    const to = dest.getBoundingClientRect();
+    if (!to.width || !from.width) return;
+    dest.style.opacity = '0';
+    flyEl(srcArt as SVGSVGElement, from, to);
+    window.setTimeout(() => (dest.style.opacity = ''), 540);
+  };
+  if (!reduced()) {
+    onScroll({
+      read: () => {
+        const rt = row.getBoundingClientRect().top;
+        rowP = clamp01((scr.vh * 0.98 - rt) / (scr.vh * 0.62));
+        barTarget = clamp01((scr.vh * 0.95 - panel.getBoundingClientRect().top) / (scr.vh * 0.5));
+      },
+      busy: () => Math.abs(barP - easeOut(barTarget)) > 0.002, // barP converges to easeOut(barTarget), not to barTarget
+      write: () => {
+        cards.forEach((c, i) => {
+          if (rowP >= 1) {
+            if (c.btn.style.transform) c.btn.style.transform = '';
+            return;
+          }
+          const k = 1 - rowP;
+          const ang = 17 * Math.exp(-3.2 * rowP) * Math.cos(rowP * 16 + phase[i]) * k;
+          const drop = (1 - easeIO(rowP)) * -48;
+          c.btn.style.transform = `translateY(${drop.toFixed(1)}px) rotate(${ang.toFixed(2)}deg)`;
+        });
+        barP += (easeOut(barTarget) - barP) * 0.1;
+        if (Math.abs(barP - easeOut(barTarget)) < 0.002) barP = easeOut(barTarget);
+        for (const b of liveBars) b.fill.style.transform = `scaleX(${(b.w * smooth(barP)).toFixed(4)})`;
+      },
+    });
+  }
+
   cards.forEach((c) => {
-    if (c.view) c.btn.addEventListener('click', () => show(c.view!));
+    if (c.view) c.btn.addEventListener('click', () => show(c.view!, c.btn));
   });
   document.addEventListener('selectkhipu', (e) => {
     const id = (e as CustomEvent<string>).detail;

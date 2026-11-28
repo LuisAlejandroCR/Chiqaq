@@ -2,7 +2,9 @@
 import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { LOCAL_CORDS, STATE_CORDS, groupLabel, isModel, sumCords } from './model';
+import { anchors } from './anchors';
 import { countTo, el, fmt, reduced, svg } from './util';
+import { clamp01, onScroll, state as scr } from './scroll';
 
 type Stage = 1 | 2 | 3;
 const OVERLAY_H = 110;
@@ -52,6 +54,7 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
     extraBottom: OVERLAY_H,
     minCell: 30,
   });
+  anchors.ch1 = canvas;
   const overlay = svg('svg', { class: 'overlay', 'aria-hidden': 'true' });
   canvas.track.append(overlay);
 
@@ -200,12 +203,47 @@ export function buildSignature(host: HTMLElement, maybe: KhipuView | null): void
     later(() => go(3), 6200);
   }
   replay.addEventListener('click', play);
-  go(3); // static default so the section is complete even before it is seen
-  let started = false;
-  new IntersectionObserver((es) => {
-    if (!started && es.some((e) => e.isIntersecting) && !reduced()) {
-      started = true;
-      play();
-    }
-  }, { threshold: 0.35 }).observe(stageBox);
+  // scroll-linked: on wide screens the stage is pinned (CSS sticky) and the scroll position inside the pin picks the stage;
+  // reduced motion gets the complete still version (stage 3 with everything drawn)
+  const pre = (): void => {
+    cancelAuto();
+    stage = 1;
+    drawn = 0;
+    btns.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    canvas.setDim(null);
+    canvas.setGap(true, 0);
+    overlay.replaceChildren();
+  };
+  if (reduced()) {
+    go(3);
+    return;
+  }
+  pre();
+  const wide = window.matchMedia('(min-width: 721px)');
+  let scrollStage = -1;
+  let p = 0;
+  onScroll({
+    read: () => {
+      const r = grid.getBoundingClientRect();
+      if (wide.matches) {
+        const room = Math.max(1, r.height - stageBox.offsetHeight);
+        p = clamp01((stickTop() - r.top) / room);
+      } else {
+        const sr = stageBox.getBoundingClientRect();
+        p = clamp01((scr.vh * 0.9 - sr.top) / (sr.height + scr.vh * 0.1));
+      }
+    },
+    write: () => {
+      const next = p < 0.08 ? 0 : p < 0.42 ? 1 : p < 0.74 ? 2 : 3;
+      if (next === scrollStage) return;
+      scrollStage = next;
+      if (next === 0) pre();
+      else go(next as Stage);
+    },
+  });
+}
+
+/** Distance from the viewport top where a pinned stage sticks (header height plus a small gap). */
+function stickTop(): number {
+  return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 64) + 12;
 }

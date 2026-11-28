@@ -1,5 +1,6 @@
 // corpus.ts: chapter 3, "The corpus": threads fall into three baskets (compatible, not compatible, not evaluable with reasons).
 import type { KhipuView } from './types';
+import { anchors } from './anchors';
 import { countTo, el, reduced, svg } from './util';
 
 const BASKETS: { key: KhipuView['status']; title: string }[] = [
@@ -31,6 +32,7 @@ export function buildCorpus(host: HTMLElement, views: KhipuView[]): void {
 
   const threads = svg('svg', { class: 'threads', viewBox: `0 0 ${W} 140`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
   host.append(threads);
+  anchors.field = threads;
   const grid = el('div', 'baskets');
   const nums: HTMLElement[] = [];
   const targets: number[] = [];
