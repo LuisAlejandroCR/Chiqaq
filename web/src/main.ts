@@ -2,6 +2,7 @@
 import { buildTopSearch } from './topSearch';
 import './style.css';
 import './v3.css';
+import './reto.css';
 import { loadCorpus, loadViews } from './data';
 import { buildHeader, initTheme } from './header';
 import { buildHero } from './hero';
@@ -18,6 +19,7 @@ import { initSpine } from './spine';
 import { wake } from './scroll';
 import { t } from './i18n';
 import { buildSearch } from './searchView';
+import { buildReto } from './retoView';
 
 initTheme();
 
@@ -42,6 +44,7 @@ async function build(): Promise<void> {
   const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
   buildHeader(get('top'), views);
   buildTopSearch(get('top-search'));
+  buildReto(get('reto'), model);
   buildHero(get('ch0'), model);
   buildSignature(get('ch1'), model);
   buildPrereg(get('ch2'));
