@@ -25,7 +25,7 @@ function rankTable(p: Priority): HTMLTableElement {
     const name = el('th');
     name.scope = 'row';
     // collection names are proper nouns; an English one is marked lang="en" so a Spanish page does not read it as Spanish
-    if (/(of|the|and)/i.test(s.estrato)) {
+    if (/\b(of|the|and)\b/i.test(s.estrato)) {
       const i = el('i', 'raw', s.estrato);
       i.lang = 'en';
       name.append(i);
