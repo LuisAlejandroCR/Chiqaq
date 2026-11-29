@@ -15,6 +15,9 @@
 #   window.__chiqaqStage3             - read-only probe: {filled: [compatible, not, ne], labelPx, done}
 #   button[data-story-data]           - "Ver datos" toggle in scene 3; .story-next - the way on
 # Words: sentences (>= 3 words) hidden in .sr-only count when their container is on screen.
+# Hardened 29-nov after the independent validation: nothing fills while scene 3 is off screen (probe at load says
+# done:false and filled 0); the fill grows only while its canvas is at least half on screen; the seal shows the commit
+# that sealed the rule (3149a4d, from `git log -- PREREGISTRO.md`) and the date as 27-nov-2026 / 27 Nov 2026.
 from __future__ import annotations
 
 import argparse
@@ -31,6 +34,8 @@ LOCALES = {"es": "es-PE", "en": "en-US"}
 BREAKPOINTS = [(375, 812), (1440, 900)]
 SCENE = "section#scene-3"
 STEP_RE = {"es": re.compile(r"Paso\s*3\s*de\s*5", re.I), "en": re.compile(r"Step\s*3\s*of\s*5", re.I)}
+SEAL = "3149a4d"
+DATE_RE = {"es": re.compile(r"27-nov-2026", re.I), "en": re.compile(r"27 Nov 2026", re.I)}
 READING = {
     "es": "Con esta regla, tal como se preregistró, no hay evidencia de la firma en el corpus",
     "en": "With this rule, as preregistered, there is no evidence of the signature in the corpus",
@@ -198,6 +203,8 @@ def run_case(browser, url, lang, w, h, tag):
     check(f"{tag} F6 seal card shows the preregistration commit (same as the sealed record) and a link",
           bool(hx) and bool(same) and page.locator(f"{SCENE} [data-story-seal] a[href*='PREREGISTRO']").count() > 0,
           f"hash={hx and hx.group()}")
+    check(f"{tag} F6 the seal is commit {SEAL}, dated as in the approved mockup",
+          bool(hx) and hx.group().startswith(SEAL) and bool(DATE_RE[lang].search(seal)), seal[:80])
     rd = text(page, f"{SCENE} .story-reading")
     check(f"{tag} F7 the approved reading, verbatim", READING[lang] in rd.replace("\n", " "), rd[:90])
 
@@ -224,6 +231,43 @@ def run_case(browser, url, lang, w, h, tag):
     errs = logs[:mark] + [m for m in logs[mark:] if "Refused to apply a stylesheet" not in m]
     check(f"{tag} F9 console errors = 0", errs == [], "; ".join(errs[:3]))
     page.context.close()
+
+
+def run_fill(browser, url):
+    """F12 - nothing fills off screen, and the fill grows only while the baskets' canvas is at least half on screen."""
+    for w, h in ((1440, 900), (375, 812)):
+        page = new_page(browser, "es", w, h)
+        page.goto(url, wait_until="load")
+        page.wait_for_timeout(2500)
+        p0 = probe(page)
+        check(f"F12-{w} at load (scene 3 off screen) the baskets are empty and not done",
+              bool(p0) and p0.get("done") is False and sum(p0.get("filled") or [1]) == 0, str(p0))
+        top2 = page.evaluate("document.querySelector('section#scene-2')?.getBoundingClientRect().top + scrollY")
+        top3 = page.evaluate("document.querySelector('section#scene-3')?.getBoundingClientRect().top + scrollY")
+        if top2 is None or top3 is None:
+            check(f"F12-{w} scenes 2 and 3 exist", False)
+            page.context.close()
+            continue
+        last, grew_off, grew_on = 0, 0, 0
+        for i in range(0, 21):
+            page.evaluate(f"scrollTo(0, {top2 + (top3 - top2) * i / 20})")
+            page.wait_for_timeout(350)
+            pr = probe(page) or {}
+            tot = sum(pr.get("filled") or [0])
+            on = page.evaluate("""() => { const c = document.querySelector('section#scene-3 canvas'); if (!c) return false;
+              const r = c.getBoundingClientRect(); const v = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+              return r.height > 0 && v / r.height >= 0.5; }""")
+            if tot > last:
+                if on:
+                    grew_on += 1
+                else:
+                    grew_off += 1
+            last = max(last, tot)
+        page.wait_for_timeout(4000)
+        pr = probe(page) or {}
+        check(f"F12-{w} the baskets fill only while their canvas is on screen, and finish",
+              grew_off == 0 and grew_on > 0 and pr.get("done") is True, f"grew_on={grew_on} grew_off={grew_off} end={pr}")
+        page.context.close()
 
 
 def run_extra(browser, url):
@@ -255,6 +299,7 @@ def main():
         for lang in ("es", "en"):
             for w, h in BREAKPOINTS:
                 run_case(browser, url, lang, w, h, f"{a.browser}-{lang}-{w}")
+        run_fill(browser, url)
         run_extra(browser, url)
         browser.close()
     failed = [r for r in results if not r[1]]
