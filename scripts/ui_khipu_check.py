@@ -57,6 +57,12 @@ def load(page, url: str) -> None:
     page.wait_for_timeout(600)
 
 
+def real_errors(logs: list[str], mark: int) -> list[str]:
+    """Console errors, minus the CSP report WebKit raises for the stylesheet Playwright injects while taking a screenshot
+    (only for messages logged after `mark`, the log length when the first screenshot was taken)."""
+    return logs[:mark] + [m for m in logs[mark:] if "Refused to apply a stylesheet" not in m]
+
+
 def active(page) -> int:
     return int(page.locator(CANVAS).first.get_attribute("data-active-cords") or -1)
 
@@ -135,6 +141,7 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     idx2 = page.locator(CANVAS).first.get_attribute("data-selected-index")
     check(f"U2 {tag}: next arrow moves the selection", idx is not None and idx2 is not None and int(idx2) == int(idx) + 1, f"{idx}->{idx2}")
     page.wait_for_timeout(300)  # the selected cord settles to rest within 250 ms; measure after that
+    mark = len(logs)
     count, outside, width = signal_pixels(page, int(idx2)) if idx2 is not None else (0, 0, 0.0)
     check(
         f"U2 {tag}: keyboard selection draws 0 px of the selection color outside the lane of its cord (cords swinging)",
@@ -164,7 +171,8 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     label = page.locator("#ch0 .khipu-tag")
     ok_label = label.count() >= 1 and label.first.is_visible() and label.first.inner_text().strip() != ""
     check(f"U2 {tag}: the selected cord carries a value label", ok_label, label.first.inner_text() if label.count() else "none")
-    check(f"U2 {tag}: console without errors", not logs, "; ".join(logs[:3]))
+    errs = real_errors(logs, mark)
+    check(f"U2 {tag}: console without errors", not errs, "; ".join(errs[:3]))
     page.screenshot(path=str(SHOTS / f"levels-{tag.replace(' ', '-')}.png"))  # after the console check: WebKit's screenshot injects a stylesheet that the CSP reports
     page.context.close()
 
@@ -238,7 +246,8 @@ def run_shuffle(browser, url: str, lang: str, w: int, h: int) -> None:
     bad = (NO_TAP_ES if lang == "es" else NO_TAP_EN).search(txt)
     check(f"U9 {tag}: chapter 4 has no instruction to touch/press cords", not bad, bad.group(0) if bad else "")
     check(f"U9 {tag}: chapter 4 explains the shuffle as the Level III operation", bool(SHUFFLE_PHRASE[lang].search(" ".join(txt.split()))))
-    check(f"U9 {tag}: console without errors (chapter 5 coherent without modechange)", not logs, "; ".join(logs[:3]))
+    errs = real_errors(logs, len(logs))
+    check(f"U9 {tag}: console without errors (chapter 5 coherent without modechange)", not errs, "; ".join(errs[:3]))
     page.screenshot(path=str(SHOTS / f"shuffle-{tag.replace(' ', '-')}.png"))
     page.context.close()
 
