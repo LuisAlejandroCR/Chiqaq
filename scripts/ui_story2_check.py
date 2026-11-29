@@ -17,6 +17,10 @@
 #   [data-story-zoom] inside scene 2  - zoom buttons; .story-next in scene 2 - "¿hay otros así?" button
 #   probe.labelPx                     - smallest font size (CSS px) of any text drawn on the canvas at this width
 # Words: text moved to .sr-only still counts (hiding words from sight to pass the cap is not allowed).
+# Hardened 29-nov after the independent validation: the 1->2 transition must happen on screen (a stage canvas at least
+# half visible while the count changes), with the exact stages 3/9/23/26, at 1440 and at 375; the meaning panel keeps the
+# approved title and signature sentence; level 3 shows the residual sum; every source "i" opens a linked note; no two
+# controls overlap.
 from __future__ import annotations
 
 import argparse
@@ -36,6 +40,8 @@ STAGE = "canvas[data-story-stage='2']"
 STEP2_RE = {"es": re.compile(r"Paso\s*2\s*de\s*5", re.I), "en": re.compile(r"Step\s*2\s*of\s*5", re.I)}
 PCT_RE = {"es": re.compile(r"6,0\s*%"), "en": re.compile(r"6\.0\s*%")}
 RECON_RE = {"es": re.compile(r"reconstrucci[oó]n moderna", re.I), "en": re.compile(r"modern reconstruction", re.I)}
+TITLE_RE = {"es": re.compile(r"casi suman lo mismo", re.I), "en": re.compile(r"almost add up", re.I)}
+SIGN_RE = {"es": re.compile(r"firma", re.I), "en": re.compile(r"signature", re.I)}
 ALLOWED_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
 MAX_WORDS = 90
 ST = {1, 2, 3, 4, 5, 6, 25}
@@ -243,6 +249,37 @@ def run_case(browser, url, lang, w, h, tag):
     mtext = text(page, f"{SCENE} .story-panel--meaning")
     diff = (st - lo) if (st is not None and lo is not None) else None
     check(f"{tag} E6 difference {diff} and its percentage", diff is not None and str(diff) in mtext and bool(PCT_RE[lang].search(mtext)))
+    check(f"{tag} E6 approved title and the signature sentence", bool(TITLE_RE[lang].search(mtext)) and bool(SIGN_RE[lang].search(mtext)))
+    lv3 = page.locator(f"{SCENE} [data-story2-level='3']").first
+    if lv3.count() and rs is not None and not isinstance(rs, str):
+        lv3.click()
+        page.wait_for_timeout(600)
+        check(f"{tag} E6 level 3 shows the residual sum {rs}", str(rs) in text(page, SCENE))
+        page.locator(f"{SCENE} [data-story2-level='1']").first.click()
+        page.wait_for_timeout(400)
+    allsrc = page.locator(f"{SCENE} .story-src-i")
+    oks = []
+    for i in range(allsrc.count()):
+        b = allsrc.nth(i)
+        if not b.is_visible():
+            continue
+        b.click()
+        page.wait_for_timeout(250)
+        oks.append(b.get_attribute("aria-expanded") == "true" and page.locator(f"{SCENE} a[href]:visible").count() > 0)
+        b.click()
+        page.wait_for_timeout(150)
+    check(f"{tag} E5 every source 'i' opens a linked note", len(oks) >= 2 and all(oks), str(oks))
+    overlap = page.evaluate("""(sel) => { const els = [...document.querySelector(sel)?.querySelectorAll('button, a[href]') || []]
+        .filter(e => { const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return cs.visibility !== 'hidden' && r.width > 0; });
+      const bad = []; for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+        if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
+        const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
+        const inside = (p, q) => p.left <= q.left && p.right >= q.right && p.top <= q.top && p.bottom >= q.bottom;
+        if (inside(a, b) || inside(b, a)) continue;  // a corner "i" placed inside its card is the approved design
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 4 && oy > 4) bad.push((els[i].textContent || '').trim().slice(0, 12) + '|' + (els[j].textContent || '').trim().slice(0, 12)); }
+      return bad.slice(0, 4); }""", SCENE)
+    check(f"{tag} E5 no two controls overlap (touch areas included)", overlap == [], str(overlap))
     check(f"{tag} E6 QU1001 named a modern reconstruction, Ordóñez cited",
           bool(RECON_RE[lang].search(mtext)) and "Ordóñez" in mtext)
 
@@ -293,26 +330,36 @@ def run_case(browser, url, lang, w, h, tag):
 
 
 def run_transition(browser, url):
-    """E12 - scrolling from scene 1 into scene 2 brings the cords in by stages (3 -> 7 -> 23 -> 26), never fewer."""
-    page = new_page(browser, "es", 1440, 900)
-    page.goto(url, wait_until="load")
-    page.wait_for_timeout(1500)
-    top1 = page.evaluate("document.querySelector('section#scene-1')?.getBoundingClientRect().top + scrollY")
-    top2 = page.evaluate("document.querySelector('section#scene-2')?.getBoundingClientRect().top + scrollY")
-    if top1 is None or top2 is None:
-        check("E12 both scenes exist", False)
+    """E12 - scrolling from scene 1 into scene 2 brings the cords in by stages 3 -> 9 -> 23 -> 26, never fewer, and every
+    stage is shown while a stage canvas is at least half on screen; at 1440 and at 375."""
+    for w, h in ((1440, 900), (375, 812)):
+        page = new_page(browser, "es", w, h)
+        page.goto(url, wait_until="load")
+        page.wait_for_timeout(1500)
+        top1 = page.evaluate("document.querySelector('section#scene-1')?.getBoundingClientRect().top + scrollY")
+        top2 = page.evaluate("document.querySelector('section#scene-2')?.getBoundingClientRect().top + scrollY")
+        if top1 is None or top2 is None:
+            check(f"E12-{w} both scenes exist", False)
+            page.context.close()
+            continue
+        seen, shown_on = [], set()
+        for i in range(0, 25):
+            page.evaluate(f"scrollTo(0, {top1 + (top2 - top1) * i / 24})")
+            page.wait_for_timeout(300)
+            pr = probe(page)
+            n = len(vis(pr)) if pr else -1
+            on = page.evaluate("""() => [...document.querySelectorAll('canvas[data-story-stage]')].some(c => {
+              const r = c.getBoundingClientRect(); const v = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+              return r.height > 0 && v / r.height >= 0.5; })""")
+            seen.append(n)
+            if on:
+                shown_on.add(n)
+        mono = all(b2 >= a2 for a2, b2 in zip(seen, seen[1:]))
+        exact = set(seen) <= {3, 9, 23, 26}
+        all_on = {3, 9, 23, 26} <= shown_on
+        check(f"E12-{w} stages 3/9/23/26 in order, each seen with a stage canvas on screen",
+              mono and exact and all_on and seen[-1] == 26, f"seen={seen} on-screen={sorted(shown_on)}")
         page.context.close()
-        return
-    seen = []
-    for i in range(0, 11):
-        page.evaluate(f"scrollTo(0, {top1 + (top2 - top1) * i / 10})")
-        page.wait_for_timeout(450)
-        seen.append(len(vis(probe(page))) if probe(page) else -1)
-    mono = all(b >= a for a, b in zip(seen, seen[1:]))
-    stages = set(seen) <= {3, 7, 23, 26} | {s for s in seen if 3 <= s <= 26}
-    check("E12 cords arrive by stages while scrolling, never fewer, ending at 26",
-          mono and seen[-1] == 26 and seen[0] <= 7 and stages, str(seen))
-    page.context.close()
 
 
 def run_extra(browser, url):
