@@ -93,12 +93,15 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
     canvas.setAttribute('aria-label', t(k('story3.canvas.aria'), { c: counts[0], x: counts[1], ne: counts[2] }));
     const baskets = el('div', 'story3-baskets');
     const notes: HTMLElement[] = [];
+    const nums: HTMLElement[] = [];
     BASKETS.forEach((b, i) => {
       const card = el('div', `story3-basket story3-basket--${b}`);
       card.dataset.basket = b;
       const note = fill('story-src-note', t(k(`story3.note.${b}`)), { link: link('corpus.json', `${BASE}data/corpus.json`) });
       note.id = `story3-note-${b}`;
-      card.append(el('b', 'story3-count', String(counts[i])), el('span', 'story3-lab', t(k(`story3.b.${b}`))), sourceI(note, t(k('story3.src.aria'))));
+      const nb = el('b', 'story3-count', String(counts[i]));
+      nums.push(nb);
+      card.append(nb, el('span', 'story3-lab', t(k(`story3.b.${b}`))), sourceI(note, t(k('story3.src.aria'))));
       baskets.append(card);
       notes.push(note);
     });
@@ -136,7 +139,13 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
     play.append(levels, canvas, baskets, ...notes, why, dataRow, bars);
     const cords = model ? model.cords.map((c) => firstRgb(c.rgb)) : [];
     mount = () => {
-      stage = mountStage3(canvas, counts, rs, cords, reduced);
+      // the card figures follow the cords drawn in their basket; with reduced motion the stage draws them full at once
+      stage = mountStage3(canvas, counts, rs, cords, reduced, (f) => {
+        f.forEach((n, i) => {
+          const s = String(n);
+          if (nums[i] && nums[i].textContent !== s) nums[i].textContent = s;
+        });
+      });
     };
     for (const b of lvBtns) {
       b.addEventListener('click', () => {

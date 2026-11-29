@@ -34,6 +34,7 @@ export function mountStage3(
   _rs: { key: string; n: number }[], // the reasons share one color now; kept so the call stays the same
   cords: (Rgb | null)[],
   reduced: boolean,
+  onFill?: (filled: [number, number, number]) => void,
 ): Stage3 {
   const ctx = canvas.getContext('2d');
   let level: Level3 = 1;
@@ -132,6 +133,7 @@ export function mountStage3(
     }
 
     probe.filled = filled;
+    onFill?.(filled); // the basket cards count up with the cords drawn in place, as in the mockup
     probe.labelPx = null;
     probe.fall = started !== null ? 1 : cords.length ? p : 0;
     probe.done = started !== null && filled.every((x, k) => x === counts[k]);
