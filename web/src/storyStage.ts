@@ -111,8 +111,11 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     return ctx.fillStyle === '#010203' && c !== '#010203' ? fallback : c;
   };
   /** What the colors depend on: the canvas being in the page, the stylesheets, the theme and the system scheme. */
+  // the system scheme is read once here and then only on its change event, never per frame
+  const scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+  let schemeDark = !!scheme?.matches;
   const colorKey = (): string =>
-    `${canvas.isConnected}|${document.styleSheets.length}|${document.documentElement.dataset.theme ?? ''}|${!!window.matchMedia?.('(prefers-color-scheme: dark)').matches}`;
+    `${canvas.isConnected}|${document.styleSheets.length}|${document.documentElement.dataset.theme ?? ''}|${schemeDark}`;
   let readKey = ''; // colorKey() at the last color read: any change (canvas attached, late CSS, theme or scheme) triggers a re-read
   const probeCanvas = document.createElement('canvas');
   probeCanvas.width = 1;
@@ -702,8 +705,8 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     redraw();
   });
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
   const onScheme = (): void => {
+    schemeDark = !!scheme?.matches;
     readColors();
     redraw();
   };
