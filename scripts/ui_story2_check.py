@@ -310,19 +310,21 @@ def run_case(browser, url, lang, w, h, tag):
     check(f"{tag} E6 QU1001 named a modern reconstruction, Ordóñez cited",
           bool(RECON_RE[lang].search(mtext)) and "Ordóñez" in mtext)
 
-    # E7 - "Ver datos" off by default, shows the sums when on.
+    # E7 - "Ver datos" off by default and, when on, shows more data than before. 29-nov: with the 2D khipu of the old
+    # chapter 1 (approved), the group sums are always on screen (E15), so this no longer requires zero sums when off; it
+    # requires the toggle to add visible data (more [data-story-sum] / [data-story-data-layer] elements on screen).
     tg = page.locator(f"{SCENE} button[data-story-data]").first
     if tg.count():
         off = tg.get_attribute("aria-pressed") == "false"
-        n_off = page.locator(f"{SCENE} [data-story-sum]").filter(has=page.locator(":scope")).count()
-        vis_off = sum(1 for i in range(page.locator(f"{SCENE} [data-story-sum]").count())
-                      if page.locator(f"{SCENE} [data-story-sum]").nth(i).is_visible())
+        count_vis = lambda: page.evaluate("""(sel) => [...document.querySelectorAll(sel + ' [data-story-sum], ' + sel + ' [data-story-data-layer]')]
+            .filter(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+              return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; }).length""", SCENE)  # noqa: E731
+        vis_off = count_vis()
         tg.click()
         page.wait_for_timeout(500)
-        vis_on = sum(1 for i in range(page.locator(f"{SCENE} [data-story-sum]").count())
-                     if page.locator(f"{SCENE} [data-story-sum]").nth(i).is_visible())
-        check(f"{tag} E7 'Ver datos' off by default, shows >= 2 sums when on", off and vis_off == 0 and vis_on >= 2,
-              f"off={off} n={n_off} visible {vis_off}->{vis_on}")
+        vis_on = count_vis()
+        check(f"{tag} E7 'Ver datos' off by default and adds visible data when on", off and vis_on > vis_off,
+              f"off={off} visible {vis_off}->{vis_on}")
         tg.click()
         page.wait_for_timeout(300)
     else:
