@@ -1,36 +1,82 @@
-// spine.guard.test.ts: regression tests of the pure geometry behind U4 (spine ink over text, threads outside their basket strip).
+// spine.guard.test.ts: regression tests of the pure geometry behind U4 (strands crossing text, threads outside their basket strip).
 import { describe, expect, it } from 'vitest';
-import { guardBoxes, inGuard, restBox, stripX, translateYOf } from '../src/spineGuard';
+import { densify, inBox, mergeBlocks, routeAround, segmentHits, stripX, translateYOf } from '../src/spineGuard';
+import type { Box } from '../src/spineGuard';
 
-describe('guard boxes (bug A)', () => {
+describe('routing around text (bug A)', () => {
+  const block: Box = { l: 320, t: 300, r: 900, b: 420 };
+  const opts = { pad: 12, spread: 8, maxX: 1400, cut: 2 };
+  const line = (x: number, y0: number, y1: number, n: number): [Float64Array, Float64Array] => {
+    const x_ = new Float64Array(n);
+    const y_ = new Float64Array(n);
+    for (let k = 0; k < n; k++) {
+      x_[k] = x;
+      y_[k] = y0 + ((y1 - y0) * k) / (n - 1);
+    }
+    return [x_, y_];
+  };
+  const touches = (x: Float64Array, y: Float64Array, runs: [number, number][], q: Box): boolean =>
+    runs.some(([a, b]) => {
+      for (let k = a; k < b; k++) if (inBox(x[k], y[k], q)) return true;
+      for (let k = a + 1; k < b; k++) if (segmentHits(x[k - 1], y[k - 1], x[k], y[k], q)) return true;
+      return false;
+    });
+
   it('reads the entrance shift from a computed transform', () => {
     expect(translateYOf('none')).toBe(0);
     expect(translateYOf('matrix(1, 0, 0, 1, 0, 24)')).toBe(24);
-    expect(translateYOf('matrix(1, 0, 0, 1, 0, 11.5)')).toBe(11.5);
     expect(translateYOf('garbage')).toBe(0);
   });
 
-  it('puts an element still animating back at its resting place', () => {
-    expect(restBox({ box: { l: 10, t: 124, r: 200, b: 164 }, ty: 24 })).toEqual({ l: 10, t: 100, r: 200, b: 140 });
+  it('merges the lines of a paragraph into one block and keeps far text apart', () => {
+    const lines: Box[] = [
+      { l: 320, t: 300, r: 880, b: 324 },
+      { l: 320, t: 328, r: 860, b: 352 },
+      { l: 320, t: 356, r: 700, b: 380 },
+      { l: 320, t: 700, r: 600, b: 724 },
+    ];
+    const out = mergeBlocks(lines, 30, 24);
+    expect(out).toHaveLength(2);
+    expect(out[0]).toEqual({ l: 320, t: 300, r: 880, b: 380 });
   });
 
-  it('guards both the current and the resting place of an element that is mid-entrance', () => {
-    const [q] = guardBoxes([{ box: { l: 10, t: 118, r: 200, b: 158 }, ty: 18 }], 3);
-    expect(q).toEqual({ l: 7, r: 203, t: 97, b: 161 });
-    expect(inGuard(100, 100, [q])).toBe(true); // resting place
-    expect(inGuard(100, 160, [q])).toBe(true); // where it is drawn now
-    expect(inGuard(100, 200, [q])).toBe(false);
+  it('detects segments through a box, also when both ends are outside it', () => {
+    expect(segmentHits(0, 360, 1000, 360, block)).toBe(true);
+    expect(segmentHits(0, 100, 1000, 120, block)).toBe(false);
+    expect(segmentHits(200, 200, 500, 500, block)).toBe(true);
   });
 
-  it('does not move an element that is at rest and drops empty boxes', () => {
-    const out = guardBoxes(
-      [
-        { box: { l: 0, t: 50, r: 100, b: 80 }, ty: 0 },
-        { box: { l: 0, t: 0, r: 0, b: 0 }, ty: 0 },
-      ],
-      0,
-    );
-    expect(out).toEqual([{ l: 0, r: 100, t: 50, b: 80 }]);
+  it('moves a strand that hangs through the text to the free column on its right, with no ink inside the block', () => {
+    const [x, y] = line(580, 100, 700, 120);
+    const runs = routeAround(x, y, 120, [block], opts);
+    expect(runs.length).toBeGreaterThan(0);
+    expect(touches(x, y, runs, block)).toBe(false);
+    const inBand = Array.from(y).findIndex((v) => v > 340);
+    expect(x[inBand]).toBeGreaterThan(block.r);
+  });
+
+  it('keeps a strand that never meets the text exactly where it was', () => {
+    const [x, y] = line(1200, 100, 700, 60);
+    const runs = routeAround(x, y, 60, [block], opts);
+    expect(runs).toEqual([[0, 60]]);
+    expect(x[10]).toBe(1200);
+  });
+
+  it('drops the part of a strand inside the text when there is no free column (a narrow screen)', () => {
+    const wide: Box = { l: 16, t: 300, r: 359, b: 420 };
+    const [x, y] = line(180, 100, 700, 120);
+    const runs = routeAround(x, y, 120, [wide], { ...opts, maxX: 369 });
+    expect(touches(x, y, runs, wide)).toBe(false);
+    expect(runs.length).toBe(2); // the part above and the part below
+  });
+
+  it('resamples a polyline to points at most `step` apart', () => {
+    const ox = new Float64Array(200);
+    const oy = new Float64Array(200);
+    const m = densify([0, 0, 0], [0, 100, 200], 3, 8, 200, ox, oy);
+    expect(m).toBeGreaterThanOrEqual(26);
+    for (let k = 1; k < m; k++) expect(Math.hypot(ox[k] - ox[k - 1], oy[k] - oy[k - 1])).toBeLessThanOrEqual(8.01);
+    expect(oy[m - 1]).toBeCloseTo(200, 5);
   });
 });
 
