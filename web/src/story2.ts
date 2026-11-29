@@ -11,7 +11,7 @@ import { TIMELINE } from './timeline';
 import { ZOOM_STEP, sumLine } from './storyModel';
 import { mountStage2 } from './story2Stage';
 import type { Stage2 } from './story2Stage';
-import { BLOCK_LO, BLOCK_ST, RESIDUAL, activeScene, blockSums, pctText, rangeText, travelProgress } from './story2Model';
+import { BLOCK_LO, BLOCK_ST, RESIDUAL, activeScene, blockSums, pctText, rangeText, travelProgress, travelWindow } from './story2Model';
 import type { Block, Level2 } from './story2Model';
 import { dataBars, dataToggle } from './storyData';
 
@@ -47,7 +47,8 @@ function sourceI(note: HTMLElement): HTMLButtonElement {
   b.setAttribute('aria-label', t(k('story2.src.aria')));
   b.setAttribute('aria-expanded', 'false');
   b.setAttribute('aria-controls', note.id);
-  const dot = el('span', undefined, 'i');
+  const dot = el('span', 'story2-glyph');
+  dot.dataset.glyph = 'i'; // an icon, drawn by CSS: the button's name is its aria-label
   dot.setAttribute('aria-hidden', 'true');
   b.append(dot);
   note.hidden = true;
@@ -96,7 +97,8 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
     b.dataset.storyZoom = kind;
     b.setAttribute('aria-label', t(k(`story.zoom.${kind}`)));
     b.title = t(k(`story.zoom.${kind}`));
-    const g = el('span', undefined, glyph);
+    const g = el('span', 'story2-glyph');
+    g.dataset.glyph = glyph; // an icon, drawn by CSS: the button's name is its aria-label
     g.setAttribute('aria-hidden', 'true');
     b.append(g);
     zoomBar.append(b);
@@ -123,8 +125,8 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   // ---- meaning panel ----
   const visit = TIMELINE.find((m) => m.year.en === '1549');
   const ordRef = visit?.refs.find((r) => /Ordóñez/.test(r.cite) && r.href);
-  mean.append(el('h2', 'story-tag', t(k('story2.mean'))));
-  if (visit) mean.append(el('p', 'story2-visit', visit.text[lang]));
+  mean.append(el('h2', 'story-tag', t(k('story2.mean'))), el('h3', 'story2-title', t(k('story2.title'))));
+  if (visit) mean.append(el('p', 'story2-visit', t(k('story2.visit'), { y: visit.year[lang] })));
   const cards = el('div', 'story2-cards');
   const cardBtns: HTMLButtonElement[] = [];
   const notes: HTMLElement[] = [];
@@ -153,7 +155,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   });
   diffNote.id = 'story2-note-diff';
   const diffRow = el('div', 'story2-diff');
-  diffRow.append(el('p', undefined, t(k('story2.diff'), { d: Math.abs(sums.diff), p: pctText(sums.pct, lang) })), sourceI(diffNote));
+  diffRow.append(el('p', undefined, t(k('story2.diff'), { a: Math.max(sums.st, sums.lo), d: Math.abs(sums.diff), p: pctText(sums.pct, lang) })), sourceI(diffNote));
   mean.append(diffRow, diffNote);
   mean.append(
     fill('story2-srcline', 'p', t(k('story2.srcline')), {
@@ -165,7 +167,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   const next = el('button', 'story-next');
   next.type = 'button';
   next.textContent = t(k('story2.next'));
-  next.addEventListener('click', () => document.getElementById('ch3')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
+  next.addEventListener('click', () => (document.getElementById('scene-3') ?? document.getElementById('ch3'))?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
   const foot = el('div', 'story2-foot');
   foot.append(next);
 
@@ -179,10 +181,10 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
     if (picked === 'st' || picked === 'lo') {
       const name = blockName(picked);
       hint.textContent = t(k('story2.pick'), { b: lang === 'es' ? name.toLowerCase() : name, r: ranges[picked], n: sums[picked] });
-    } else hint.textContent = t(k(`story2.hint.${level}`));
+    } else hint.textContent = t(k(`story2.hint.${level}`), { r: ranges.re, n: sums.re });
   };
   if (!cords.length) box.replaceWith(el('p', 'story-nodata', t(k('story.nodata'))));
-  else stage = mountStage2(canvas, cords, { residual: (n) => t(k('story2.residual'), { r: ranges.re.replace(/ /g, ' '), n }) }, reduced, sums.re);
+  else stage = mountStage2(canvas, cords, { residual: (n) => t(k('story2.residual'), { r: ranges.re.replace(/ /g, ' '), n }), blocks: { st: blockName('st'), lo: blockName('lo') } }, reduced, sums.re);
   const lvBtns = ([1, 2, 3] as Level2[]).map((l) => {
     const b = el('button', 'story-level');
     b.type = 'button';
@@ -217,23 +219,28 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   // ---- the rail follows the story; the travel from scene 1 follows the scroll ----
   const rail = scene2Rail(ranges);
   let queued = false;
+  const sync = (): void => {
+    const s1 = document.getElementById('scene-1');
+    if (!s1) return;
+    const y = window.scrollY;
+    const top1 = s1.getBoundingClientRect().top + y;
+    const r2 = host.getBoundingClientRect();
+    const rc = canvas.getBoundingClientRect();
+    const [from, to] = travelWindow(top1, r2.top + y, rc.top + y, rc.height, window.innerHeight);
+    stage?.setTravel(reduced ? 1 : travelProgress(y, from, to));
+    rail?.(activeScene(r2.top, window.innerHeight));
+  };
   const onScroll = (): void => {
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      const s1 = document.getElementById('scene-1');
-      if (!s1) return;
-      const y = window.scrollY;
-      const top1 = s1.getBoundingClientRect().top + y;
-      const r2 = host.getBoundingClientRect();
-      stage?.setTravel(reduced ? 1 : travelProgress(y, top1, r2.top + y));
-      rail?.(activeScene(r2.top, window.innerHeight));
+      sync();
     });
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
-  onScroll();
+  sync(); // before the first frame: the stage never paints a travel the scroll did not ask for
 }
 
 /** Keeps the shared rail (built by scene 1) on the scene in view: the current step, "Step n of 5", the name, the guide's bubble and

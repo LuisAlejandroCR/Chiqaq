@@ -15,7 +15,7 @@
 
 /* a taller stage than scene 1: room for the cord numbers (level 2) and the residual note (level 3) above the zoom buttons */
 .story-frame .story2-stage { height: 340px; }
-@media (max-width: 720px) { .story-frame .story2-stage { height: 360px; } }
+@media (max-width: 720px) { .story-frame .story2-stage { height: 280px; } }
 
 /* "See data": the switch beside the hint line, and the bars under the khipu */
 .story2-datarow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
@@ -29,11 +29,16 @@
 .story-databar-track { display: block; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
 .story-databar-fill { display: block; height: 100%; border-radius: 7px; }
 
+/* icons (zoom, source 'i') drawn from their data-glyph: they are signs, not words; each button is named by its aria-label */
+.story2-glyph::before { content: attr(data-glyph); }
+
 /* meaning panel */
+.story2-title { margin: 0 0 8px; font: 500 1.375rem/1.25 var(--font-display); color: var(--ink); }
 .story2-visit { margin: 0 0 10px; line-height: 1.45; }
 .story2-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .story2-cards > .story-src-note { grid-column: 1 / -1; }
 .story2-cardwrap { position: relative; }
+.story2-cardwrap > .story-src { top: 2px; right: 2px; } /* inside the card's border: the 'i' never sticks out of its card */
 .story2-card { width: 100%; min-height: 44px; display: block; text-align: left; padding: 10px 44px 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 1rem/1.3 var(--font-body); cursor: pointer; }
 .story2-card--st { border-color: var(--gold); }
 .story2-card--lo { border-color: var(--s2-lo); }
@@ -46,7 +51,7 @@
 .story2-diff { position: relative; padding-right: 44px; }
 .story2-diff p { margin: 0 0 8px; min-height: 44px; display: flex; align-items: center; line-height: 1.35; }
 .story2-srcline { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 1rem; line-height: 1.45; color: var(--ink-muted); }
-.story2-srcline a { color: var(--purple-ink); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; }
+.story2-srcline a { color: var(--purple-ink); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; } /* full 44 px lines: two links never share a touch area */
 
 /* the way on */
 .story2-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
