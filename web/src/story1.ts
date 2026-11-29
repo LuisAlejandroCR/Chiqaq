@@ -120,7 +120,7 @@ function howRead(): HTMLElement {
   });
   head.append(h, i);
   const ul = el('ul', 'story-rules');
-  for (const key of ['story.read.1', 'story.read.2', 'story.read.3']) ul.append(el('li', undefined, t(k(key))));
+  for (const key of ['read.left', 'read.group', 'read.order'] as Key[]) ul.append(el('li', undefined, t(key)));
   box.append(head, ul, note);
   return box;
 }
@@ -209,7 +209,8 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   steps.setAttribute('aria-label', t(k('story.steps.aria')));
   for (const key of ['story.s1', 'story.s2', 'story.s3']) {
     const li = el('li');
-    li.append(el('span', 'story-step-t', t(k(key))));
+    // the goals of step 3 come from the QU1001 data (useModel above), never written by hand
+    li.append(el('span', 'story-step-t', t(k(key), { left: GOALS.left, right: GOALS.right })));
     steps.append(li);
   }
 
@@ -247,13 +248,11 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const note = withLink('story-src-note', t(k('story.src.note'), { file: model?.file ?? 'data/QU1001.S1.json' }), t(k('story.src.link')), `${import.meta.env.BASE_URL}PREREGISTRO.html`);
   note.id = 'story-src-note';
   note.hidden = true;
-  const goals: HTMLElement[] = [];
   const cell = (side: 'left' | 'right'): HTMLElement => {
     const d = el('div');
     const v = el('b');
     v.dataset.storyTotal = side;
     const goal = el('small', undefined, t(k('story.goal'), { n: GOALS[side] }));
-    goals.push(goal);
     d.append(el('span', undefined, t(k(`story.${side}`))), v, goal, srcButton(t(k('story.src.aria')), note));
     return d;
   };
@@ -275,9 +274,9 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const sumRow = (side: 'left' | 'right', orders: number[]): void => {
     const line = sumLine(orders, cords);
     const p = el('p', 'story-sum-line');
-    // one written formula per block (400+400+…), labelled with its side; it wraps after any "+" (css overflow-wrap)
+    // one written formula per block (400 + 400 + … = 2000), labelled with its side; plain spaces, so it wraps between terms
     p.append(el('span', 'story-sum-side', `${t(k(`story.${side}`))} `));
-    p.append(el('span', 'story-sum-terms', line.terms.join('+​')), el('span', 'story-sum-eq', ` = ${line.total}`));
+    p.append(el('span', 'story-sum-terms', line.terms.join(' + ')), el('span', 'story-sum-eq', ` = ${line.total}`));
     sum.append(p);
   };
   sumRow('left', BLOCK_LEFT);
@@ -347,10 +346,10 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
       const r = knotsRow.getBoundingClientRect();
       if (!r.width) return;
       const pos = ([[sLeft, KNOT_LEFT], [sRight, KNOT_RIGHT]] as const).map(([s, cord]) => {
-        const p = stage.screen(cord);
+        const x = stage.cordX(cord);
         const w = s.row.offsetWidth;
         const plusMid = s.plus.offsetLeft + s.plus.offsetWidth / 2;
-        const want = p ? p.x - r.left - plusMid : 0;
+        const want = x !== null ? x - r.left - plusMid : 0;
         return { s, w, left: Math.max(0, Math.min(r.width - w, want)) };
       });
       const [a, b] = pos[0].left <= pos[1].left ? pos : [pos[1], pos[0]];
@@ -390,6 +389,7 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
     });
     const knot = (side: 'left' | 'right', dir: 1 | -1): void => {
       if (step !== 1) return;
+      if (dir === 1 && knots[side] >= goal[side]) return; // "+ knot" never goes past the goal (click, Enter, tap)
       knots = { ...knots, [side]: stepKnot(knots[side], dir) };
       stage.setKnots(knots);
       const cord = side === 'left' ? KNOT_LEFT : KNOT_RIGHT;
@@ -416,10 +416,12 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
       const tt = handTotals(step, gv, knots);
       totalsEls.left.textContent = String(tt.left);
       totalsEls.right.textContent = String(tt.right);
-      for (const g of goals) g.hidden = step >= 3;
       for (const [s, side] of [[sLeft, 'left'], [sRight, 'right']] as const) {
         s.count.textContent = `${knots[side]}/${goal[side]}`;
         s.minus.disabled = knots[side] <= 0;
+        const full = knots[side] >= goal[side];
+        if (full && document.activeElement === s.plus) (side === 'left' ? sRight : sLeft).plus.focus({ preventScroll: true });
+        s.plus.disabled = full;
       }
       items.forEach((li, i) => {
         li.classList.toggle('ok', i < step);
@@ -427,7 +429,6 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
         else li.removeAttribute('aria-current');
       });
       sum.hidden = step < 3;
-      tot.hidden = step >= 3; // the sum lines take over the two totals once verified
       go.textContent = t(k(`story.go.${step}`));
       go.classList.toggle('story-verify', step === 2);
     }
@@ -435,6 +436,9 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
       if (step === 0) {
         toStep(1);
         say('story.drop.ok');
+        // step 2 is played on the stage: bring it into view, so the cords can be tapped right away (the button sits below it)
+        const r = box.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) box.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
       } else if (step === 1) {
         knots = { ...goal };
         toStep(2);

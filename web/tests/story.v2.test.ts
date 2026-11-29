@@ -100,3 +100,18 @@ describe('labels and the front', () => {
     expect(frontYaw(-7)).toBeCloseTo(-2 * Math.PI);
   });
 });
+
+describe('scene 1 strings (word rule of 29-nov)', () => {
+  it('carry no zero-width characters, in either language', async () => {
+    const { EN, ES } = await import('../src/strings/story');
+    for (const s of [...Object.values(EN), ...Object.values(ES)]) expect(/[​‌‍⁠﻿]/.test(s)).toBe(false);
+  });
+  it('step 3 takes its goals from the data, not from digits written by hand', async () => {
+    const { EN, ES } = await import('../src/strings/story');
+    for (const s of [EN['story.s3'], ES['story.s3']]) {
+      expect(s).toContain('{left}');
+      expect(s).toContain('{right}');
+      expect(/\d/.test(s)).toBe(false);
+    }
+  });
+});

@@ -51,6 +51,8 @@ export interface Stage {
   destroy(): void;
   /** Viewport CSS px of the middle of a drawn cord (same reading as the probe); null if it is not drawn. */
   screen(order: number): { x: number; y: number } | null;
+  /** Viewport CSS x of the middle of a drawn cord inside the canvas, even while the canvas is scrolled out of view; null if not drawn. */
+  cordX(order: number): number | null;
 }
 
 export interface StageEvents {
@@ -97,18 +99,27 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
   let pinch: { d: number; z: number } | null = null;
   let dpr = 1; // device px per CSS px of the canvas
   let labelMin = Infinity; // smallest font (device px) drawn in the last frame
+  let drawn: { text: string; x0: number; x1: number; y0: number; y1: number; color: string }[] = []; // cord labels of the last frame (device px)
   const LABEL_MIN = 14; // CSS px: no text is drawn smaller than this
   let col = { bar: '#b9ad9a', dash: '#bdb1a0', outline: '#1f1a16', sel: '#a3203a', ink: '#5e554b', bg: '#f4eee3', dark: false };
 
+  /** A CSS color the canvas can paint, or `fallback` when the canvas does not parse it (checked against a sentinel). */
+  const paintable = (c: string, fallback: string): string => {
+    if (!ctx || !c) return fallback;
+    ctx.fillStyle = '#010203';
+    ctx.fillStyle = c;
+    return ctx.fillStyle === '#010203' && c !== '#010203' ? fallback : c;
+  };
   const readColors = (): void => {
     const dark = document.documentElement.dataset.theme === 'dark';
+    const bg = paintable(getComputedStyle(canvas).backgroundColor, '');
     col = {
       bar: css(canvas, '--st-bar', col.bar),
       dash: css(canvas, '--st-dash', col.dash),
       outline: css(canvas, '--st-outline', col.outline),
       sel: css(canvas, '--st-sel', col.sel),
       ink: css(canvas, '--st-ink', col.ink),
-      bg: css(canvas, '--st-bg', col.bg),
+      bg: bg || paintable(css(canvas, '--st-bg', col.bg), col.bg),
       dark,
     };
   };
@@ -187,9 +198,22 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     S = Math.min(W / 440, H / 230);
   }
 
+  /** Canvas box (device px, with a 6 CSS px margin) of the zoom buttons that float over the stage; null when there are none. */
+  const zoomBar = canvas.parentElement?.querySelector('.story-zoom') ?? null;
+  function avoidBox(): { l: number; r: number; t: number; b: number } | null {
+    if (!zoomBar) return null;
+    const zr = zoomBar.getBoundingClientRect();
+    if (!zr.width) return null;
+    const cr = canvas.getBoundingClientRect();
+    const k = W / Math.max(1, cr.width);
+    const m = 6 * k;
+    return { l: (zr.left - cr.left) * k - m, r: (zr.right - cr.left) * k + m, t: (zr.top - cr.top) * k - m, b: (zr.bottom - cr.top) * k + m };
+  }
+
   function paint(now: number): void {
     if (!ctx) return;
     resize();
+    readColors(); // every frame: the stage stylesheet and the theme can arrive after the stage is mounted
     stepNow(now);
     ctx.clearRect(0, 0, W, H);
     labelMin = Infinity;
@@ -335,12 +359,31 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const lf = labels.length ? fontPx(13 * Sz) : 0;
     ctx.font = `${lf}px ui-monospace, Consolas, monospace`;
     ctx.textAlign = 'center';
-    const rows = labelRows(labels.map((l) => ({ x: l.x, w: ctx.measureText(l.text).width })), 6 * Sz);
+    // no text under the zoom buttons: a label that would fall under them moves to their left (and, last, above them)
+    const bar = avoidBox();
+    const under = (x0: number, x1: number, y0: number, y1: number): boolean => !!bar && x1 > bar.l && x0 < bar.r && y1 > bar.t && y0 < bar.b;
+    const widths = labels.map((l) => ctx.measureText(l.text).width);
+    const rowH = Math.max(17 * Sz, lf * 1.25);
     const base = labels.length ? Math.max(...labels.map((l) => l.y)) : 0;
+    let rows = labelRows(labels.map((l, i) => ({ x: l.x, w: widths[i] })), 6 * Sz);
+    const yOf = (i: number): number => base + rows[i] * rowH;
+    const hitsBar = (i: number, y: number): boolean => under(labels[i].x - widths[i] / 2, labels[i].x + widths[i] / 2, y - lf, y + lf * 0.3);
+    let moved = false;
     labels.forEach((l, i) => {
+      if (bar && hitsBar(i, yOf(i))) {
+        l.x = bar.l - widths[i] / 2 - 4 * dpr;
+        moved = true;
+      }
+    });
+    if (moved) rows = labelRows(labels.map((l, i) => ({ x: l.x, w: widths[i] })), 6 * Sz);
+    drawn = [];
+    labels.forEach((l, i) => {
+      let y = yOf(i);
+      if (bar && hitsBar(i, y)) y = bar.t - lf * 0.3 - 4 * dpr;
       ctx.globalAlpha = l.alpha;
       ctx.fillStyle = l.color;
-      ctx.fillText(l.text, l.x, base + rows[i] * Math.max(17 * Sz, lf * 1.25));
+      ctx.fillText(l.text, l.x, y);
+      drawn.push({ text: l.text, x0: l.x - widths[i] / 2, x1: l.x + widths[i] / 2, y0: y - lf, y1: y + lf * 0.3, color: l.color });
     });
     ctx.globalAlpha = 1;
     for (const h of hints) {
@@ -348,7 +391,8 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       const hf = fontPx(14 * Sz);
       ctx.font = `600 ${hf}px ui-monospace, Consolas, monospace`;
       const w = ctx.measureText(h.text).width + hf;
-      const x = Math.min(h.x, W - w - 4);
+      let x = Math.min(h.x, W - w - 4);
+      if (under(x, x + w, h.y - hf * 0.85, h.y + hf * 0.65) && bar) x = bar.l - w - 4 * dpr;
       ctx.fillStyle = col.sel;
       ctx.beginPath();
       ctx.roundRect(x, h.y - hf * 0.85, w, hf * 1.5, hf * 0.75);
@@ -586,16 +630,27 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     get labelPx(): number | null {
       return Number.isFinite(labelMin) ? Math.round((labelMin / dpr) * 100) / 100 : null;
     },
+    /** Cord labels drawn in the last frame, as viewport CSS px boxes with their color, and the stage background they sit on. */
+    labels: (): { text: string; left: number; right: number; top: number; bottom: number; color: string; bg: string }[] => {
+      const r = canvas.getBoundingClientRect();
+      const k = r.width / Math.max(1, W);
+      return drawn.map((d) => ({ text: d.text, left: r.left + d.x0 * k, right: r.left + d.x1 * k, top: r.top + d.y0 * k, bottom: r.top + d.y1 * k, color: d.color, bg: col.bg }));
+    },
     /** Viewport CSS px of the middle of the visible part of a cord, from the points the last frame drew; null if not drawn. */
     screen: (order: number): { x: number; y: number } | null => {
       const c = byOrder(order);
       if (!c || c.alpha < 0.05 || !c.pts.length) return null;
-      const inside = c.pts.filter((p) => p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H);
-      if (!inside.length) return null;
-      const m = inside[Math.floor(inside.length / 2)];
+      // only the part of the cord that is on screen: inside the canvas and inside the viewport, so a tap there lands on it
       const r = canvas.getBoundingClientRect();
       const k = r.width / Math.max(1, W);
-      return { x: r.left + m[0] * k, y: r.top + m[1] * k };
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const inside = c.pts
+        .filter((p) => p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H)
+        .map((p) => ({ x: r.left + p[0] * k, y: r.top + p[1] * k }))
+        .filter((p) => p.x >= 0 && p.x <= vw && p.y >= 0 && p.y <= vh);
+      if (!inside.length) return null;
+      return inside[Math.floor(inside.length / 2)];
     },
   };
   Object.defineProperty(window, '__chiqaqStage', { value: probe, configurable: true });
@@ -629,6 +684,14 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     resetZoom,
     pick,
     screen: (order) => probe.screen(order),
+    cordX(order) {
+      const c = byOrder(order);
+      if (!c || c.alpha < 0.05 || !c.pts.length) return null;
+      const inside = c.pts.filter((p) => p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H);
+      if (!inside.length) return null;
+      const r = canvas.getBoundingClientRect();
+      return r.left + inside[Math.floor(inside.length / 2)][0] * (r.width / Math.max(1, W));
+    },
     destroy() {
       cancelAnimationFrame(raf);
       ro.disconnect();
