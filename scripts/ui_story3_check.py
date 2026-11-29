@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+# ui_story3_check.py: fixed verifier of storytelling scene 3 ("Resuelve": the sealed rule and the result) of the explorer.
+# Playwright (Python) drives the page in ES and EN at 375 and 1440 px; it ends with "RESULT: PASS" or "RESULT: FAIL" (exit 1).
+# Usage: python scripts/ui_story3_check.py --url http://localhost:4325/ [--browser chromium|firefox|webkit]
+# It is not edited to make a criterion pass: a failing criterion is fixed in the page.
+#
+# Page contract read by this script (scene 3):
+#   section#scene-3[data-scene="3"]   - third scene; panels .story-panel--play (the baskets) and .story-panel--meaning
+#   .story-path > li                  - while scene 3 is in view, its 3rd item is aria-current="step"; badge "Paso 3 de 5"
+#   [data-basket="compatible|not|ne"] - the three basket cards; their big number = the count from data/corpus.json (S1)
+#   [data-story3-level="1|2"]         - levels (aria-pressed); level 2 shows [data-reason] items (4) for the 150
+#   .story-src-i                      - source "i" buttons (aria-expanded) that open a note with a link
+#   [data-story-seal]                 - the sealed-rule card: short commit hash, date, link to the preregistration
+#   .story-reading                    - the approved reading, verbatim
+#   window.__chiqaqStage3             - read-only probe: {filled: [compatible, not, ne], labelPx, done}
+#   button[data-story-data]           - "Ver datos" toggle in scene 3; .story-next - the way on
+# Words: sentences (>= 3 words) hidden in .sr-only count when their container is on screen.
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from urllib.parse import urljoin
+
+from playwright.sync_api import sync_playwright
+
+SHOTS = Path(r"C:\Users\Unknown Booty\Documents\Projects\Claude\ui-shots\story\escena3")
+LOCALES = {"es": "es-PE", "en": "en-US"}
+BREAKPOINTS = [(375, 812), (1440, 900)]
+SCENE = "section#scene-3"
+STEP_RE = {"es": re.compile(r"Paso\s*3\s*de\s*5", re.I), "en": re.compile(r"Step\s*3\s*of\s*5", re.I)}
+READING = {
+    "es": "Con esta regla, tal como se preregistró, no hay evidencia de la firma en el corpus",
+    "en": "With this rule, as preregistered, there is no evidence of the signature in the corpus",
+}
+ALLOWED_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
+MAX_WORDS = 90
+results: list[tuple[str, bool, str]] = []
+
+
+def check(name, ok, detail=""):
+    results.append((name, bool(ok), detail))
+    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+
+
+def new_page(browser, lang, w, h, *, reduced=False, dark=False, logs=None, reqs=None):
+    ctx = browser.new_context(locale=LOCALES[lang], viewport={"width": w, "height": h},
+                              reduced_motion="reduce" if reduced else "no-preference",
+                              color_scheme="dark" if dark else "light")
+    page = ctx.new_page()
+    if logs is not None:
+        page.on("console", lambda m: logs.append(f"console: {m.text}") if m.type == "error" else None)
+        page.on("pageerror", lambda e: logs.append(f"pageerror: {e}"))
+    if reqs is not None:
+        page.on("request", lambda r: reqs.append(r.url))
+    return page
+
+
+def to_scene(page):
+    page.evaluate("document.querySelector('section#scene-3')?.scrollIntoView({block: 'start'})")
+    page.wait_for_timeout(2500)
+
+
+def load(page, url, lang):
+    page.goto(url, wait_until="load")
+    btn = page.locator(f"button[lang='{lang}'], button[data-lang='{lang}']").first
+    if btn.count() and page.evaluate("document.documentElement.lang").split("-")[0] != lang:
+        btn.click()
+    try:
+        page.wait_for_selector(SCENE, state="attached", timeout=20000)
+    except Exception:
+        pass
+    to_scene(page)
+
+
+def probe(page):
+    return page.evaluate("() => window.__chiqaqStage3 ? {filled: window.__chiqaqStage3.filled, labelPx: window.__chiqaqStage3.labelPx, done: window.__chiqaqStage3.done} : null")
+
+
+def box(page, sel):
+    loc = page.locator(sel).first
+    return loc.bounding_box() if loc.count() and loc.is_visible() else None
+
+
+def text(page, sel):
+    loc = page.locator(sel).first
+    return loc.inner_text(timeout=3000) if loc.count() else ""
+
+
+def corpus(page, url):
+    try:
+        d = json.loads(page.request.get(urljoin(url, "data/corpus.json")).text())["segmentations"]["S1"]
+        return d
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def words(page, sel):
+    return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return 9999;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n = 0, node;
+      while ((node = w.nextNode())) { const e = node.parentElement; if (!e) continue;
+        if (e.closest('canvas,[hidden],[aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+        const srEl = e.closest('.sr-only, .visually-hidden');
+        if (srEl) { const host = srEl.parentElement; const hr = host ? host.getBoundingClientRect() : {width: 0, height: 0};
+          const hcs = host ? getComputedStyle(host) : null; const k = node.textContent.trim().split(/\\s+/).filter(Boolean).length;
+          if (k >= 3 && hcs && hcs.display !== 'none' && hcs.visibility !== 'hidden' && hr.width > 0 && hr.height > 0) n += k;
+          continue; }
+        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width === 0 || r.height === 0) continue;
+        n += node.textContent.split(/\\s+/).filter(Boolean).length; }
+      return n; }""", sel)
+
+
+def small_text(page, sel):
+    return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return ['no scene'];
+      const bad = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let node;
+      while ((node = w.nextNode())) { const t = node.textContent.trim(); const e = node.parentElement; if (!t || !e) continue;
+        if (e.closest('canvas,[hidden],.sr-only')) continue; const cs = getComputedStyle(e);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || e.getBoundingClientRect().width === 0) continue;
+        const px = parseFloat(cs.fontSize); const mono = /mono|consolas|courier/i.test(cs.fontFamily);
+        if (px < (mono ? 14 : 16) - 0.01) bad.push(`${t.slice(0, 24)}=${px}`); }
+      return bad.slice(0, 6); }""", sel)
+
+
+def small_targets(page, sel):
+    return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return ['no scene'];
+      return [...root.querySelectorAll('button, a[href], [role=button], input, select')].filter(e => {
+        const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && (r.width < 44 || r.height < 44); })
+        .map(e => `${(e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 20)}`).slice(0, 6); }""", sel)
+
+
+def num(s):
+    m = re.search(r"\d+", s.replace(".", "").replace(",", ""))
+    return int(m.group()) if m else None
+
+
+def run_case(browser, url, lang, w, h, tag):
+    logs, reqs = [], []
+    page = new_page(browser, lang, w, h, logs=logs, reqs=reqs)
+    load(page, url, lang)
+    order = page.evaluate("() => [...document.querySelectorAll('section[data-scene]')].map(s => s.id)")
+    check(f"{tag} F1 scene-3 is the third scene", order[:3] == ["scene-1", "scene-2", "scene-3"], str(order[:4]))
+    play, mean = box(page, f"{SCENE} .story-panel--play"), box(page, f"{SCENE} .story-panel--meaning")
+    check(f"{tag} F1 two panels visible", bool(play and mean))
+    if play and mean and w >= 1024:
+        check(f"{tag} F1 panels side by side", abs(play["y"] - mean["y"]) < 40 and play["x"] < mean["x"])
+
+    cur = page.evaluate("() => [...document.querySelectorAll('.story-path > li')].findIndex(e => e.getAttribute('aria-current') === 'step')")
+    check(f"{tag} F2 rail marks step 3 while scene 3 is in view", cur == 2, f"index={cur}")
+    badge = page.evaluate("() => document.querySelector('[data-story-orient]')?.textContent || ''")
+    check(f"{tag} F2 orientation says step 3 of 5", bool(STEP_RE[lang].search(badge)))
+
+    d = corpus(page, url)
+    want = {"compatible": d and d["compatible"], "not": d and d["not_compatible"], "ne": d and d["not_evaluable"]}
+    for k, v in want.items():
+        got = num(text(page, f"{SCENE} [data-basket='{k}']"))
+        check(f"{tag} F3 basket {k} shows {v} from corpus.json", v is not None and got == v, f"got={got}")
+    p = probe(page)
+    check(f"{tag} F3 the baskets finish filled with the same counts", bool(p) and p.get("done") is True
+          and p.get("filled") == [want["compatible"], want["not"], want["ne"]], str(p))
+
+    lv2 = page.locator(f"{SCENE} [data-story3-level='2']").first
+    if lv2.count():
+        lv2.click()
+        page.wait_for_timeout(600)
+        reasons = page.locator(f"{SCENE} [data-reason]")
+        vals = [num(reasons.nth(i).inner_text()) for i in range(reasons.count()) if reasons.nth(i).is_visible()]
+        rs = sorted((d or {}).get("not_evaluable_reasons", {}).values(), reverse=True)
+        check(f"{tag} F4 level 2 lists the 4 reasons with the counts of corpus.json",
+              lv2.get_attribute("aria-pressed") == "true" and sorted(vals, reverse=True) == rs and sum(vals) == want["ne"],
+              f"{vals} vs {rs}")
+        page.locator(f"{SCENE} [data-story3-level='1']").first.click()
+        page.wait_for_timeout(300)
+    else:
+        check(f"{tag} F4 level 2 button exists", False)
+
+    srcs = page.locator(f"{SCENE} .story-src-i")
+    check(f"{tag} F5 a source 'i' on each basket and on the seal (>= 4)", srcs.count() >= 4, f"n={srcs.count()}")
+    if srcs.count():
+        b = srcs.first
+        bb = b.bounding_box()
+        b.click()
+        page.wait_for_timeout(300)
+        link = page.locator(f"{SCENE} a[href*='corpus.json']").first
+        check(f"{tag} F5 'i' >= 44 px opens a note linking corpus.json",
+              bool(bb) and bb["width"] >= 44 and bb["height"] >= 44 and b.get_attribute("aria-expanded") == "true"
+              and link.count() > 0 and link.is_visible())
+        b.click()
+
+    seal = text(page, f"{SCENE} [data-story-seal]")
+    hx = re.search(r"\b[0-9a-f]{7,40}\b", seal)
+    ch2 = page.evaluate("() => (document.querySelector('#ch2')?.textContent || '')")
+    full = re.search(r"\b[0-9a-f]{40}\b", ch2)
+    same = (not full) or (hx and full.group().startswith(hx.group()[:7]))
+    check(f"{tag} F6 seal card shows the preregistration commit (same as the sealed record) and a link",
+          bool(hx) and bool(same) and page.locator(f"{SCENE} [data-story-seal] a[href*='PREREGISTRO']").count() > 0,
+          f"hash={hx and hx.group()}")
+    rd = text(page, f"{SCENE} .story-reading")
+    check(f"{tag} F7 the approved reading, verbatim", READING[lang] in rd.replace("\n", " "), rd[:90])
+
+    tg = page.locator(f"{SCENE} button[data-story-data]").first
+    check(f"{tag} F8 'Ver datos' toggle in scene 3, off by default", tg.count() > 0 and tg.get_attribute("aria-pressed") == "false")
+    nb = box(page, f"{SCENE} .story-next")
+    check(f"{tag} F8 'next' button >= 44 px", bool(nb) and nb["height"] >= 44)
+
+    n = words(page, SCENE)
+    check(f"{tag} F9 words in scene 3 <= {MAX_WORDS}", n <= MAX_WORDS, f"words={n}")
+    lp = (p or {}).get("labelPx")
+    check(f"{tag} F9 canvas labels >= 14 px (or no canvas text)", (lp is None and not page.locator(f"{SCENE} canvas").count()) or
+          (isinstance(lp, (int, float)) and lp >= 14), f"labelPx={lp}")
+    check(f"{tag} F9 no text below 16 px (14 mono)", small_text(page, SCENE) == [], str(small_text(page, SCENE)))
+    check(f"{tag} F9 targets >= 44 px", small_targets(page, SCENE) == [], str(small_targets(page, SCENE)))
+    sw = page.evaluate("document.documentElement.scrollWidth")
+    check(f"{tag} F9 no horizontal scroll", sw <= w, f"scrollWidth={sw}")
+    ext = sorted({re.sub(r"^https?://([^/]+).*", r"\1", u) for u in reqs if u.startswith("http")
+                  and not any(hh in u for hh in ALLOWED_HOSTS) and "localhost" not in u and "pages.dev" not in u})
+    check(f"{tag} F9 no external requests", ext == [], str(ext))
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    mark = len(logs)
+    page.screenshot(path=str(SHOTS / f"{tag}.png"))
+    errs = logs[:mark] + [m for m in logs[mark:] if "Refused to apply a stylesheet" not in m]
+    check(f"{tag} F9 console errors = 0", errs == [], "; ".join(errs[:3]))
+    page.context.close()
+
+
+def run_extra(browser, url):
+    page = new_page(browser, "es", 1440, 900, dark=True)
+    load(page, url, "es")
+    lum = page.evaluate("""() => { const c = getComputedStyle(document.body).backgroundColor.match(/[0-9.]+/g).map(Number);
+      return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; }""")
+    check("dark F10 scene 3 legible on a dark page", lum < 0.35 and bool(box(page, SCENE)) and small_text(page, SCENE) == [], f"lum={lum:.2f}")
+    page.context.close()
+    page = new_page(browser, "es", 1440, 900, reduced=True)
+    page.goto(url, wait_until="load")
+    page.wait_for_timeout(800)
+    page.evaluate("document.querySelector('section#scene-3')?.scrollIntoView({block: 'start'})")
+    page.wait_for_timeout(400)
+    p = probe(page)
+    anims = page.evaluate(f"() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('{SCENE}') && a.playState === 'running').length")
+    check("reduced F11 baskets full at once, nothing animates", bool(p) and p.get("done") is True and anims == 0, f"{p} anims={anims}")
+    page.context.close()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", required=True)
+    ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"])
+    a = ap.parse_args()
+    url = a.url if a.url.endswith("/") else a.url + "/"
+    with sync_playwright() as pw:
+        browser = getattr(pw, a.browser).launch()
+        for lang in ("es", "en"):
+            for w, h in BREAKPOINTS:
+                run_case(browser, url, lang, w, h, f"{a.browser}-{lang}-{w}")
+        run_extra(browser, url)
+        browser.close()
+    failed = [r for r in results if not r[1]]
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+    print("RESULT: PASS" if not failed else "RESULT: FAIL")
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
