@@ -1,4 +1,4 @@
-// main.ts: boots the explorer: theme, loading cord, data, header with the progress cord, the chapters and their entrance choreography.
+// main.ts: boots the explorer: theme, loading cord, data, header (brand, search, theme, flags), scene 1 with its rail, the chapters and their entrance choreography.
 import './style.css';
 import './v3.css';
 import './reto.css';
@@ -28,7 +28,6 @@ import { buildSearch } from './searchView';
 import { buildScene1 } from './story1';
 import { buildGlossary, initTerms } from './terms';
 import { el } from './util';
-import { initExtra } from './extra';
 import { buildCompare } from './compare';
 import { buildMethod } from './method';
 import { buildKhipu3d } from './khipu3d';
@@ -73,7 +72,6 @@ async function build(): Promise<void> {
   buildClosing(get('closing'));
   buildGlossary(get('glosario'));
   addWhy();
-  initExtra(get('top'));
   initLevels();
   initTerms();
   initReveal();

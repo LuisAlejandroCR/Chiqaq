@@ -106,3 +106,82 @@ export function lean(order: number, spacing: number): number {
 export function laneSpacing(level: Level): number {
   return level === 1 ? 70 : SPACING[level];
 }
+
+// ---- v2: the game played by hand (drag cord 13, knot 25 and 11 with steppers, verify the sums) and the map-like zoom ----
+
+/** Knots on the two game cords, counted in hundreds (one single knot at the hundreds level = 100). */
+export interface Knots {
+  left: number; // cord 25
+  right: number; // cord 11
+}
+export const KNOT_MAX = 9;
+/** Hundreds knots a cord value needs (500 -> 5); a cord without value needs none. */
+export const knotGoal = (value: number | null): number => (value && value > 0 ? Math.round(value / 100) : 0);
+/** One press of a stepper: adds or removes a knot, between 0 and KNOT_MAX. */
+export const stepKnot = (n: number, dir: 1 | -1): number => Math.max(0, Math.min(KNOT_MAX, n + dir));
+/** Both cords carry exactly their knots: step 2 (verify) can start. */
+export const knotsDone = (k: Knots, goal: Knots): boolean => k.left === goal.left && k.right === goal.right;
+
+/** Totals while playing by hand: cord 13 leaves the left block at step 1, and the knots add 100 each from step 1 on. */
+export function handTotals(step: Step, v: GameValues, k: Knots): { left: number; right: number } {
+  const moved = step >= 1;
+  return {
+    left: FIXED.left + (moved ? 0 : v.mover) + (moved ? k.left * 100 : 0),
+    right: FIXED.right + (moved ? v.mover : 0) + (moved ? k.right * 100 : 0),
+  };
+}
+
+/** Value drawn on a game cord of level 1: no knots at step 0, the hand-tied hundreds at step 1, the real value after. */
+export function handValue(step: Step, order: number, value: number | null, k: Knots): number | null {
+  if (order === KNOT_LEFT || order === KNOT_RIGHT) {
+    if (step === 0) return 0;
+    if (step === 1) return (order === KNOT_LEFT ? k.left : k.right) * 100;
+  }
+  return value;
+}
+
+/** Orders of the two blocks of the Huánuco model (PREREGISTRO.md §2): state block 1-6 and 25, local block 7-21 and 26. */
+export const BLOCK_LEFT = [1, 2, 3, 4, 5, 6, 25];
+export const BLOCK_RIGHT = [...Array.from({ length: 15 }, (_, i) => i + 7), 26];
+
+/** Sum line of a block from the real cords: the terms in cord order and their total (a cord without value adds nothing). */
+export function sumLine(orders: number[], cords: ModelCord[]): { terms: number[]; total: number } {
+  const terms = orders.map((o) => cords.find((c) => c.order === o)?.value ?? null).filter((v): v is number => v !== null);
+  return { terms, total: terms.reduce((s, v) => s + v, 0) };
+}
+
+/** Cord 13 is dropped past the dashed line (x = 0): it settles in the right block; otherwise it goes back. */
+export const pastDash = (x: number): boolean => x > 0;
+/** While dragged, cord 13 moves on one axis only, between a little left of its lane and a little right of the far lane. */
+export const clampDrag = (x: number): number => Math.max(LANES_L1.middle - 20, Math.min(LANES_L1.far + 20, x));
+
+/** Zoom of the stage: 1 at start, between ZOOM_MIN and ZOOM_MAX; buttons step by ZOOM_STEP, Ctrl+wheel and pinch are continuous. */
+export const ZOOM_MIN = 0.6;
+export const ZOOM_MAX = 3;
+export const ZOOM_STEP = 1.25;
+export const clampZoom = (z: number): number => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+/** Zoom factor of one Ctrl+wheel event (deltaY in px: negative zooms in). */
+export const wheelZoom = (z: number, deltaY: number): number => clampZoom(z * Math.exp(-deltaY * 0.0015));
+/** Keeps the point under the cursor still while zooming: new pan from the old pan, the cursor offset from the center and the ratio. */
+export const panFor = (pan: number, cursor: number, ratio: number): number => cursor - (cursor - pan) * ratio;
+
+/** Labels under the cords: a label that would overlap the previous one on its row drops to the next row (they never collide). */
+export function labelRows(labels: { x: number; w: number }[], gap: number): number[] {
+  const order = labels.map((_, i) => i).sort((a, b) => labels[a].x - labels[b].x);
+  const rowsEnd: number[] = [];
+  const out = new Array<number>(labels.length).fill(0);
+  for (const i of order) {
+    const left = labels[i].x - labels[i].w / 2;
+    let r = rowsEnd.findIndex((end) => left >= end + gap);
+    if (r < 0) {
+      r = rowsEnd.length;
+      rowsEnd.push(0);
+    }
+    rowsEnd[r] = labels[i].x + labels[i].w / 2;
+    out[i] = r;
+  }
+  return out;
+}
+
+/** The nearest front-facing yaw (a multiple of a full turn), so grabbing a game cord never spins the khipu more than half a turn. */
+export const frontYaw = (yaw: number): number => Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI;

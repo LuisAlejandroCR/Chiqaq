@@ -1,13 +1,15 @@
 // storyStage.ts: the 3D khipu of story scene 1, drawn on a 2D canvas with our own perspective (no library, no model file).
-// Reads the real cords of QU1001; turns 360 degrees (drag, arrows), picks a cord (click, Enter). A cord never leaves its lane:
+// Reads the real cords of QU1001; turns 360 degrees (drag on empty space, arrows), picks a cord (click, Enter), zooms like a map
+// (buttons, Ctrl+wheel, pinch; the plain wheel scrolls the page). Grabbing cord 13 in the game turns the khipu to the front and the
+// drag moves the cord on one axis, not the camera. Outside the game a cord never leaves its lane:
 // it only bobs a little in depth (z); the picked one turns red and comes toward the viewer. Publishes a read-only probe at
 // window.__chiqaqStage that reads the very variables the render uses, so what it reports is what is drawn: x is the lateral
 // position of the cord TIP (anchor plus lean plus pendulum), z the depth of the tip. Look: thin cords, a dark outline on light
 // ones, round outlined beads for knots, a tie bead on the primary cord, an oval long knot (as in khipuCanvas.ts).
 import type { Rgb } from './types';
 import { colorStops, knotsFor } from './khipu3dMath';
-import { SELECT_Z, lanes, laneSpacing, lean, levelOrders, nextOrder, pendulum, restLane, shownValue } from './storyModel';
-import type { Level, Step } from './storyModel';
+import { MOVER, SELECT_Z, clampDrag, clampZoom, frontYaw, handValue, labelRows, lanes, laneSpacing, lean, levelOrders, nextOrder, panFor, pastDash, pendulum, restLane, shownValue, wheelZoom, ZOOM_STEP } from './storyModel';
+import type { Knots, Level, Step } from './storyModel';
 
 export interface StageCord {
   order: number;
@@ -40,18 +42,28 @@ interface Live extends StageCord {
 export interface Stage {
   setLevel(l: Level): void;
   setStep(s: Step): void;
+  setKnots(k: Knots): void;
   pick(order: number | null): void;
+  zoomBy(f: number): void;
+  resetZoom(): void;
   destroy(): void;
 }
 
+export interface StageEvents {
+  onPick?: (order: number | null) => void;
+  /** cord 13 was dropped (by hand or with the right arrow key); `past` says whether it crossed the dashed line */
+  onDrop?: (past: boolean) => void;
+}
+
 const TAU = 90; // ms: easing of lane changes, fades and the forward step
-const YAW0 = -0.35;
+const YAW0 = 0; // the game starts facing front, so grabbing cord 13 never has to turn it
 const PITCH0 = 0.22;
 const PITCH_MAX = 0.9;
 
 const css = (el: Element, name: string, fallback: string): string => getComputedStyle(el).getPropertyValue(name).trim() || fallback;
 
-export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords: StageCord[], text: StageText, reduced: boolean, onPick?: (order: number | null) => void): Stage {
+export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords: StageCord[], text: StageText, reduced: boolean, ev: StageEvents = {}): Stage {
+  const onPick = ev.onPick;
   const total = cords.length;
   const items: Live[] = cords.map((c) => ({ ...c, lane: restLane(c.order, total), x: restLane(c.order, total), alpha: 0, toAlpha: 0, z: 0, toZ: 0, zNow: 0, xTip: restLane(c.order, total), dx: 0, dz: 0, member: false, pts: [] }));
   const byOrder = (o: number): Live | undefined => items.find((c) => c.order === o);
@@ -66,8 +78,14 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
   let H = 0;
   let last = 0;
   let raf = 0;
-  let drag: { x: number; y: number; moved: number } | null = null;
-  let col = { bar: '#b9ad9a', dash: '#bdb1a0', outline: '#1f1a16', sel: '#a3203a', ink: '#5e554b', dark: false };
+  let drag: { x: number; y: number; moved: number; cord: boolean; grab: number } | null = null;
+  let zoom = 1;
+  let panX = 0; // device px, zoom pan from the center
+  let panY = 0;
+  let knots: Knots = { left: 0, right: 0 };
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; z: number } | null = null;
+  let col = { bar: '#b9ad9a', dash: '#bdb1a0', outline: '#1f1a16', sel: '#a3203a', ink: '#5e554b', bg: '#f4eee3', dark: false };
 
   const readColors = (): void => {
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -77,6 +95,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       outline: css(canvas, '--st-outline', col.outline),
       sel: css(canvas, '--st-sel', col.sel),
       ink: css(canvas, '--st-ink', col.ink),
+      bg: css(canvas, '--st-bg', col.bg),
       dark,
     };
   };
@@ -130,7 +149,14 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const Y = y * cp - Zr * sp;
     const Z = y * sp + Zr * cp;
     const f = 520 / (520 + Z);
-    return [W / 2 + X * f * S, 32 * S + Y * f * S, Z];
+    const qx = X * f * S;
+    const qy = 32 * S + (H - 230 * S) / 2 + Y * f * S - H / 2; // the drawing is centered in the stage
+    return [W / 2 + panX + qx * zoom, H / 2 + panY + qy * zoom, Z];
+  };
+  /** Model x of a canvas x while the khipu faces front (yaw is a full turn), at the height where the cords are grabbed. */
+  const unprojectX = (px: number): number => {
+    const f = 520 / (520 + 60 * Math.sin(pitch));
+    return (px - W / 2 - panX) / (zoom * f * S);
   };
 
   function resize(): void {
@@ -152,13 +178,14 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     resize();
     stepNow(now);
     ctx.clearRect(0, 0, W, H);
+    const Sz = S * zoom;
     const shown = items.filter((c) => c.alpha > 0.05);
     if (shown.length) {
       const xs = shown.map((c) => c.lane);
       const a = P(Math.min(...xs) - 30, 0, 0);
       const b = P(Math.max(...xs) + 30, 0, 0);
       ctx.strokeStyle = col.bar;
-      ctx.lineWidth = 5 * S;
+      ctx.lineWidth = 5 * Sz;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(a[0], a[1]);
@@ -168,8 +195,8 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     if (level === 1) {
       const d0 = P(0, -10, 0);
       const d1 = P(0, 150, 0);
-      ctx.setLineDash([4 * S, 4 * S]);
-      ctx.lineWidth = S;
+      ctx.setLineDash([4 * Sz, 4 * Sz]);
+      ctx.lineWidth = Sz;
       ctx.strokeStyle = col.dash;
       ctx.beginPath();
       ctx.moveTo(d0[0], d0[1]);
@@ -180,6 +207,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const len = level === 3 ? 110 : 140;
     const order = shown.map((c) => ({ c, d: P(c.x, 60, c.zNow)[2] })).sort((p, q) => q.d - p.d);
     const thin = level === 3 ? 0.7 : 1;
+    const labels: { x: number; y: number; text: string; color: string; alpha: number }[] = [];
     for (const { c } of order) {
       const on = c.order === selected;
       // pendulum around the tie: the tip moves by (dx, dz), the tie stays on the primary cord (s = 0)
@@ -189,7 +217,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       const stops = colorStops(c.rgb, [200, 190, 170]);
       const rgbOf = (rgb: Rgb): string => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
       const light = stops.some((q) => (0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]) / 255 > 0.82);
-      const w = (level === 3 ? 2.2 : 3) * S;
+      const w = (level === 3 ? 2.2 : 3) * Sz;
       const trace = (): void => {
         ctx.beginPath();
         c.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
@@ -198,16 +226,18 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       ctx.globalAlpha = c.alpha;
       ctx.lineCap = 'round';
       if (on) {
+        // crisp halo: a solid ring of the selection color with a gap of the stage background (no translucent blur)
         ctx.strokeStyle = col.sel;
-        ctx.globalAlpha = c.alpha * 0.5;
-        ctx.lineWidth = w + 6 * S;
+        ctx.lineWidth = w + 5 * Sz;
         trace();
-        ctx.globalAlpha = c.alpha;
+        ctx.strokeStyle = col.bg;
+        ctx.lineWidth = w + 2 * Sz;
+        trace();
       }
       if (light && !col.dark && !on) {
         ctx.strokeStyle = col.outline;
         ctx.globalAlpha = c.alpha * 0.55;
-        ctx.lineWidth = w + 2 * S;
+        ctx.lineWidth = w + 2 * Sz;
         trace();
         ctx.globalAlpha = c.alpha;
       }
@@ -215,7 +245,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       ctx.strokeStyle = on ? col.sel : rgbOf(stops[0]);
       trace();
       if (!on && stops.length > 1) {
-        ctx.setLineDash([7 * S, 7 * S]);
+        ctx.setLineDash([7 * Sz, 7 * Sz]);
         ctx.strokeStyle = rgbOf(stops[1]);
         trace();
         ctx.setLineDash([]);
@@ -227,22 +257,22 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fillStyle = fill;
         ctx.fill();
-        ctx.lineWidth = S;
+        ctx.lineWidth = Sz;
         ctx.strokeStyle = col.outline;
         ctx.globalAlpha = a0 * 0.6;
         ctx.stroke();
         ctx.globalAlpha = a0;
       };
-      bead(c.pts[0][0], c.pts[0][1], (on ? 5 : 3.6) * S * thin);
-      const shownV = shownValue(level, step, c.order, c.value);
+      bead(c.pts[0][0], c.pts[0][1], (on ? 5 : 3.6) * Sz * thin);
+      const shownV = level === 1 ? handValue(step, c.order, c.value, knots) : shownValue(level, step, c.order, c.value);
       for (const kn of knotsFor(shownV)) {
         const p = at(kn.frac);
-        if (kn.kind === 'single') bead(p[0], p[1], 3.6 * S * thin);
+        if (kn.kind === 'single') bead(p[0], p[1], 3.6 * Sz * thin);
         else if (kn.kind === 'eight') {
           const a1 = at(kn.frac - 0.025);
           const a2 = at(kn.frac + 0.025);
-          bead(a1[0], a1[1], 3.2 * S * thin);
-          bead(a2[0], a2[1], 3.2 * S * thin);
+          bead(a1[0], a1[1], 3.2 * Sz * thin);
+          bead(a2[0], a2[1], 3.2 * Sz * thin);
         } else {
           const a1 = at(kn.frac - 0.01);
           const a2 = at(kn.frac + 0.01);
@@ -252,18 +282,18 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
           ctx.translate(p[0], p[1]);
           ctx.rotate(ang);
           ctx.beginPath();
-          ctx.ellipse(0, 0, 8 * S * thin, 3.8 * S * thin, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, 8 * Sz * thin, 3.8 * Sz * thin, 0, 0, Math.PI * 2);
           ctx.fillStyle = fill;
           ctx.fill();
           ctx.strokeStyle = col.outline;
           ctx.globalAlpha = a0 * 0.6;
-          ctx.lineWidth = S;
+          ctx.lineWidth = Sz;
           ctx.stroke();
           for (let t = 0; t < kn.turns; t++) {
-            const x = (-6 + (12 * (t + 0.5)) / kn.turns) * S * thin;
+            const x = (-6 + (12 * (t + 0.5)) / kn.turns) * Sz * thin;
             ctx.beginPath();
-            ctx.moveTo(x - 0.8 * S, -2.6 * S * thin);
-            ctx.lineTo(x + 0.8 * S, 2.6 * S * thin);
+            ctx.moveTo(x - 0.8 * Sz, -2.6 * Sz * thin);
+            ctx.lineTo(x + 0.8 * Sz, 2.6 * Sz * thin);
             ctx.stroke();
           }
           ctx.restore();
@@ -272,12 +302,19 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       }
       if (level === 1 || on) {
         const p = P(c.x + c.dx, len + 14, c.z + c.dz);
-        ctx.fillStyle = on ? col.sel : col.ink;
-        ctx.font = `${13 * S}px ui-monospace, Consolas, monospace`;
-        ctx.textAlign = 'center';
-        ctx.fillText(`${c.order} · ${shownV ? shownV : text.noKnots}`, p[0], p[1]);
+        labels.push({ x: p[0], y: p[1], text: `${c.order} · ${shownV ? shownV : text.noKnots}`, color: on ? col.sel : col.ink, alpha: c.alpha });
       }
     }
+    // labels: one row per collision, so "25 · no knots" and "13 · 240" never overlap
+    ctx.font = `${13 * Sz}px ui-monospace, Consolas, monospace`;
+    ctx.textAlign = 'center';
+    const rows = labelRows(labels.map((l) => ({ x: l.x, w: ctx.measureText(l.text).width })), 6 * Sz);
+    const base = labels.length ? Math.max(...labels.map((l) => l.y)) : 0;
+    labels.forEach((l, i) => {
+      ctx.globalAlpha = l.alpha;
+      ctx.fillStyle = l.color;
+      ctx.fillText(l.text, l.x, base + rows[i] * 17 * Sz);
+    });
     ctx.globalAlpha = 1;
     if (level < 3) {
       ctx.fillStyle = col.ink;
@@ -304,7 +341,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const c = selected !== null ? byOrder(selected) : undefined;
     if (c) c.toZ = SELECT_Z;
     if (reduced) for (const k of items) k.z = k.toZ;
-    status.textContent = c ? text.picked(c.order, shownValue(level, step, c.order, c.value)) : text.idle;
+    status.textContent = c ? text.picked(c.order, level === 1 ? handValue(step, c.order, c.value, knots) : shownValue(level, step, c.order, c.value)) : text.idle;
     onPick?.(selected);
     redraw();
   }
@@ -325,39 +362,110 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     return best;
   };
 
+  const local = (e: { clientX: number; clientY: number }): [number, number] => {
+    const r = canvas.getBoundingClientRect();
+    const k = W / Math.max(1, r.width);
+    return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
+  };
+  /** Cord 13 can be taken by hand while the game waits for it (level 1, step 0). */
+  const grabbable = (): boolean => level === 1 && step === 0;
+  const mover = (): Live | undefined => byOrder(MOVER);
+
   const onDown = (e: PointerEvent): void => {
-    drag = { x: e.clientX, y: e.clientY, moved: 0 };
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
       /* capture unavailable: the drag still works while the pointer stays over the canvas */
     }
+    if (touches.size === 2) {
+      // two fingers: pinch to zoom, no rotation and no cord drag
+      const [p1, p2] = [...touches.values()];
+      pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, z: zoom };
+      if (drag?.cord) layout(false);
+      drag = null;
+      return;
+    }
+    const [px, py] = local(e);
+    if (grabbable() && hit(px, py) === MOVER) {
+      // the khipu turns to the front and stays still while the cord is held
+      yaw = frontYaw(yaw);
+      const m = mover();
+      drag = { x: e.clientX, y: e.clientY, moved: 0, cord: true, grab: m ? unprojectX(px) - m.lane : 0 };
+    } else drag = { x: e.clientX, y: e.clientY, moved: 0, cord: false, grab: 0 };
+    redraw();
   };
   const onMove = (e: PointerEvent): void => {
-    if (!drag) return;
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2) {
+      const [p1, p2] = [...touches.values()];
+      setZoom(pinch.z * (Math.hypot(p1.x - p2.x, p1.y - p2.y) / pinch.d));
+      return;
+    }
+    if (!drag) {
+      if (e.pointerType === 'mouse') {
+        const [px, py] = local(e);
+        canvas.style.cursor = grabbable() && hit(px, py) === MOVER ? 'ew-resize' : '';
+      }
+      return;
+    }
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy);
-    yaw += dx * 0.01;
-    pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, pitch + dy * 0.006));
     drag.x = e.clientX;
     drag.y = e.clientY;
+    if (drag.cord) {
+      // one axis only: the cord slides sideways along the primary cord
+      const m = mover();
+      if (m) {
+        const x = clampDrag(unprojectX(local(e)[0]) - drag.grab);
+        m.lane = x;
+        m.x = x;
+      }
+    } else {
+      yaw += dx * 0.01;
+      pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, pitch + dy * 0.006));
+    }
     redraw();
   };
   const onUp = (e: PointerEvent): void => {
-    if (drag && drag.moved < 6) {
-      const r = canvas.getBoundingClientRect();
-      const dpr = W / r.width;
-      pick(hit((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr));
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (d.moved < 6) {
+      const [px, py] = local(e);
+      if (d.cord) layout(false);
+      pick(hit(px, py));
+      return;
     }
+    if (d.cord) {
+      const m = mover();
+      const past = !!m && pastDash(m.lane);
+      if (!past) layout(false); // back to its lane
+      ev.onDrop?.(past);
+    }
+  };
+  const onCancel = (e: PointerEvent): void => {
+    touches.delete(e.pointerId);
+    pinch = null;
+    if (drag?.cord) layout(false);
     drag = null;
   };
   const onKey = (e: KeyboardEvent): void => {
     const k = e.key;
-    if (k === 'ArrowLeft') yaw -= 0.15;
+    if (k === 'ArrowRight' && selected === MOVER && grabbable()) {
+      // keyboard alternative to the drag: the right arrow carries the chosen cord 13 across the dashed line
+      yaw = frontYaw(yaw);
+      ev.onDrop?.(true);
+    } else if (k === 'ArrowLeft') yaw -= 0.15;
     else if (k === 'ArrowRight') yaw += 0.15;
     else if (k === 'ArrowUp') pitch = Math.max(-PITCH_MAX, pitch - 0.1);
     else if (k === 'ArrowDown') pitch = Math.min(PITCH_MAX, pitch + 0.1);
+    else if (k === '+' || k === '=') setZoom(zoom * ZOOM_STEP);
+    else if (k === '-') setZoom(zoom / ZOOM_STEP);
+    else if (k === '0') resetZoom();
     else if (k === 'Enter') {
       const vis = items.filter((c) => c.toAlpha > 0).map((c) => ({ order: c.order, lane: c.lane }));
       const next = nextOrder(vis, selected);
@@ -367,10 +475,31 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     e.preventDefault();
     redraw();
   };
+  /** Zoom about a canvas point (device px; the center when omitted), clamped; the plain wheel is never caught. */
+  function setZoom(z: number, at?: [number, number]): void {
+    const next = clampZoom(z);
+    const ratio = next / zoom;
+    panX = panFor(panX, at ? at[0] - W / 2 : 0, ratio);
+    panY = panFor(panY, at ? at[1] - H / 2 : 0, ratio);
+    zoom = next;
+    redraw();
+  }
+  function resetZoom(): void {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    redraw();
+  }
+  const onWheel = (e: WheelEvent): void => {
+    if (!e.ctrlKey) return; // plain wheel: the page scrolls (the story goes on)
+    e.preventDefault(); // Ctrl+wheel, and a trackpad pinch (it arrives as Ctrl+wheel), zoom the stage only
+    setZoom(wheelZoom(zoom, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY), local(e));
+  };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
-  canvas.addEventListener('pointercancel', () => (drag = null));
+  canvas.addEventListener('pointercancel', onCancel);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('keydown', onKey);
   const ro = new ResizeObserver(() => redraw());
   ro.observe(canvas);
@@ -399,6 +528,24 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     },
     cords: (): { order: number; lane: number; x: number; z: number; visible: boolean }[] =>
       items.map((c) => ({ order: c.order, lane: c.lane, x: c.xTip, z: c.zNow, visible: c.alpha > 0.05 })),
+    get zoom(): number {
+      return zoom;
+    },
+    /** game step: 0 move cord 13, 1 tie the knots, 2 verify, 3 done */
+    get step(): Step {
+      return step;
+    },
+    /** Viewport CSS px of the middle of the visible part of a cord, from the points the last frame drew; null if not drawn. */
+    screen: (order: number): { x: number; y: number } | null => {
+      const c = byOrder(order);
+      if (!c || c.alpha < 0.05 || !c.pts.length) return null;
+      const inside = c.pts.filter((p) => p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H);
+      if (!inside.length) return null;
+      const m = inside[Math.floor(inside.length / 2)];
+      const r = canvas.getBoundingClientRect();
+      const k = r.width / Math.max(1, W);
+      return { x: r.left + m[0] * k, y: r.top + m[1] * k };
+    },
   };
   Object.defineProperty(window, '__chiqaqStage', { value: probe, configurable: true });
 
@@ -421,12 +568,21 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       step = s;
       layout(false);
     },
+    setKnots(k) {
+      knots = { ...k };
+      redraw();
+    },
+    zoomBy(f) {
+      setZoom(zoom * f);
+    },
+    resetZoom,
     pick,
     destroy() {
       cancelAnimationFrame(raf);
       ro.disconnect();
       mo.disconnect();
       document.removeEventListener('visibilitychange', vis);
+      canvas.removeEventListener('wheel', onWheel);
     },
   };
 }

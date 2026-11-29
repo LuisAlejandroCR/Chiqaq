@@ -1,5 +1,6 @@
-// story.ts: reusable building blocks of the storytelling scenes: the orientation pill ("Step n of 5" with its "i" fold), the
-// guide with its speech bubble, the two panels and the five-step path. Scene 1 (story1.ts) uses them; later scenes will too.
+// story.ts: reusable building blocks of the storytelling scenes: the orientation pill ("Step n of 5" with its "i" fold), the rail
+// "Challenge 1" (index of the five scenes, with the guide and its hints),
+// the guide with its speech bubble, the two panels and the five-step path. Scene 1 (story1.ts) uses them; later scenes will too.
 import { el } from './util';
 import { t } from './i18n';
 import type { Key } from './i18n';
@@ -90,4 +91,113 @@ export function pathList(items: { name: string; sub: string; subId?: string }[],
     ol.append(li);
   });
   return ol;
+}
+
+// ---- v2: the "Challenge 1" rail of the original design (retoView.ts) as the index of the five scenes ----
+
+export interface RailStep {
+  name: string;
+  sub: string;
+  href: string;
+}
+
+export interface RailOpts {
+  kicker: string;
+  badge: string;
+  name: string;
+  title: string;
+  place: string;
+  steps: RailStep[];
+  current: number;
+  iLabel: string;
+  label: string;
+  guide: HTMLElement;
+}
+
+/** The rail: "Challenge 1 · Step n of 5", title, place and the five scenes (links), then the guide. On a desktop it is a sticky left
+ *  column, open; under 1024 px it folds behind the "i" (aria-expanded) and only the step line and the small guide stay. */
+export function rail(o: RailOpts, wide: MediaQueryList): HTMLElement {
+  const aside = el('aside', 'story-rail soft-card');
+  aside.id = 'story-rail';
+  aside.dataset.storyOrient = '';
+  aside.setAttribute('aria-label', o.label);
+  const head = el('div', 'story-rail-head');
+  const btn = el('button', 'story-i');
+  btn.type = 'button';
+  btn.setAttribute('aria-label', o.iLabel);
+  btn.setAttribute('aria-controls', 'story-rail-fold');
+  const glyph = el('span', undefined, 'i');
+  glyph.setAttribute('aria-hidden', 'true');
+  btn.append(glyph);
+  const badge = el('span', 'rail-step mono', o.badge);
+  const name = el('span', 'story-rail-name');
+  const sep = el('span', undefined, ' · ');
+  sep.setAttribute('aria-hidden', 'true');
+  name.append(sep, o.name);
+  const line = el('p', 'story-rail-line');
+  line.append(el('span', 'rail-kicker', o.kicker), badge, name);
+  head.append(btn, line);
+  const fold = el('div', 'story-rail-fold');
+  fold.id = 'story-rail-fold';
+  const nav = el('nav', 'journey');
+  nav.setAttribute('aria-label', o.label);
+  const ol = el('ol', 'story-path');
+  o.steps.forEach((s, i) => {
+    const li = el('li');
+    const a = el('a');
+    a.href = s.href;
+    const n = el('span', 'jn mono', String(i + 1));
+    n.setAttribute('aria-hidden', 'true');
+    const tx = el('span', 'jt');
+    tx.append(el('b', undefined, s.name), el('small', undefined, s.sub));
+    a.append(n, tx);
+    if (i === o.current) {
+      li.setAttribute('aria-current', 'step');
+      a.setAttribute('aria-current', 'step');
+    } else if (i < o.current) a.classList.add('done');
+    li.append(a);
+    ol.append(li);
+  });
+  nav.append(ol);
+  fold.append(el('h2', 'rail-title', o.title), el('p', 'rail-place', o.place), nav);
+  const set = (open: boolean): void => {
+    btn.setAttribute('aria-expanded', String(open));
+    fold.hidden = !open;
+  };
+  set(wide.matches);
+  wide.addEventListener('change', () => set(wide.matches));
+  btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+  aside.append(head, fold, o.guide);
+  return aside;
+}
+
+/** The guide of a scene: the drawn girl (full body in the rail, a small face on a phone), a bubble with the question and one line,
+ *  and "Ask for a hint (n/3)": each press adds one hint to a polite live list. */
+export function hintGuide(question: string, line: string, hints: string[], ask: (i: number, n: number) => string, none: (i: number, n: number) => string, fig: HTMLElement): HTMLElement {
+  const g = el('div', 'story-guide');
+  const face = el('span', 'story-face');
+  face.append(fig);
+  const bubble = el('div', 'story-bubble');
+  const list = el('ol', 'story-hints');
+  list.setAttribute('aria-live', 'polite');
+  const btn = el('button', 'story-hint');
+  btn.type = 'button';
+  let shown = 0;
+  const label = (): void => {
+    btn.textContent = shown < hints.length ? ask(shown, hints.length) : none(shown, hints.length);
+    btn.disabled = shown >= hints.length;
+  };
+  btn.addEventListener('click', () => {
+    if (shown >= hints.length) return;
+    const li = el('li', undefined, hints[shown]);
+    li.tabIndex = -1;
+    list.append(li);
+    shown++;
+    label();
+    if (btn.disabled) li.focus(); // the button just became disabled: keep keyboard focus on the hint it revealed
+  });
+  label();
+  bubble.append(el('p', 'story-bubble-q', question), el('p', 'story-bubble-line', line), list, btn);
+  g.append(face, bubble);
+  return g;
 }
