@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BLOCK_LEFT, BLOCK_RIGHT, FIXED, GOALS, KNOT_LEFT, KNOT_MAX, KNOT_RIGHT, LANES_L1, MOVER, ZOOM_MAX, ZOOM_MIN,
-  clampDrag, clampZoom, frontYaw, handTotals, handValue, knotGoal, knotsDone, labelRows, panFor, pastDash, stepKnot, sumLine, wheelZoom,
+  clampDrag, clampZoom, gameNumbers, useModel, frontYaw, handTotals, handValue, knotGoal, knotsDone, labelRows, panFor, pastDash, stepKnot, sumLine, wheelZoom,
 } from '../src/storyModel';
 
 const model = JSON.parse(readFileSync(new URL('../public/data/QU1001.S1.json', import.meta.url), 'utf8')) as { cords: { order: number; value: number | null }[] };
 const val = (o: number): number => model.cords.find((c) => c.order === o)?.value ?? 0;
 const gv = { mover: val(MOVER), left: val(KNOT_LEFT), right: val(KNOT_RIGHT) };
+useModel(model.cords);
 
 describe('sum lines from the real QU1001 cords', () => {
   it('left block 1-6 and 25 is 400 + 400 + 150 + 150 + 200 + 200 + 500 = 2000', () => {
@@ -23,6 +24,11 @@ describe('sum lines from the real QU1001 cords', () => {
   it('the fixed parts of the game agree with the data', () => {
     expect(FIXED.left).toBe(sumLine(BLOCK_LEFT, model.cords).total - gv.left);
     expect(FIXED.right).toBe(sumLine(BLOCK_RIGHT, model.cords).total - gv.mover - gv.right);
+  });
+  it('goals and fixed parts are computed from the data at run time (2000/1880, 1500/1240)', () => {
+    expect(gameNumbers(model.cords)).toEqual({ goals: { left: 2000, right: 1880 }, fixed: { left: 1500, right: 1240 } });
+    expect(GOALS).toEqual({ left: 2000, right: 1880 });
+    expect(FIXED).toEqual({ left: 1500, right: 1240 });
   });
   it('a cord without value adds nothing', () => {
     expect(sumLine([1, 2], [{ order: 1, value: 5 }, { order: 2, value: null }])).toEqual({ terms: [5], total: 5 });

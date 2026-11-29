@@ -14,9 +14,10 @@ export interface ModelCord {
 export const MOVER = 13;
 export const KNOT_LEFT = 25;
 export const KNOT_RIGHT = 11;
-/** What the rest of each block already adds up to, apart from the three cords of the game. */
-export const FIXED = { left: 1500, right: 1240 } as const;
-export const GOALS = { left: 2000, right: 1880 } as const;
+/** What the rest of each block already adds up to, apart from the three cords of the game, and the block totals (the goals).
+ *  Not written by hand: useModel() fills both from the QU1001 cords loaded at run time (0 until then). */
+export const FIXED: { left: number; right: number } = { left: 0, right: 0 };
+export const GOALS: { left: number; right: number } = { left: 0, right: 0 };
 
 /** Spacing of the lanes (model units) of levels 2 and 3, and the three fixed lanes of level 1. */
 export const SPACING: Record<2 | 3, number> = { 2: 44, 3: 12.5 };
@@ -148,6 +149,21 @@ export const BLOCK_RIGHT = [...Array.from({ length: 15 }, (_, i) => i + 7), 26];
 export function sumLine(orders: number[], cords: ModelCord[]): { terms: number[]; total: number } {
   const terms = orders.map((o) => cords.find((c) => c.order === o)?.value ?? null).filter((v): v is number => v !== null);
   return { terms, total: terms.reduce((s, v) => s + v, 0) };
+}
+
+/** Block totals (goals) and the fixed part of each block (the block without the three game cords) from the model cords. */
+export function gameNumbers(cords: ModelCord[]): { fixed: { left: number; right: number }; goals: { left: number; right: number } } {
+  const v = (o: number): number => cords.find((c) => c.order === o)?.value ?? 0;
+  const goals = { left: sumLine(BLOCK_LEFT, cords).total, right: sumLine(BLOCK_RIGHT, cords).total };
+  // cord 13 starts in the left block and belongs to the right one; 25 (left) and 11 (right) start without knots
+  return { goals, fixed: { left: goals.left - v(KNOT_LEFT), right: goals.right - v(MOVER) - v(KNOT_RIGHT) } };
+}
+
+/** Loads the numbers of the game from the model cords into FIXED and GOALS (called once the QU1001 data arrives). */
+export function useModel(cords: ModelCord[]): void {
+  const n = gameNumbers(cords);
+  Object.assign(FIXED, n.fixed);
+  Object.assign(GOALS, n.goals);
 }
 
 /** Cord 13 is dropped past the dashed line (x = 0): it settles in the right block; otherwise it goes back. */

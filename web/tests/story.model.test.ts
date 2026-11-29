@@ -1,8 +1,11 @@
 // story.model.test.ts: unit tests of the pure logic of story scene 1: level cords, lanes, game totals, Enter order, pendulum limits.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GOALS, KNOT_LEFT, KNOT_RIGHT, MOVER, lanes, laneSpacing, lean, levelOrders, nextOrder, nextStep, pendulum, shownValue, sideAmp, totals } from '../src/storyModel';
+import { useModel, GOALS, KNOT_LEFT, KNOT_RIGHT, MOVER, lanes, laneSpacing, lean, levelOrders, nextOrder, nextStep, pendulum, shownValue, sideAmp, totals } from '../src/storyModel';
 
 const gv = { mover: 240, left: 500, right: 400 };
+const data = JSON.parse(readFileSync(new URL('../public/data/QU1001.S1.json', import.meta.url), 'utf8')) as { cords: { order: number; value: number | null }[] };
+useModel(data.cords);
 
 describe('levels', () => {
   it('show 3, 7 and 26 cords', () => {
@@ -32,6 +35,7 @@ describe('game', () => {
     expect(totals(0, gv)).toEqual({ left: 1740, right: 1240 });
     expect(totals(1, gv)).toEqual({ left: 1500, right: 1480 });
     expect(totals(2, gv)).toEqual({ left: GOALS.left, right: GOALS.right });
+    expect(GOALS).toEqual({ left: 2000, right: 1880 });
     expect(totals(3, gv)).toEqual(totals(2, gv));
   });
   it('steps stop at 3', () => {
