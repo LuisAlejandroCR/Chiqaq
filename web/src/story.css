@@ -119,8 +119,11 @@
   .story-rail-head { justify-content: space-between; }
   .story-rail-head .story-i { order: 2; }
 }
-@media (min-width: 1024px) and (max-height: 860px) {
-  .story-face .story-girl { width: 44%; }
+/* desktop: the girl stands above her bubble, so hints that grow the bubble never push her out of the first screen */
+@media (min-width: 1024px) {
+  .story-rail .story-face { order: -1; }
+  .story-face .story-girl { width: 40%; max-width: 120px; }
+  .story-rail .story-path li a { padding-top: 4px; padding-bottom: 4px; }
 }
 @media (max-width: 1023px) {
   .story-rail { margin-bottom: 12px; }
@@ -145,20 +148,20 @@
 .story-zoom-btn:hover { border-color: var(--purple-ink); color: var(--purple-ink); }
 
 /* steppers of step 2 */
-.story-knots { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 8px 0 0; }
+.story-knots { position: relative; height: 44px; margin: 4px 0 0; } /* each .story-knot is placed under its cord by story1.ts */
 .story-knots[hidden] { display: none; }
-.story-knot { display: flex; align-items: center; gap: 6px; }
-.story-knot-name { font-size: 1rem; color: var(--ink-muted); }
-.story-knot-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--purple-ink); background: var(--card); color: var(--purple-ink); font: 600 1.25rem/1 var(--font-mono); display: grid; place-items: center; }
+.story-knot { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 22px; }
+.story-knot-name { font-size: 1rem; color: var(--ink); white-space: nowrap; }
+.story-knot-btn { min-width: 44px; height: 44px; padding: 0 10px; border-radius: 22px; white-space: nowrap; border: 1px solid var(--purple-ink); background: var(--card); color: var(--purple-ink); font: 600 1rem/1 var(--font-body); display: grid; place-items: center; }
 .story-knot-btn:disabled { opacity: 0.45; cursor: default; }
-.story-knot-n { min-width: 3ch; text-align: center; font-size: 1rem; }
+.story-knot-n { min-width: 3ch; white-space: nowrap; text-align: center; font-size: 1rem; }
 
 /* game steps: numbered dots, only the current one spelled out (the others are read by screen readers) */
 .story-frame .story-steps { list-style: none; counter-reset: st; display: flex; flex-wrap: wrap; gap: 6px; }
 .story-frame .story-steps li { counter-increment: st; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 999px; }
 .story-frame .story-steps li::before { content: counter(st); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 0.875rem var(--font-mono); background: var(--line); color: var(--ink); }
 .story-frame .story-steps li.ok::before { content: '\2713'; background: var(--chillca); color: var(--bg); }
-.story-frame .story-steps li[aria-current='step'] { flex: 1 1 100%; border-radius: 10px; }
+.story-frame .story-steps li { flex: 1 1 100%; border-radius: 10px; } /* the three steps are written out, one per row */
 .story-frame .story-steps li[aria-current='step']::before { background: var(--purple); color: var(--on-purple); }
 
 /* sums of step 3, one line per block; the plus signs are drawn by CSS (screen readers get the words) */
@@ -166,8 +169,9 @@
 .story-sum[hidden] { display: none; }
 .story-sum-line { margin: 0; font: 500 1rem/1.6 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 .story-sum-line + .story-sum-line { margin-top: 4px; }
-.story-sum-t { display: inline-block; } /* atomic inlines: the long right line can wrap between terms */
-.story-sum-t ~ .story-sum-t::before { content: '+'; content: '+' / ''; margin: 0 0.3em; color: var(--ink-muted); }
+.story-sum-side { color: var(--ink-muted); }
+.story-sum-terms { letter-spacing: 0.02em; } /* one formula per block; it may wrap after each "+" (zero-width break) */
+.story-chal-sub { margin: 0 0 10px; color: var(--ink-muted); }
 .story-sum-eq { font-weight: 700; color: var(--chillca); white-space: nowrap; }
 
 /* challenge panel: how it is read and the history */

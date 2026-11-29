@@ -11,7 +11,7 @@ import { hintTexts } from './reto';
 import { TIMELINE } from './timeline';
 import { milestoneArt } from './storyTimelineArt';
 import { mountStage } from './storyStage';
-import { BLOCK_LEFT, BLOCK_RIGHT, GOALS, KNOT_LEFT, KNOT_RIGHT, MOVER, ZOOM_STEP, handTotals, knotGoal, knotsDone, stepKnot, sumLine } from './storyModel';
+import { BLOCK_LEFT, BLOCK_RIGHT, GOALS, KNOT_LEFT, KNOT_RIGHT, MOVER, ZOOM_STEP, handTotals, knotGoal, knotsDone, stepKnot, sumLine, useModel } from './storyModel';
 import type { Knots, Level, Step } from './storyModel';
 
 const MODEL_URL = 'https://sketchfab.com/3d-models/quipu-b7be24a001f4425bb9d13d53b41c528f';
@@ -45,6 +45,31 @@ function srcButton(label: string, note: HTMLElement): HTMLButtonElement {
   dot.setAttribute('aria-hidden', 'true');
   b.append(dot);
   return b;
+}
+
+/** Zoom icons drawn inline (no glyph that could be taken for a knot stepper): magnifier with +, magnifier with -, a centering target. */
+function zoomIcon(kind: 'in' | 'out' | 'reset'): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '22');
+  svg.setAttribute('height', '22');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  const d =
+    kind === 'reset'
+      ? ['M12 2v5M12 17v5M2 12h5M17 12h5', 'M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0']
+      : ['M4 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0', 'M14.5 14.5L20 20', kind === 'in' ? 'M7 10h6M10 7v6' : 'M7 10h6'];
+  for (const x of d) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', x);
+    svg.append(path);
+  }
+  return svg;
 }
 
 /** Level 2 of the challenge panel, "The history": the dated milestones of timeline.ts, each with a link to its source. */
@@ -95,7 +120,7 @@ function howRead(): HTMLElement {
   });
   head.append(h, i);
   const ul = el('ul', 'story-rules');
-  for (const key of ['read.left', 'read.group', 'read.order']) ul.append(el('li', undefined, t(k(key))));
+  for (const key of ['story.read.1', 'story.read.2', 'story.read.3']) ul.append(el('li', undefined, t(k(key))));
   box.append(head, ul, note);
   return box;
 }
@@ -149,6 +174,7 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
 
   // ---- play panel ----
   const cords = model ? model.cords.map((c) => ({ order: c.order, value: c.value, rgb: c.rgb })) : [];
+  useModel(cords); // goals and fixed parts of the game come from the QU1001 data, not from constants
   const levels = el('div', 'story-levels');
   levels.setAttribute('role', 'group');
   levels.setAttribute('aria-label', t(k('story.lv.aria')));
@@ -161,21 +187,19 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const zoomBar = el('div', 'story-zoom');
   zoomBar.setAttribute('role', 'group');
   zoomBar.setAttribute('aria-label', t(k('story.zoom.aria')));
-  const zoomBtn = (kind: 'in' | 'out' | 'reset', glyph: string): HTMLButtonElement => {
+  const zoomBtn = (kind: 'in' | 'out' | 'reset'): HTMLButtonElement => {
     const b = el('button', 'story-zoom-btn');
     b.type = 'button';
     b.dataset.storyZoom = kind;
     b.setAttribute('aria-label', t(k(`story.zoom.${kind}`)));
     b.title = t(k(`story.zoom.${kind}`));
-    const g = el('span', undefined, glyph);
-    g.setAttribute('aria-hidden', 'true');
-    b.append(g);
+    b.append(zoomIcon(kind));
     zoomBar.append(b);
     return b;
   };
-  const zIn = zoomBtn('in', '+');
-  const zOut = zoomBtn('out', '−');
-  const zReset = zoomBtn('reset', '⊕');
+  const zIn = zoomBtn('in');
+  const zOut = zoomBtn('out');
+  const zReset = zoomBtn('reset');
   box.append(canvas, zoomBar);
   const status = el('p', 'sr-only');
   status.setAttribute('role', 'status');
@@ -189,9 +213,9 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
     steps.append(li);
   }
 
-  // steppers of step 2, under the stage: cord 25 (left block) and cord 11 (right block)
+  // steppers of step 2, right under the stage and each one under its own cord: 25 (left block) and 11 (right block)
   const knotsRow = el('div', 'story-knots');
-  const stepper = (cord: number): { count: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement } => {
+  const stepper = (cord: number): { row: HTMLElement; count: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement } => {
     const row = el('div', 'story-knot');
     const mk = (dir: '+' | '-'): HTMLButtonElement => {
       const b = el('button', 'story-knot-btn');
@@ -199,7 +223,7 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
       b.dataset.storyKnot = String(cord);
       b.dataset.dir = dir;
       b.setAttribute('aria-label', t(k(dir === '+' ? 'story.knot.add' : 'story.knot.del'), { n: cord }));
-      const g = el('span', undefined, dir === '+' ? '+' : '−');
+      const g = el('span', undefined, t(k(dir === '+' ? 'story.knot.plus' : 'story.knot.minus')));
       g.setAttribute('aria-hidden', 'true');
       b.append(g);
       return b;
@@ -207,16 +231,20 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
     const minus = mk('-');
     const plus = mk('+');
     const count = el('span', 'story-knot-n mono');
-    row.append(el('span', 'story-knot-name', t(k('story.knot.cord'), { n: cord })), minus, count, plus);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', t(k('story.knot.cord'), { n: cord }));
+    const name = el('span', 'story-knot-name', t(k('story.knot.label'), { n: cord }));
+    name.setAttribute('aria-hidden', 'true');
+    row.append(name, plus, minus, count); // "+ knot" right after the name, so it sits closest to its cord
     knotsRow.append(row);
-    return { count, minus, plus };
+    return { row, count, minus, plus };
   };
   const sLeft = stepper(KNOT_LEFT);
   const sRight = stepper(KNOT_RIGHT);
 
   const tot = el('div', 'story-totals');
   tot.setAttribute('aria-live', 'polite');
-  const note = withLink('story-src-note', t(k('story.src.note')), t(k('story.src.link')), `${import.meta.env.BASE_URL}PREREGISTRO.html`);
+  const note = withLink('story-src-note', t(k('story.src.note'), { file: model?.file ?? 'data/QU1001.S1.json' }), t(k('story.src.link')), `${import.meta.env.BASE_URL}PREREGISTRO.html`);
   note.id = 'story-src-note';
   note.hidden = true;
   const goals: HTMLElement[] = [];
@@ -247,13 +275,9 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const sumRow = (side: 'left' | 'right', orders: number[]): void => {
     const line = sumLine(orders, cords);
     const p = el('p', 'story-sum-line');
-    p.append(el('span', 'sr-only', `${t(k(`story.${side}`))}: `));
-    const terms = el('span', 'story-sum-terms');
-    line.terms.forEach((v, i) => {
-      if (i) terms.append(el('span', 'sr-only', ` ${t(k('story.sum.plus'))} `));
-      terms.append(el('span', 'story-sum-t', String(v)));
-    });
-    p.append(terms, el('span', 'story-sum-eq', ` = ${line.total}`));
+    // one written formula per block (400+400+…), labelled with its side; it wraps after any "+" (css overflow-wrap)
+    p.append(el('span', 'story-sum-side', `${t(k(`story.${side}`))} `));
+    p.append(el('span', 'story-sum-terms', line.terms.join('+​')), el('span', 'story-sum-eq', ` = ${line.total}`));
     sum.append(p);
   };
   sumRow('left', BLOCK_LEFT);
@@ -286,9 +310,28 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
         more: (c) => t(k('story.more'), { n: c }),
         idle: t(k('story.idle')),
         picked: (order, value) => (value ? t(k('story.picked'), { order, value }) : t(k('story.picked.none'), { order })),
+        knotHint: t(k('story.knot.hint')),
       },
       reduced,
       {
+        onFrame: () => placeKnots(),
+        // step 2: choosing cord 25 or 11 moves the focus to its "+ knot"; tapping (or Enter on) the chosen cord ties one more knot
+        onPick: (order) => {
+          if (step !== 1 || (order !== KNOT_LEFT && order !== KNOT_RIGHT)) return;
+          (order === KNOT_LEFT ? sLeft : sRight).plus.focus({ preventScroll: true });
+        },
+        onTap: (order) => {
+          if (step !== 1 || (order !== KNOT_LEFT && order !== KNOT_RIGHT)) return false;
+          knot(order === KNOT_LEFT ? 'left' : 'right', 1);
+          return true;
+        },
+        onEnter: (order) => {
+          if (step !== 1 || (order !== KNOT_LEFT && order !== KNOT_RIGHT)) return false;
+          const side = order === KNOT_LEFT ? 'left' : 'right';
+          if (knots[side] >= goal[side]) return false; // this cord is done: Enter goes on to the next cord
+          knot(side, 1);
+          return true;
+        },
         onDrop: (past) => {
           if (step !== 0) return;
           if (past) {
@@ -298,6 +341,29 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
         },
       },
     );
+    /** Puts each stepper under its cord (its "+" as close to the cord as the panel allows); stacks them when they would touch. */
+    function placeKnots(): void {
+      if (knotsRow.hidden) return;
+      const r = knotsRow.getBoundingClientRect();
+      if (!r.width) return;
+      const pos = ([[sLeft, KNOT_LEFT], [sRight, KNOT_RIGHT]] as const).map(([s, cord]) => {
+        const p = stage.screen(cord);
+        const w = s.row.offsetWidth;
+        const plusMid = s.plus.offsetLeft + s.plus.offsetWidth / 2;
+        const want = p ? p.x - r.left - plusMid : 0;
+        return { s, w, left: Math.max(0, Math.min(r.width - w, want)) };
+      });
+      const [a, b] = pos[0].left <= pos[1].left ? pos : [pos[1], pos[0]];
+      const stack = a.left + a.w + 8 > b.left;
+      // the cords sway a little: a stepper only moves when its cord moved more than 12 px, so it holds still under the finger
+      for (const q of [a, b]) {
+        const now = parseFloat(q.s.row.style.left);
+        if (!Number.isFinite(now) || Math.abs(now - q.left) > 12) q.s.row.style.left = `${Math.round(q.left)}px`;
+      }
+      a.s.row.style.top = '0px';
+      b.s.row.style.top = stack ? '50px' : '0px';
+      knotsRow.style.height = stack ? '94px' : '44px';
+    }
     const toStep = (s: Step): void => {
       step = s;
       stage.setKnots(knots);
@@ -359,9 +425,9 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
         li.classList.toggle('ok', i < step);
         if (i === step) li.setAttribute('aria-current', 'step');
         else li.removeAttribute('aria-current');
-        li.firstElementChild?.classList.toggle('sr-only', i !== step); // only the current step is spelled out
       });
       sum.hidden = step < 3;
+      tot.hidden = step >= 3; // the sum lines take over the two totals once verified
       go.textContent = t(k(`story.go.${step}`));
       go.classList.toggle('story-verify', step === 2);
     }
@@ -387,7 +453,8 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const dot = el('span', undefined, ' · ');
   dot.setAttribute('aria-hidden', 'true');
   tag.append(t(k('story.chal.lv')), dot, t(k('story.chal.kind')));
-  chal.append(tag, el('p', 'story-q', t(k('story.chal.q'))), howRead(), history());
+  const sub = el('p', 'story-chal-sub', n === null ? t(k('story.chal.subNoN')) : t(k('story.chal.sub'), { n }));
+  chal.append(tag, el('p', 'story-q', t(k('story.chal.q'))), sub, howRead(), history());
 
   host.append(lead, panels);
 }

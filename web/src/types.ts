@@ -33,6 +33,8 @@ export interface KhipuView {
   null: NullSummary | null;
   rank: number | null;
   placeholder: boolean;
+  /** Published path the view was read from (e.g. data/QU1001.S2.json); set by data.ts at load time. */
+  file?: string;
 }
 
 /** Per-segmentation totals of the corpus run (public/data/corpus.json, derived from the pipeline summary). */

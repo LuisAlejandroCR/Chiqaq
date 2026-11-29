@@ -8,7 +8,7 @@
 // ones, round outlined beads for knots, a tie bead on the primary cord, an oval long knot (as in khipuCanvas.ts).
 import type { Rgb } from './types';
 import { colorStops, knotsFor } from './khipu3dMath';
-import { MOVER, SELECT_Z, clampDrag, clampZoom, frontYaw, handValue, labelRows, lanes, laneSpacing, lean, levelOrders, nextOrder, panFor, pastDash, pendulum, restLane, shownValue, wheelZoom, ZOOM_STEP } from './storyModel';
+import { KNOT_LEFT, KNOT_RIGHT, MOVER, SELECT_Z, clampDrag, clampZoom, frontYaw, handValue, labelRows, lanes, laneSpacing, lean, levelOrders, nextOrder, panFor, pastDash, pendulum, restLane, shownValue, wheelZoom, ZOOM_STEP } from './storyModel';
 import type { Knots, Level, Step } from './storyModel';
 
 export interface StageCord {
@@ -22,6 +22,8 @@ export interface StageText {
   more: (n: number) => string;
   picked: (order: number, value: number | null) => string;
   idle: string;
+  /** short notice drawn beside the chosen cord when tapping it ties a knot (game step 2) */
+  knotHint?: string;
 }
 
 interface Live extends StageCord {
@@ -47,12 +49,20 @@ export interface Stage {
   zoomBy(f: number): void;
   resetZoom(): void;
   destroy(): void;
+  /** Viewport CSS px of the middle of a drawn cord (same reading as the probe); null if it is not drawn. */
+  screen(order: number): { x: number; y: number } | null;
 }
 
 export interface StageEvents {
   onPick?: (order: number | null) => void;
   /** cord 13 was dropped (by hand or with the right arrow key); `past` says whether it crossed the dashed line */
   onDrop?: (past: boolean) => void;
+  /** called after every drawn frame (for DOM controls that follow the cords) */
+  onFrame?: () => void;
+  /** a tap on the cord that is already chosen; return true when the scene used it (the cord stays chosen) */
+  onTap?: (order: number) => boolean;
+  /** Enter on the canvas while a cord is chosen; return true when the scene used it (no move to the next cord) */
+  onEnter?: (order: number) => boolean;
 }
 
 const TAU = 90; // ms: easing of lane changes, fades and the forward step
@@ -85,6 +95,9 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
   let knots: Knots = { left: 0, right: 0 };
   const touches = new Map<number, { x: number; y: number }>();
   let pinch: { d: number; z: number } | null = null;
+  let dpr = 1; // device px per CSS px of the canvas
+  let labelMin = Infinity; // smallest font (device px) drawn in the last frame
+  const LABEL_MIN = 14; // CSS px: no text is drawn smaller than this
   let col = { bar: '#b9ad9a', dash: '#bdb1a0', outline: '#1f1a16', sel: '#a3203a', ink: '#5e554b', bg: '#f4eee3', dark: false };
 
   const readColors = (): void => {
@@ -161,15 +174,16 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
 
   function resize(): void {
     const r = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const w = Math.max(1, Math.round(r.width * dpr));
-    const h = Math.max(1, Math.round(r.height * dpr));
+    const ratio = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.round(r.width * ratio));
+    const h = Math.max(1, Math.round(r.height * ratio));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
     W = w;
     H = h;
+    dpr = w / Math.max(1, r.width);
     S = Math.min(W / 440, H / 230);
   }
 
@@ -178,6 +192,13 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     resize();
     stepNow(now);
     ctx.clearRect(0, 0, W, H);
+    labelMin = Infinity;
+    /** Font size (device px) for text of `px` model units: never below LABEL_MIN CSS px; remembered for the probe. */
+    const fontPx = (px: number): number => {
+      const f = Math.max(px, LABEL_MIN * dpr);
+      labelMin = Math.min(labelMin, f);
+      return f;
+    };
     const Sz = S * zoom;
     const shown = items.filter((c) => c.alpha > 0.05);
     if (shown.length) {
@@ -208,6 +229,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const order = shown.map((c) => ({ c, d: P(c.x, 60, c.zNow)[2] })).sort((p, q) => q.d - p.d);
     const thin = level === 3 ? 0.7 : 1;
     const labels: { x: number; y: number; text: string; color: string; alpha: number }[] = [];
+    const hints: { x: number; y: number; text: string }[] = [];
     for (const { c } of order) {
       const on = c.order === selected;
       // pendulum around the tie: the tip moves by (dx, dz), the tie stays on the primary cord (s = 0)
@@ -300,28 +322,49 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
           ctx.globalAlpha = a0;
         }
       }
+      if (on && level === 1 && step === 1 && text.knotHint && (c.order === KNOT_LEFT || c.order === KNOT_RIGHT)) {
+        const p = at(0.5);
+        hints.push({ x: p[0] + 10 * Sz, y: p[1], text: text.knotHint });
+      }
       if (level === 1 || on) {
         const p = P(c.x + c.dx, len + 14, c.z + c.dz);
         labels.push({ x: p[0], y: p[1], text: `${c.order} · ${shownV ? shownV : text.noKnots}`, color: on ? col.sel : col.ink, alpha: c.alpha });
       }
     }
     // labels: one row per collision, so "25 · no knots" and "13 · 240" never overlap
-    ctx.font = `${13 * Sz}px ui-monospace, Consolas, monospace`;
+    const lf = labels.length ? fontPx(13 * Sz) : 0;
+    ctx.font = `${lf}px ui-monospace, Consolas, monospace`;
     ctx.textAlign = 'center';
     const rows = labelRows(labels.map((l) => ({ x: l.x, w: ctx.measureText(l.text).width })), 6 * Sz);
     const base = labels.length ? Math.max(...labels.map((l) => l.y)) : 0;
     labels.forEach((l, i) => {
       ctx.globalAlpha = l.alpha;
       ctx.fillStyle = l.color;
-      ctx.fillText(l.text, l.x, base + rows[i] * 17 * Sz);
+      ctx.fillText(l.text, l.x, base + rows[i] * Math.max(17 * Sz, lf * 1.25));
     });
     ctx.globalAlpha = 1;
+    for (const h of hints) {
+      // "+ knot" beside the chosen cord: a pill of the selection color with the stage background as text color
+      const hf = fontPx(14 * Sz);
+      ctx.font = `600 ${hf}px ui-monospace, Consolas, monospace`;
+      const w = ctx.measureText(h.text).width + hf;
+      const x = Math.min(h.x, W - w - 4);
+      ctx.fillStyle = col.sel;
+      ctx.beginPath();
+      ctx.roundRect(x, h.y - hf * 0.85, w, hf * 1.5, hf * 0.75);
+      ctx.fill();
+      ctx.fillStyle = col.bg;
+      ctx.textAlign = 'left';
+      ctx.fillText(h.text, x + hf / 2, h.y + hf * 0.25);
+    }
     if (level < 3) {
       ctx.fillStyle = col.ink;
-      ctx.font = `${13 * S}px Georgia, serif`;
+      const mf = fontPx(13 * S);
+      ctx.font = `${mf}px Georgia, serif`;
       ctx.textAlign = 'right';
-      ctx.fillText(text.more(total - levelOrders(level, total).length), W - 10 * S, 18 * S);
+      ctx.fillText(text.more(total - levelOrders(level, total).length), W - 10 * S, Math.max(18 * S, mf * 1.2));
     }
+    ev.onFrame?.();
   }
 
   const tick = (now: number): void => {
@@ -437,7 +480,9 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     if (d.moved < 6) {
       const [px, py] = local(e);
       if (d.cord) layout(false);
-      pick(hit(px, py));
+      const h = hit(px, py);
+      if (h !== null && h === selected && ev.onTap?.(h)) return;
+      pick(h);
       return;
     }
     if (d.cord) {
@@ -466,7 +511,9 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     else if (k === '+' || k === '=') setZoom(zoom * ZOOM_STEP);
     else if (k === '-') setZoom(zoom / ZOOM_STEP);
     else if (k === '0') resetZoom();
-    else if (k === 'Enter') {
+    else if (k === 'Enter' && selected !== null && ev.onEnter?.(selected)) {
+      /* the scene used Enter on the chosen cord (a knot) */
+    } else if (k === 'Enter') {
       const vis = items.filter((c) => c.toAlpha > 0).map((c) => ({ order: c.order, lane: c.lane }));
       const next = nextOrder(vis, selected);
       if (next !== null) pick(next);
@@ -535,6 +582,10 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     get step(): Step {
       return step;
     },
+    /** Smallest font size (CSS px) of any text drawn in the last frame; null when the frame drew no text. */
+    get labelPx(): number | null {
+      return Number.isFinite(labelMin) ? Math.round((labelMin / dpr) * 100) / 100 : null;
+    },
     /** Viewport CSS px of the middle of the visible part of a cord, from the points the last frame drew; null if not drawn. */
     screen: (order: number): { x: number; y: number } | null => {
       const c = byOrder(order);
@@ -577,6 +628,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     },
     resetZoom,
     pick,
+    screen: (order) => probe.screen(order),
     destroy() {
       cancelAnimationFrame(raf);
       ro.disconnect();
