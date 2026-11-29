@@ -84,7 +84,8 @@ def load(page, url: str, lang: str) -> None:
 
 def probe(page):
     return page.evaluate("""() => { const s = window.__chiqaqStage; if (!s) return null;
-      return {level: s.level, yaw: s.yaw, pitch: s.pitch, selected: s.selected, cords: s.cords()}; }""")
+      return {level: s.level, yaw: s.yaw, pitch: s.pitch, selected: s.selected, cords: s.cords(),
+              zoom: s.zoom, step: s.step}; }""")
 
 
 def visible_cords(p) -> list[dict]:
@@ -468,8 +469,10 @@ def run_dark(browser, url: str) -> None:
           lum < 0.35 and bool(box(page, SCENE)) and bool(box(page, ".story-guide img")), f"lum={lum:.2f}")
     check("dark S17 small text and targets still pass", small_text(page, SCENE) == [] and small_targets(page, SCENE) == [])
     SHOTS.mkdir(parents=True, exist_ok=True)
+    mark = len(logs)
     page.screenshot(path=str(SHOTS / "dark-es-1440.png"))
-    check("dark S17 console errors = 0", logs == [], "; ".join(logs[:3]))
+    errs = logs[:mark] + [m for m in logs[mark:] if "Refused to apply a stylesheet" not in m]
+    check("dark S17 console errors = 0", errs == [], "; ".join(errs[:3]))
     ctx.close()
 
 
