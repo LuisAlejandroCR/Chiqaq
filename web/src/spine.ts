@@ -253,7 +253,12 @@ export function initSpine(): void {
   const markDirty = (): void => {
     listDirty = true;
   };
-  if (mainEl) new ResizeObserver(markDirty).observe(mainEl);
+  if (mainEl) {
+    new ResizeObserver(markDirty).observe(mainEl);
+    // text that is replaced (a counter), inserted, shown or hidden (a [data-extra] layer, a <details>, a card) changes the list without resizing <main>
+    new MutationObserver(markDirty).observe(mainEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+  }
+  new MutationObserver(markDirty).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', markDirty);
   void document.fonts?.ready.then(markDirty);
   const livePos = new Map<Element, boolean>();
