@@ -9,7 +9,8 @@
 .k3-controls { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .k3-rotate { font: 500 0.9rem var(--font-mono); color: var(--ink-muted); margin-right: 4px; }
 .k3-btn { min-width: 44px; min-height: 44px; font-size: 1rem; }
-.k3-credit { max-width: 72ch; margin-top: 16px; font-size: 0.95rem; color: var(--ink-muted); }
+.k3-credit, .k3-credit.ref { max-width: 72ch; font-size: 1rem; line-height: 1.5; color: var(--ink-muted); }
+.k3-credit.ref { margin-top: 16px !important; }
 .k3-credit p { margin: 0 0 6px; }
 .k3-link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .k3-canvas { scroll-behavior: auto; } }
