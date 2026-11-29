@@ -457,15 +457,6 @@ details[open]:not(.card-src):not(.tl-details):not(.levels-more):not(.pz-about) >
 /* The two .colab-note rules (levels, method) agree on 1 rem; scoped here so neither can shrink the other. */
 #method .colab-note, .levels-band .colab-note, .colab-note { font-size: 1rem; }
 
-/* ---- Legibility: with "More explanation" off, each chapter keeps only its answer, figures and controls (<= 60 words).
-   The hidden layers return with html.extra-on, exactly like [data-extra]. Nothing is deleted from the DOM. ---- */
-html:not(.extra-on) :is(
-  .jt small, .rail-place,
-  #ch0 .viewer-hint, #ch1 .viewer-hint, #ch1 .lede, #ch3 .lede, .rs-why,
-  #ch4 .lede, #ch4 .note.mono, #ch4 .rng-note,
-  #ch5 .lede, #ch5 .note.mono, .refs,
-  #method .lede, #method .m-role, #digitize .lede,
-  .jn, .rail-kicker, .rail-step, .tl-details, #ch5 .bar-row, #ch5 .missing, #ch5 .pill
-) { display: none !important; }
+/* ---- Legibility: the old chapters keep every explanation layer visible until their story scenes replace them. ---- */
 /* The cover search label stays for screen readers, out of sight (the field keeps its placeholder). */
 html:not(.extra-on) .top-ask-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
