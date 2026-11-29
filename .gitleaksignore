@@ -1,0 +1,4 @@
+# .gitleaksignore: known false positives. Citation keys in web/src/bibliography.ts (author-year slugs such as 'mori-malpartida-1967') match the generic-api-key rule; they are not secrets.
+7617da45bd7b77e352d17dc25b5951dc32906894:web/src/bibliography.ts:generic-api-key:56
+7617da45bd7b77e352d17dc25b5951dc32906894:web/src/bibliography.ts:generic-api-key:89
+7617da45bd7b77e352d17dc25b5951dc32906894:web/src/bibliography.ts:generic-api-key:148

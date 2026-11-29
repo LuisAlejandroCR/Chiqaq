@@ -44,6 +44,9 @@
 - [Brokaw, G. (2013). La recepción del quipu en el siglo XVI. In El quipu colonial: estudios y materiales, pp. 119-144. PUCP](https://doi.org/10.18800/9786124146275.004).
 - [Ascher, M. and Ascher, R. (1981). Code of the Quipu: A Study in Media, Mathematics, and Culture. University of Michigan Press](https://lccn.loc.gov/80025409).
 - [Hackatón Quipu 2026, event rules](https://hackatonquipu.com/bases): the Huánuco model challenge.
+- [Pärssinen, M. (2003). IX. Organización decimal: la teoría y la práctica. In Tawantinsuyu, pp. 325-353. IFEA](https://doi.org/10.4000/books.ifea.861): decimal hierarchy of 10 to 10,000 households.
+- Medrano, M. (2021). Quipus: Mil años de historia anudada en los Andes y su futuro digital. Editorial Planeta Perú. ISBN 9786123196714: khipu history, cited through its review.
+- [Matienzo León, E. M. (2024). Review of Medrano, Quipus. Histórica 48(1): 287-291](https://doi.org/10.18800/historica.202401.010).
 - Method references for the preregistration, amendments and errata are listed in PREREGISTRO.md.
 
 ## How to cite

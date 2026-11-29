@@ -291,6 +291,13 @@ Sources of the Huánuco model and of the historical context shown in the web exp
 - Ascher, M. and Ascher, R. (1981). *Code of the Quipu: A Study in Media, Mathematics, and Culture*. University of
   Michigan Press. LCCN 80025409, <https://lccn.loc.gov/80025409>.
 - Hackatón Quipu 2026. Event rules and the Huánuco model challenge. <https://hackatonquipu.com/bases>.
+- Pärssinen, M. (2003). IX. Organización decimal: la teoría y la práctica. In *Tawantinsuyu: el estado inca y su
+  organización política* (pp. 325-353). Institut français d'études andines. <https://doi.org/10.4000/books.ifea.861>.
+  Decimal hierarchy of 10 to 10,000 households, cited in the web glossary.
+- Medrano, M. (2021). *Quipus: Mil años de historia anudada en los Andes y su futuro digital*. Editorial Planeta Perú.
+  ISBN 9786123196714. Khipu history and its digital future, cited in the web bibliography through the review below.
+- Matienzo León, E. M. (2024). Review of Medrano, *Quipus. Mil años de historia anudada en los Andes y su futuro
+  digital*. *Histórica* 48(1): 287-291. <https://doi.org/10.18800/historica.202401.010>.
 
 Machine-readable citation: [`CITATION.cff`](CITATION.cff). Summary for agents: [`llms.txt`](https://chiqaq.pages.dev/llms.txt).
 

@@ -241,3 +241,40 @@ references:
       - name: "Hackatón Quipu 2026"
     url: "https://hackatonquipu.com/bases"
     notes: "Event rules and the Huánuco model challenge."
+  - type: book
+    title: "Tawantinsuyu: el estado inca y su organización política"
+    section: "IX. Organización decimal: la teoría y la práctica"
+    authors:
+      - family-names: "Pärssinen"
+        given-names: "Martti"
+    start: 325
+    end: 353
+    year: 2003
+    publisher:
+      name: "Institut français d'études andines"
+    doi: "10.4000/books.ifea.861"
+    notes: "Decimal hierarchy of 10 to 10,000 households, cited in the web glossary."
+  - type: book
+    title: "Quipus: Mil años de historia anudada en los Andes y su futuro digital"
+    authors:
+      - family-names: "Medrano"
+        given-names: "Manuel"
+    year: 2021
+    publisher:
+      name: "Editorial Planeta Perú"
+      city: "Lima"
+    isbn: "9786123196714"
+    notes: "Khipu history and its digital future; cited in the web bibliography through the review by Matienzo León (2024)."
+  - type: article
+    title: "Medrano, Manuel. Quipus. Mil años de historia anudada en los Andes y su futuro digital. Lima: Editorial Planeta Perú, 2021, 146 pp."
+    authors:
+      - family-names: "Matienzo León"
+        given-names: "Ena Mercedes"
+    journal: "Histórica"
+    volume: 48
+    issue: 1
+    start: 287
+    end: 291
+    year: 2024
+    doi: "10.18800/historica.202401.010"
+    notes: "Book review."
