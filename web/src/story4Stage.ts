@@ -1,10 +1,11 @@
-// story4Stage.ts: the two canvases of story scene 4: the khipu (QU1001, whose cords swap places sideways while the 1000 published
+// story4Stage.ts: the two canvases of story scene 4: the khipu (QU1001 painted with the cords of the old chapters, khipuCanvas.ts, whose cords sway in their lanes and swap places sideways while the 1000 published
 // shuffles drop, or the chosen khipu in the benchmark) and the score histogram (0-1, 20 bins of 0.05): the QU1001 null beads with
 // its red knot, or the same beads regrouped as the S2 scores of the evaluable khipus with the model line, the chosen red point and
 // the grey 5 %-95 % band of its own shuffles. Before the scene is reached, the beads travel in from the top of the stage (the basket
 // of scene 3), tied to the scroll; with reduced motion nothing travels and the 1000 shuffles land at once.
 // Publishes window.__chiqaqStage4 = {mode, shown, bins, marker, chosen, band, labelPx, done} from what the last frame drew.
-import type { Cord, Rgb } from './types';
+import type { Cord, KhipuView } from './types';
+import { KhipuCanvas } from './khipuCanvas';
 import { DROP_MS, NBINS, PER_BEAD, beads, dec, droppedBins, shownAt } from './story4Model';
 import type { Mode4 } from './story4Model';
 
@@ -68,6 +69,23 @@ function mulberry(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Points of one cord polyline handed to the chapter-1 painter, and the sway of its tip (CSS px, a share of the gap: never a crossing). */
+const CORD_PTS = 10;
+const SWAY_SHARE = 0.2;
+
+/** The cord painter of the old chapters (khipuCanvas.ts: outlined cords in their colors, Locke knots as beads, the tie bead): one
+ *  detached instance per khipu, used only through paintOn. */
+const painters = new Map<string, KhipuCanvas>();
+function painterFor(id: string, cords: Cord[]): KhipuCanvas {
+  let p = painters.get(id);
+  if (!p) {
+    const view: KhipuView = { id, kh: null, status: 'not_evaluable', reason: null, cords, groups: [], score: null, null: null, rank: null, placeholder: false };
+    p = new KhipuCanvas(document.createElement('div'), view, { height: 120, label: id, showReadout: false, list: false });
+    painters.set(id, p);
+  }
+  return p;
 }
 
 const ease = (u: number): number => 1 - (1 - Math.max(0, Math.min(1, u))) ** 3;
@@ -263,11 +281,6 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
     probe.done = done && u >= 1;
   }
 
-  const rgbOf = (c: Cord): Rgb[] => {
-    if (!c.rgb) return [];
-    return Array.isArray(c.rgb[0]) ? (c.rgb as Rgb[]) : [c.rgb as Rgb];
-  };
-
   function drawKhipu(now: number): void {
     if (!kx) return;
     const s = fit(khipu, kx);
@@ -311,32 +324,23 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
       to = permOf(step);
       u = ease(((now - started) % SWAP_MS) / (SWAP_MS * 0.8));
     }
-    const lw = Math.max(2, Math.min(5, gap * 0.45));
-    cords.forEach((c, i) => {
+    const lw = Math.max(2, Math.min(4, gap * 0.4));
+    const painter = painterFor(mode === 'bench' && chosen ? chosen.id : 'QU1001', cords);
+    const amp = reduced ? 0 : Math.min(6, gap * SWAY_SHARE);
+    const t = now / 1000;
+    const rx = new Float64Array(CORD_PTS);
+    const ry = new Float64Array(CORD_PTS);
+    cords.forEach((_, i) => {
       const slot = from && to ? from[i] + (to[i] - from[i]) * u : i;
       const x = 12 + gap * (slot + 0.5);
-      const cols = rgbOf(c);
-      const dashed = c.value === null;
-      // a cord without a value is dashed: butt caps, so round caps do not close the gaps into a solid line
-      kx.lineCap = dashed ? 'butt' : 'round';
-      kx.setLineDash(dashed ? [Math.max(4, lw * 1.4), Math.max(4, lw * 1.6)] : []);
-      // an outline so a white cord reads on a light stage
-      kx.strokeStyle = muted;
-      kx.lineWidth = lw + 2;
-      kx.beginPath();
-      kx.moveTo(x, top);
-      kx.lineTo(x, top + len);
-      kx.stroke();
-      const parts = cols.length || 1;
-      for (let k = 0; k < parts; k++) {
-        const rgb = cols[k];
-        kx.strokeStyle = rgb ? `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` : muted;
-        kx.lineWidth = lw;
-        kx.beginPath();
-        kx.moveTo(x, top + (len * k) / parts);
-        kx.lineTo(x, top + (len * (k + 1)) / parts);
-        kx.stroke();
+      // a gentle sway at the tip, the same law for every cord and smaller than the gap, so no two cords ever cross
+      const sw = amp * Math.sin(t * 1.1 + i * 0.9);
+      for (let k = 0; k < CORD_PTS; k++) {
+        const f = k / (CORD_PTS - 1);
+        rx[k] = x + sw * f ** 1.5;
+        ry[k] = top + len * f;
       }
+      painter.paintOn(kx, rx, ry, CORD_PTS, i, 1, lw);
     });
     kx.setLineDash([]);
     kx.lineCap = 'round';
@@ -398,6 +402,23 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
       else kick();
     },
   };
+  // the khipu sways while it is on screen (its own loop: the histogram loop stops when the drop ends)
+  let kraf = 0;
+  let kOn = false;
+  const sway = (t: number): void => {
+    kraf = 0;
+    drawKhipu(t);
+    if (kOn && !document.hidden) kraf = requestAnimationFrame(sway);
+  };
+  if (!reduced && 'IntersectionObserver' in window) {
+    new IntersectionObserver((es) => {
+      kOn = es.some((e) => e.isIntersecting);
+      if (kOn && !kraf) kraf = requestAnimationFrame(sway);
+    }).observe(khipu);
+    document.addEventListener('visibilitychange', () => {
+      if (kOn && !document.hidden && !kraf) kraf = requestAnimationFrame(sway);
+    });
+  }
   frame(now());
   return api;
 }
