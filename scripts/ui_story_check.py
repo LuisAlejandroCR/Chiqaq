@@ -28,6 +28,9 @@
 # Word rule approved by the project lead on 29-nov: a word is a token with at least one letter (digits and signs such as
 # 400, +, = do not count); zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF) are word breaks. The cap is
 # measured at every game step (0 to 3), not only at one.
+# Round 3 (29-nov): canvas labels never overlap each other nor the zoom buttons, sampled over time at every game step
+# and at 375 and 1440; each "n · value" label sits next to its own cord; "+ knot" pressed past the goal adds nothing;
+# after the last knot the keyboard focus lands on a visible control of the scene (not on BODY).
 # Hardened 29-nov after the independent validation: sentences (>= 3 words) hidden in .sr-only count; the three game steps are written
 # on screen; canvas labels >= 14 px; old chapters keep their explanation layers visible; no CSP filter while playing;
 # knot steppers sit next to their cords; the skip link goes to scene 1; the rail guide is not cut at 1440x900.
@@ -496,7 +499,7 @@ def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     if over.count() and over.is_visible() and over.is_enabled():
         over.click()
         page.wait_for_timeout(200)
-    check(f"{tag} S14 '+ knot' stops at the goal", re.sub(r"\\s", "", text(page, f"{SCENE} [data-story-total='left']")) == left,
+    check(f"{tag} S14 '+ knot' stops at the goal", re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='left']")) == left,
           text(page, f"{SCENE} [data-story-total='left']"))
     check(f"{tag} S14 knotting by hand reaches 2000 / 1880 and step 3", left == "2000" and right == "1880" and st == 2,
           f"{left}/{right} step={st}")
@@ -536,11 +539,73 @@ def run_tap(browser, url: str, w: int, h: int, tag: str) -> None:
                 page.mouse.click(pt["x"], pt["y"])
                 page.wait_for_timeout(200)
     page.wait_for_timeout(500)
-    left = re.sub(r"\\s", "", text(page, f"{SCENE} [data-story-total='left']"))
-    right = re.sub(r"\\s", "", text(page, f"{SCENE} [data-story-total='right']"))
+    left = re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='left']"))
+    right = re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='right']"))
     st = (probe(page) or {}).get("step")
     check(f"{tag} S20 tapping cords 25 and 11 knots them up to the goal (2000 / 1880) and opens step 3",
           left == "2000" and right == "1880" and st == 2, f"{left}/{right} step={st}")
+    page.context.close()
+
+
+def label_trouble(page) -> list[str]:
+    return page.evaluate("""() => { const s = window.__chiqaqStage; if (!s || !s.labels) return ['no labels()'];
+      const L = s.labels(); const bad = [];
+      const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (hit(L[i], L[j])) bad.push(L[i].text + ' x ' + L[j].text);
+      for (const z of document.querySelectorAll('[data-story-zoom]')) { const r = z.getBoundingClientRect();
+        for (const l of L) if (hit(l, r)) bad.push(l.text + ' x zoom'); }
+      for (const l of L) { const m = /^(\\d+)/.exec(l.text); if (!m || !s.screen) continue; const pt = s.screen(+m[1]);
+        if (pt && Math.abs((l.left + l.right) / 2 - pt.x) > 80) bad.push(l.text + ' far from its cord'); }
+      return bad.slice(0, 4); }""")
+
+
+def run_labels(browser, url: str, w: int, h: int, tag: str) -> None:
+    """S21 - labels stay apart over time at every game step; S22 - the knot cap and the keyboard focus."""
+    page = new_page(browser, "es", w, h)
+    load(page, url, "es")
+    page.locator(STAGE).first.scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+    if probe(page) is None:
+        check(f"{tag} S21 probe ready", False)
+        page.context.close()
+        return
+    seen = []
+
+    def sample(n=12):
+        for _ in range(n):
+            seen.extend(label_trouble(page))
+            page.wait_for_timeout(110)
+
+    sample()
+    page.locator(f"{SCENE} .story-go").first.click()
+    page.wait_for_timeout(700)
+    sample()
+    plus25 = page.locator(f"{SCENE} [data-story-knot='25'][data-dir='+']").first
+    plus11 = page.locator(f"{SCENE} [data-story-knot='11'][data-dir='+']").first
+    for _ in range(7):
+        if plus25.count() and plus25.is_enabled():
+            plus25.click()
+            page.wait_for_timeout(100)
+    left_after = re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='left']"))
+    check(f"{tag} S22 '+ knot' pressed past the goal stops at it", left_after == "2000", left_after)
+    sample(6)
+    if plus11.count():
+        plus11.focus()
+        for _ in range(4):
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(150)
+    page.wait_for_timeout(400)
+    focus = page.evaluate("""() => { const a = document.activeElement; if (!a || a === document.body) return 'BODY';
+      const r = a.getBoundingClientRect(); return (a.closest('section#scene-1') && r.width > 0 && !a.disabled) ? 'ok' : a.tagName; }""")
+    check(f"{tag} S22 after the last knot the keyboard focus stays on a visible control of the scene", focus == "ok", focus)
+    sample()
+    ver = page.locator(f"{SCENE} .story-verify").first
+    if ver.count() and ver.is_visible():
+        ver.click()
+        page.wait_for_timeout(1500)
+        sample()
+    check(f"{tag} S21 canvas labels never overlap each other or the zoom buttons, and sit by their cord", seen == [],
+          str(sorted(set(seen))[:4]))
     page.context.close()
 
 
@@ -591,6 +656,8 @@ def main() -> int:
                 run_game(browser, a.url, lang, w, h, f"{a.browser}-{lang}-{w}-game")
         run_tap(browser, a.url, 1440, 900, f"{a.browser}-tap-1440")
         run_tap(browser, a.url, 375, 812, f"{a.browser}-tap-375")
+        for lw, lh in ((1440, 900), (375, 812)):
+            run_labels(browser, a.url, lw, lh, f"{a.browser}-labels-{lw}")
         run_dark(browser, a.url)
         run_reduced(browser, a.url)
         browser.close()
