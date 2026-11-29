@@ -1,0 +1,87 @@
+/* story5.css: scene 5 ("Go on", what it means and how it was computed): its place as the last row of the rail's frame, the two-mode
+   switch, the closest khipu, the four open problems, the calls to action, the data path with its records, the four weights, the
+   finding cards, the Colab chip and the folded A-Z glossary. Panels, levels, the source "i" and the reading come from story.css,
+   story2.css and story3.css; colors are the page tokens, so the dark theme follows. */
+
+/* the frame: scene 5 is the last row of the right column; the sticky rail spans every scene row */
+#scene-5 { margin-top: 56px; }
+@media (min-width: 1024px) {
+  .story-frame > .story-rail { grid-row: 1 / span 5; }
+  .story-frame > #scene-5 { grid-column: 2; }
+  /* the sticky rail ends with the frame: scene 5 is at least a viewport tall, so the rail (at most a viewport minus the header)
+     keeps its step badge under the header while the scene is in view */
+  .story-frame > #scene-5 { min-height: 100vh; }
+}
+
+.story5-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.story5-block[hidden] { display: none; }
+.story5-reading { margin-top: 0; font: 500 1.2rem/1.45 var(--font-display); }
+
+/* a card with its source "i" at the top right */
+.story5-card, .story5-near, .story5-todo { position: relative; }
+.story5-near { margin: 12px 0 0; padding: 10px 44px 10px 12px; border-left: 4px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--surface)); }
+.story5-near-text { margin: 0; font-size: 1rem; line-height: 1.45; color: var(--ink); }
+.story5-near > .story-src-note, .story5-todo > .story-src-note, .story5-card > .story-src-note { margin: 8px 0 0; }
+
+.story5-todos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.story5-todo { padding: 8px 44px 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.story5-todo-text { margin: 0; min-height: 28px; font-size: 1rem; line-height: 1.4; color: var(--ink); }
+
+/* calls to action: 48 px pills, one filled and two outlined */
+.story5-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.story5-go { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 44px; padding: 0 20px; border: 1.5px solid var(--purple); border-radius: 999px; background: var(--purple); color: var(--on-purple); font: 600 1.05rem/1 var(--font-display); text-decoration: none; }
+.story5-go:hover { background: color-mix(in srgb, var(--purple) 86%, var(--ink)); }
+.story5-go--ghost { background: none; color: var(--purple-ink); border-color: var(--purple-ink); }
+.story5-go--ghost:hover { background: var(--purple-soft); }
+.story5-open { margin: 12px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-muted); }
+
+/* the data path: a vertical cord with a knot per step, each with its record in mono */
+.story5-pipebox { padding-right: 44px; }
+.story5-pipe { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 6px; }
+.story5-pipe::before { content: ''; position: absolute; left: 10px; top: 10px; bottom: 10px; width: 3px; background: var(--line); }
+.story5-pipe li { position: relative; padding: 2px 0 4px 34px; }
+.story5-pipe li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 17px; height: 17px; border-radius: 50%; background: var(--surface); border: 3px solid var(--gold); box-sizing: border-box; }
+.story5-pipe b { display: block; font-weight: 500; line-height: 1.35; }
+.story5-rec { display: block; font-size: 0.875rem; line-height: 1.4; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+.story5-colab { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 44px; margin-top: 12px; padding: 6px 16px; border: 1.5px dashed var(--purple-ink); border-radius: 22px; font-size: 1rem; line-height: 1.3; color: var(--ink-muted); }
+.story5-colab b { color: var(--purple-ink); font-weight: 600; }
+.story5-colab a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--purple-ink); }
+
+/* the weights */
+.story5-wbox { padding-right: 44px; }
+.story5-weights { display: grid; gap: 6px; }
+.story5-weight { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 10px; font-size: 1rem; }
+.story5-weight-bar { display: block; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--line) 60%, transparent); overflow: hidden; }
+.story5-weight-bar span { display: block; height: 100%; background: var(--purple); border-radius: 7px; }
+.story5-weight .mono { font-size: 1rem; font-weight: 500; }
+.story5-wline { margin: 8px 0 0; font-size: 1rem; line-height: 1.4; color: var(--ink-muted); }
+
+/* the findings */
+.story5-finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.story5-find { padding: 8px 44px 10px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
+.story5-find > .story-src-note { grid-column: 1 / -1; }
+.story5-big { display: block; font: 500 1.4rem/1.25 var(--font-display); color: var(--ink); overflow-wrap: anywhere; }
+.story5-find-l { display: block; font-size: 1rem; line-height: 1.3; color: var(--ink-muted); }
+@media (max-width: 420px) { .story5-finds { grid-template-columns: minmax(0, 1fr); } }
+
+/* the glossary, folded at the foot */
+.story5-gloss { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.story5-gloss summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; color: var(--purple-ink); font: 600 1.05rem var(--font-display); list-style: none; }
+.story5-gloss summary::-webkit-details-marker { display: none; }
+.story5-gloss summary::before { content: '\25B8'; width: 1em; text-align: center; transition: transform 0.15s; }
+.story5-gloss[open] summary::before { transform: rotate(90deg); }
+.story5-gloss-list { margin: 4px 0 0; display: grid; gap: 8px; }
+.story5-gloss-list dt { font-weight: 600; }
+.story5-gloss-list dd { margin: 0; font-size: 1rem; line-height: 1.4; color: var(--ink-muted); }
+@media (prefers-reduced-motion: reduce) { .story5-gloss summary::before { transition: none; } }
+
+/* phone: the rail sits above the scenes, so the guide's bubbles of every scene share one cell (the tallest sets its height); a
+   change of scene swaps which one is seen without moving the page under a scroll in progress (WebKit stops a smooth scroll on a
+   layout shift above it) */
+@media (max-width: 1023px) {
+  #story-rail .story-guide { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; }
+  #story-rail .story-guide > .story-face { grid-column: 1; grid-row: 1; }
+  #story-rail .story-guide > .story-bubble { grid-column: 2; grid-row: 1; }
+  #story-rail .story-guide > .story-bubble[hidden] { display: block; visibility: hidden; }
+}
