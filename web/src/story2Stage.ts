@@ -2,8 +2,10 @@
 // outlined cords in their real colors, knots as beads, the tie bead, the oval long knot, a gentle sway that never leaves the lane) and
 // its gold group bars (signature.ts): level 1 opens the spatial gaps (S1), level 2 lights the color runs (S2), level 3 shows the
 // blocks. A picked block keeps its cords and dims the rest. The travel from scene 1 brings the cords in by groups, tied to the scroll.
+// "See data" off leaves only the image (bars, sums and names under the khipu hidden); a touched or focused group is lit (setGroup).
 // Publishes a read-only probe at window.__chiqaqStage2 that reads what the canvas draws: lane is the anchor of the cord, x its tip,
-// visible whether the last painted frame drew it, emph whether it is emphasized, labelPx the smallest font of the labels on the stage.
+// visible whether the last painted frame drew it, emph whether it is emphasized, lit whether it is in the lit group, labelPx the
+// smallest font of the labels on the stage (null when none is shown), group the lit group, screen(order) a viewport point on a cord.
 import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { NAME_PX, drawGroupOverlay } from './signature';
@@ -20,8 +22,23 @@ export interface Stage2Text {
   blocks: { st: string; lo: string };
 }
 
+/** A group of the khipu at the current level: its cords (orders from..to) and its sum. */
+export interface Group2 {
+  level: Level2;
+  from: number;
+  to: number;
+  sum: number | null;
+}
+
 export interface Stage2 {
   canvas: HTMLCanvasElement;
+  setData(on: boolean): void;
+  /** index of the cord nearest to a viewport x (within one cell), or -1 */
+  cordAt(clientX: number): number;
+  /** the group of cord index i at the current level (null at level 3) */
+  groupOf(i: number): Group2 | null;
+  setGroup(g: Group2 | null): void;
+  readonly group: Group2 | null;
   setLevel(l: Level2): void;
   pickBlock(b: Block | null): void;
   setTravel(p: number): void;
@@ -61,12 +78,16 @@ export function mountStage2(host: HTMLElement, view: KhipuView, text: Stage2Text
   const names = document.createElement('canvas');
   names.className = 'story2-names';
   names.setAttribute('aria-hidden', 'true');
+  overlay.dataset.story2Labels = '';
+  names.dataset.story2Labels = '';
   kc.track.append(overlay, names);
 
   let level: Level2 = 1;
   let picked: Block | null = null;
   let travel = 1;
   let zoom = 1;
+  let dataOn = false;
+  let lit: Group2 | null = null;
   const started = view.cords.map(() => true);
 
   const S1 = view.groups.filter((g) => g.seg === 'S1');
@@ -100,12 +121,22 @@ export function mountStage2(host: HTMLElement, view: KhipuView, text: Stage2Text
     const h = drawGroupOverlay(overlay, kc, groupsFor(level), level === 1, animate && !reduced, 40, names);
     overlay.style.top = `${kc.height}px`;
     names.style.top = `${kc.height}px`;
-    kc.track.style.height = `${kc.height + Math.max(120, h)}px`;
+    // "See data" off: only the image; the room under the khipu closes too, so no empty band is left
+    kc.track.style.height = `${kc.height + (dataOn ? Math.max(120, h) : 8)}px`;
+    overlay.style.display = names.style.display = dataOn ? '' : 'none';
     overlay.style.opacity = names.style.opacity = landed() ? '1' : '0';
   }
 
+  const segOf = (l: Level2): typeof S1 | null => (l === 1 ? S1 : l === 2 ? S2 : null);
+  function groupOf(i: number): Group2 | null {
+    const order = view.cords[i]?.order;
+    const g = segOf(level)?.find((x) => order >= x.from && order <= x.to);
+    return g ? { level, from: g.from, to: g.to, sum: g.sum } : null;
+  }
+
   function dims(): void {
-    if (picked) kc.setDim(new Set(view.cords.filter((c) => blockOf(c.order) === picked).map((c) => c.order)));
+    if (lit) kc.setDim(new Set(view.cords.filter((c) => c.order >= lit!.from && c.order <= lit!.to).map((c) => c.order)));
+    else if (picked) kc.setDim(new Set(view.cords.filter((c) => blockOf(c.order) === picked).map((c) => c.order)));
     else if (level === 2) kc.setDim(new Set(view.cords.filter((c) => local(c.order)).map((c) => c.order)));
     else kc.setDim(null);
   }
@@ -133,12 +164,22 @@ export function mountStage2(host: HTMLElement, view: KhipuView, text: Stage2Text
     },
     /** smallest font (CSS px) of the labels drawn on the stage now; null when it shows none */
     get labelPx(): number | null {
+      if (!dataOn) return null;
       const px = [...overlay.querySelectorAll('text')].map((e) => parseFloat(getComputedStyle(e).fontSize)).filter((n) => n > 0);
       if (names.width > 0 && overlay.childElementCount) px.push(NAME_PX);
       return px.length ? Math.min(...px) : null;
     },
     get travel(): number {
       return travel;
+    },
+    get group(): Group2 | null {
+      return lit;
+    },
+    screen(order: number): { x: number; y: number } | null {
+      const i = view.cords.findIndex((c) => c.order === order);
+      if (i < 0) return null;
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + kc.anchorX(i), y: r.top + r.height * 0.45 };
     },
     cords: (): { order: number; lane: number; x: number; z: number; visible: boolean; block: Block; emph: boolean }[] =>
       view.cords.map((c, i) => ({
@@ -149,6 +190,7 @@ export function mountStage2(host: HTMLElement, view: KhipuView, text: Stage2Text
         visible: kc.drawn(i),
         block: blockOf(c.order),
         emph: picked !== null && blockOf(c.order) === picked,
+        lit: lit !== null && c.order >= lit.from && c.order <= lit.to,
       })),
   };
   Object.defineProperty(window, '__chiqaqStage2', { value: probe, configurable: true });
@@ -156,13 +198,41 @@ export function mountStage2(host: HTMLElement, view: KhipuView, text: Stage2Text
   apply(false);
   return {
     canvas,
+    get group() {
+      return lit;
+    },
+    setData(on) {
+      dataOn = on;
+      drawLabels(false);
+    },
+    groupOf,
+    cordAt(clientX) {
+      const x = clientX - canvas.getBoundingClientRect().left;
+      let best = -1;
+      let bd = Infinity;
+      view.cords.forEach((_, i) => {
+        const d = Math.abs(kc.anchorX(i) - x);
+        if (d < bd) {
+          bd = d;
+          best = i;
+        }
+      });
+      return bd <= kc.cellWidth ? best : -1;
+    },
+    setGroup(g) {
+      lit = g;
+      if (g) picked = null;
+      dims();
+    },
     setLevel(l) {
       if (l === level) return;
       level = l;
+      lit = null;
       apply(true);
     },
     pickBlock(b) {
       picked = b;
+      if (b) lit = null;
       dims();
     },
     setTravel(p) {

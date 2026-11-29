@@ -1,6 +1,6 @@
 // story1.ts: scene 1 ("Learn") of the storytelling: the "Challenge 1" rail (index of the five scenes, with the guide and its hints),
 // the "See results" skip, the play panel (3D khipu of QU1001 by levels, map-like zoom and the game played by hand: drag cord 13,
-// knot 25 and 11 with steppers, verify the sums) and the challenge panel ("How it is read" and the history timeline).
+// knot 25 and 11 with steppers, verify the sums; a line under it says it is a 3D model that turns) and the challenge panel ("How it is read" and the history timeline).
 import type { Corpus, KhipuView } from './types';
 import { el } from './util';
 import { getLang, t } from './i18n';
@@ -316,7 +316,10 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const go = el('button', 'story-go');
   go.type = 'button';
   game.append(steps, tot, note, sum, go);
-  play.append(el('h2', 'story-tag', t(k('story.play'))), levels, box, knotsRow, status, withLink('story-credit', t(k('story.credit')), t(k('story.credit.link')), MODEL_URL), game);
+  // one short line under the stage (after the knot steppers, which sit right under their cords): it is a 3D model that turns (the canvas's own name says the same to a screen reader)
+  const turn = el('p', 'story-turn', t(k('story.turn')));
+  turn.dataset.storyTurn = '';
+  play.append(el('h2', 'story-tag', t(k('story.play'))), levels, box, knotsRow, turn, status, withLink('story-credit', t(k('story.credit')), t(k('story.credit.link')), MODEL_URL), game);
 
   if (!model || !cords.length) {
     box.replaceWith(el('p', 'story-nodata', t(k('story.nodata'))));
@@ -338,7 +341,7 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
       {
         noKnots: t(k('story.noKnots')),
         more: (c) => t(k('story.more'), { n: c }),
-        idle: t(k('story.idle')),
+        idle: '', // the line under the stage and the canvas's name already say how to choose a cord
         picked: (order, value) => (value ? t(k('story.picked'), { order, value }) : t(k('story.picked.none'), { order })),
         knotHint: t(k('story.knot.hint')),
       },

@@ -44,6 +44,8 @@
 .story-stage:active { cursor: grabbing; }
 :root[data-theme='dark'] .story-stage { --st-bar: #5b5045; --st-dash: #6d6256; --st-outline: #f1eadf; --st-sel: #ee7a8e; --st-ink: #a89c8d; }
 .story-nodata { color: var(--ink-muted); }
+/* round 2: the line that says the khipu is a 3D model that turns, right under the stage and its knot steppers */
+.story-turn { margin: 2px 0 0; font-size: 1rem; line-height: 1.4; color: var(--ink); }
 .story-credit { margin: 6px 0 10px; font-size: 1rem; line-height: 1.4; color: var(--ink-muted); }
 .story-credit a { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; color: var(--purple-ink); text-underline-offset: 3px; }
 
@@ -252,3 +254,10 @@ html body #story-rail.story-rail.soft-card .rail-kicker { display: inline !impor
   .story-frame .story-stage { height: 250px; }
   .story-frame .story-skip { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; }
 }
+
+/* round 2: the cards and images of the five scenes appear when they enter the screen (storyReveal.ts adds .rv-wait, then .rv-in).
+   Only elements the module registered are hidden; with reduced motion the module never hides anything, and this rule backs it. */
+html.story-rv .rv-wait { opacity: 0; transform: translateY(12px); }
+html.story-rv .rv-wait.rv-in { opacity: 1; transform: none; transition: opacity 0.4s ease, transform 0.4s ease; transition-delay: calc(var(--rv-i, 0) * 60ms); }
+html.story-rv .rv-wait.rv-instant { transition: none; }
+@media (prefers-reduced-motion: reduce) { html.story-rv .rv-wait { opacity: 1; transform: none; transition: none; } }
