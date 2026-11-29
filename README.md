@@ -1,5 +1,5 @@
 <!-- README.md: portada bilingüe de Chiqaq (español primero, inglés después): pregunta, nivel, resultado,
-     límites, cómo correrlo, uso de IA, referencias y contribuidores. No contiene la regla (PREREGISTRO.md),
+     límites, cómo correrlo, uso de IA, referencias y equipo. No contiene la regla (PREREGISTRO.md),
      el diseño (DESIGN.md), los criterios de aceptación (docs/specs/) ni el despliegue (docs/deploy.md). -->
 
 <p align="center">
@@ -294,11 +294,18 @@ Sources of the Huánuco model and of the historical context shown in the web exp
 
 Machine-readable citation: [`CITATION.cff`](CITATION.cff). Summary for agents: [`llms.txt`](https://chiqaq.pages.dev/llms.txt).
 
-## Contributors · Contribuidores
+## Team · Equipo
 
-<a href="https://github.com/LuisAlejandroCR/Chiqaq/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=LuisAlejandroCR/Chiqaq" alt="Contributors to Chiqaq">
-</a>
+<table>
+  <tr>
+    <td align="center" width="200"><a href="https://github.com/LuisAlejandroCR"><img src="https://github.com/LuisAlejandroCR.png?size=120" width="80" alt="LuisAlejandroCR"><br><b>Luis Cardenas</b></a><br><sub>@LuisAlejandroCR</sub></td>
+    <td>Análisis y regla preregistrada, pipeline, web, notebook y firmware.<br><i>Analysis and preregistered rule, pipeline, web explorer, notebook and firmware.</i></td>
+  </tr>
+  <tr>
+    <td align="center" width="200"><a href="https://github.com/vale34villa1"><img src="https://github.com/vale34villa1.png?size=120" width="80" alt="vale34villa1"><br><b>Valeria Villacorta</b></a><br><sub>@vale34villa1</sub></td>
+    <td>Pitch, presentación, pruebas de la web y revisión general.<br><i>Pitch, slide deck, web testing and overall review.</i></td>
+  </tr>
+</table>
 
 ## License
 
