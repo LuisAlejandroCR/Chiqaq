@@ -25,6 +25,8 @@ SHUFFLE_PHRASE = {
     "es": re.compile(r"cuerdas barajadas.{0,60}1\.?000 veces", re.I | re.S),
     "en": re.compile(r"cords shuffled.{0,60}1,000 times", re.I | re.S),
 }
+RECORDED_RE = {"es": re.compile(r"orden registrado", re.I), "en": re.compile(r"recorded order", re.I)}
+SHUFFLED_RE = {"es": re.compile(r"orden mezclado", re.I), "en": re.compile(r"shuffled order", re.I)}
 OLD_HEADER_LABEL = {"es": "Orden de las cuerdas", "en": "Cord order"}
 
 results: list[tuple[str, bool, str]] = []
@@ -60,8 +62,8 @@ def active(page) -> int:
 
 
 def signal_pixels(page, index: int, n: int = 26) -> tuple[int, int, float]:
-    """Reduced-motion cords hang straight. Pixels near the --signal color on the hero canvas, in css px:
-    (total, outside the x strip of cord `index`, bbox width of the colored pixels)."""
+    """Pixels near the --signal color on the hero canvas, in css px:
+    (total, outside the lane (the cell-wide x strip) of cord `index`, bbox width of the colored pixels)."""
     sig = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--signal').trim()")
     probe = page.evaluate(
         "(c)=>{const d=document.createElement('i');d.style.color=c;document.body.append(d);const v=getComputedStyle(d).color;d.remove();return v}",
@@ -76,15 +78,11 @@ def signal_pixels(page, index: int, n: int = 26) -> tuple[int, int, float]:
     im = Image.open(io.BytesIO(shot)).convert("RGB")
     scale = im.width / cssw
     px = im.load()
-    cb = page.locator(CANVAS).first.bounding_box()
-    tb = page.locator("#ch0 .khipu-tag").first.bounding_box()  # the value chip is page DOM drawn over the canvas: not part of the canvas pixels
-    skip = (tb["x"] - cb["x"] - 2, tb["y"] - cb["y"] - 2, tb["x"] - cb["x"] + tb["width"] + 2, tb["y"] - cb["y"] + tb["height"] + 2) if tb else (0, 0, 0, 0)
     xs = [
         x / scale
         for y in range(im.height)
         for x in range(im.width)
-        if abs(px[x, y][0] - r) + abs(px[x, y][1] - g) + abs(px[x, y][2] - b) < 60
-        and not (skip[0] <= x / scale <= skip[2] and skip[1] <= y / scale <= skip[3])
+        if abs(px[x, y][0] - r) + abs(px[x, y][1] - g) + abs(px[x, y][2] - b) < 40
     ]
     if not xs:
         return 0, 0, 0.0
@@ -115,6 +113,8 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
         page.wait_for_timeout(700)
         n2 = active(page)
         check(f"U2 {tag}: level 2 shows the two blocks (more than level 1, fewer than 26)", n1 < n2 < 26, f"data-active-cords={n2}")
+        note2 = page.locator("#ch0 .khipu-level-note").inner_text()
+        check(f"U2 {tag}: level 2 explains why cords 22-24 are left out", bool(re.search(r"22–24", note2)) and bool(re.search(r"residual", note2, re.I)), note2[:120])
         btns.nth(2).click()
         page.wait_for_timeout(700)
         n3 = active(page)
@@ -134,6 +134,31 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     page.wait_for_timeout(200)
     idx2 = page.locator(CANVAS).first.get_attribute("data-selected-index")
     check(f"U2 {tag}: next arrow moves the selection", idx is not None and idx2 is not None and int(idx2) == int(idx) + 1, f"{idx}->{idx2}")
+    page.wait_for_timeout(300)  # the selected cord settles to rest within 250 ms; measure after that
+    count, outside, width = signal_pixels(page, int(idx2)) if idx2 is not None else (0, 0, 0.0)
+    check(
+        f"U2 {tag}: keyboard selection draws 0 px of the selection color outside the lane of its cord (cords swinging)",
+        idx2 is not None and count > 0 and outside == 0,
+        f"index={idx2} pixels={count} outside={outside}",
+    )
+    frame_w = page.evaluate(f"document.querySelector('{CANVAS}').closest('.khipu-frame').clientWidth")
+    cell = max(28.0, (frame_w - 56) / 26)
+    cb = page.locator(CANVAS).first.bounding_box()
+    page.keyboard.press("Escape")
+    hidx = None
+    if idx2 is not None:
+        cx = cb["x"] + (cb["width"] - 26 * cell) / 2 + (int(idx2) + 0.5) * cell
+        page.mouse.move(cx, cb["y"] + 22)
+        page.wait_for_timeout(300)
+        hidx = page.locator(CANVAS).first.get_attribute("data-selected-index")
+    count, outside, width = signal_pixels(page, int(hidx)) if hidx is not None else (0, 0, 0.0)
+    check(
+        f"U2 {tag}: hover selection draws 0 px of the selection color outside the lane of its cord (cords swinging)",
+        hidx is not None and count > 0 and outside == 0,
+        f"index={hidx} pixels={count} outside={outside}",
+    )
+    page.mouse.move(5, 5)
+    page.locator(CANVAS).first.focus()
     page.keyboard.press("Enter")
     page.wait_for_timeout(300)
     label = page.locator("#ch0 .khipu-tag")
@@ -161,7 +186,7 @@ def run_reduced(browser, url: str, lang: str) -> None:
     idx = page.locator(CANVAS).first.get_attribute("data-selected-index")
     count, outside, width = signal_pixels(page, int(idx)) if idx is not None else (0, 0, 0.0)
     check(
-        f"U2 {lang}: selection color only in the strip of the selected cord, as a thin halo (no full-height rectangle)",
+        f"U2 {lang}: reduced motion, selection color only in the strip of the selected cord, as a thin halo (no full-height rectangle)",
         idx is not None and count > 0 and outside == 0 and width <= 16,
         f"index={idx} pixels={count} outside={outside} width={width:.1f}px",
     )
@@ -194,12 +219,16 @@ def run_shuffle(browser, url: str, lang: str, w: int, h: int) -> None:
         cv = page.locator("#ch4 canvas.khipu-canvas").first
         page.locator("#ch4 .chance-actions button").nth(1).click()  # skip the intro replay: the final order is the recorded one
         page.wait_for_timeout(400)
+        off_label = cv.get_attribute("aria-label") or ""
+        check(f"U9 {tag}: not pressed, the canvas name says recorded order", bool(RECORDED_RE[lang].search(off_label)) and not SHUFFLED_RE[lang].search(off_label), off_label)
         before = cv.get_attribute("data-order")
         btn.click()
         page.wait_for_timeout(1500)
         after = cv.get_attribute("data-order")
         check(f"U9 {tag}: pressing the button changes the cord order of QU1001", before is not None and after is not None and before != after, f"{before} -> {after}")
         check(f"U9 {tag}: aria-pressed becomes true", btn.get_attribute("aria-pressed") == "true")
+        on_label = cv.get_attribute("aria-label") or ""
+        check(f"U9 {tag}: pressed, the canvas name says shuffled order", bool(SHUFFLED_RE[lang].search(on_label)) and not RECORDED_RE[lang].search(on_label), on_label)
         btn.click()
         page.wait_for_timeout(1500)
         check(f"U9 {tag}: pressing again restores the recorded order", cv.get_attribute("data-order") == before and btn.get_attribute("aria-pressed") == "false")
