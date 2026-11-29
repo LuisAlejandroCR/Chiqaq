@@ -22,7 +22,8 @@
 #   [data-story-zoom="in|out|reset"] - zoom buttons over the stage; probe.zoom; plain wheel scrolls the page, Ctrl+wheel zooms
 #   window.__chiqaqStage.screen(order) -> {x, y} viewport CSS px of the middle of a cord; probe.step = game step (0..3)
 #   [data-story-knot="25|11"][data-dir="+|-"] - knot steppers of step 2; .story-verify + .story-sum - step 3 sum lines
-#   [data-story-timeline] li (>= 5)  - level 2 "history" of scene 1, each item with a source link
+#   [data-story-timeline] li (>= 5)  - level 2 "history" of scene 1, each item with a source link and an inline
+#                                      svg[aria-hidden] drawing of its own (approved 29-nov; no raster images)
 #   header: two button.flagbtn with svg.flag, button.theme-btn; no progress cord (button.stop), no global explanation
 #           toggle and no Real/Mezclado switch
 from __future__ import annotations
@@ -380,6 +381,10 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     srcs = page.locator("[data-story-timeline] li a[href^='http']").count()
     check(f"{tag} S18 timeline with >= 5 milestones, each with a source link", n_tl >= 5 and srcs >= n_tl,
           f"items={n_tl} links={srcs}")
+    pics = page.locator("[data-story-timeline] li svg[aria-hidden='true']").count()
+    raster = page.locator("[data-story-timeline] li img").count()
+    check(f"{tag} S18 each milestone has its own drawn illustration (inline SVG, no raster image)",
+          n_tl >= 5 and pics >= n_tl and raster == 0, f"svg={pics} img={raster} items={n_tl}")
 
     # S11 - clean page.
     sw = page.evaluate("document.documentElement.scrollWidth")
