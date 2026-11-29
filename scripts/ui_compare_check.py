@@ -234,6 +234,33 @@ def run(browser, base: str, lang: str, w: int, h: int, docs: dict) -> None:
     ctx.close()
 
 
+def run_self(browser, base: str, lang: str) -> None:
+    """A is the model itself: comparing it against QU1001 is disabled with a note; the comparison code is a lazy chunk."""
+    tag = f"{lang} self"
+    logs: list[str] = []
+    reqs: list[str] = []
+    ctx, page = new_page(browser, lang, 1440, 900, logs, reqs)
+    page.goto(base + "/", wait_until="load")
+    page.wait_for_selector("#ask-q", state="attached", timeout=20000)
+    page.wait_for_timeout(1500)
+    check(f"[{tag}] first load does not fetch the comparison chunk", not any("compareView" in u for u in reqs), str([u for u in reqs if "compareView" in u]))
+    page.fill("#ask-q", "QU1001")
+    page.wait_for_selector("#search .sr-card button.cmp-start", timeout=15000)
+    page.locator("#search .sr-card", has_text="QU1001").first.locator("button.cmp-start").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#compare:not([hidden]) [data-role='a-id']", timeout=15000)
+    check(f"[{tag}] opening the comparison fetches the chunk", any("compareView" in u for u in reqs))
+    btn = page.locator("#compare button[data-mode='model']")
+    check(f"[{tag}] against QU1001 is aria-disabled when A is QU1001", btn.get_attribute("aria-disabled") == "true")
+    note = page.locator("#compare [data-role='self-note']")
+    check(f"[{tag}] a note says A is already the model", note.count() == 1 and note.is_visible() and len(note.inner_text()) > 10)
+    btn.click()
+    page.wait_for_timeout(500)
+    check(f"[{tag}] clicking the disabled option compares nothing", page.locator("#compare table.cmp-table").count() == 0)
+    check(f"[{tag}] console without errors", not logs, "; ".join(logs)[:200])
+    ctx.close()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
@@ -260,6 +287,11 @@ def main() -> int:
                     run(browser, base, lang, w, h, docs)
                 except Exception as e:  # a crash is a failure, never a silent skip
                     check(f"[{lang} {w}] crashed", False, f"{type(e).__name__}: {str(e)[:200]}")
+        for lang in ("es", "en"):
+            try:
+                run_self(browser, base, lang)
+            except Exception as e:
+                check(f"[{lang} self] crashed", False, f"{type(e).__name__}: {str(e)[:200]}")
         browser.close()
     bad = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(bad)} passed, {len(bad)} failed")
