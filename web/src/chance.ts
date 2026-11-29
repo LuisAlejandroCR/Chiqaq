@@ -37,7 +37,8 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   const right = el('div', 'hist');
 
   // ---- cords column ----
-  const heads = el('p', 'hdr-chance', t('chance.heading', { id: view.id, kh: view.kh ? ' · ' + view.kh : '' }));
+  const headParams = { id: view.id, kh: view.kh ? ' · ' + view.kh : '' };
+  const heads = el('p', 'hdr-chance', t('chance.headingRecorded', headParams));
   left.append(heads);
   // the shuffle control: "Shuffle the cords" swaps the recorded order of this khipu for a fixed permutation (seed 1549) and back
   const shuffleBox = el('div', 'khipu-shuffle');
@@ -49,8 +50,8 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   left.append(shuffleBox);
   const canvas = new KhipuCanvas(left, view, {
     height: 260,
-    label: t('chance.shuffledLabel', { id: view.id }),
-    ariaLabel: t('chance.canvasAria', { id: view.id, n: view.cords.length }),
+    label: view.id,
+    ariaLabel: t('chance.canvasAriaRecorded', { id: view.id, n: view.cords.length }),
     showReadout: false,
     minCell: 40,
     extraBottom: 36,
@@ -279,6 +280,9 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     complete(); // stops a running replay on the order in force, then moves to the other order
     shuffleOn = !shuffleOn;
     shuffleBtn.setAttribute('aria-pressed', String(shuffleOn));
+    // the names follow the button: recorded order while it is off, shuffled order while it is on
+    canvas.canvas.setAttribute('aria-label', t(shuffleOn ? 'chance.canvasAria' : 'chance.canvasAriaRecorded', { id: view.id, n: view.cords.length }));
+    heads.textContent = shuffleOn ? t('chance.heading', headParams) : t('chance.headingRecorded', headParams);
     canvas.setOrder(shuffleOn ? perm : null, 900);
   });
   finish(); // static default is the complete version
