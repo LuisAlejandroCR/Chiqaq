@@ -32,8 +32,6 @@ GRAPHIC_SELECTORS = {
     "figure": "figure with its chart; the caption is outside the data and counted separately via figcaption",
     "table": "data table (numbers, not prose)",
     "[data-graphic]": "region a role marks as a graphic",
-    ".reto-panel": "interactive exercise 'complete the khipu': its text is control labels and counters of the drawing, not prose",
-    "a.ask": "cover shortcut links (navigation controls fixed by the closing check); their size, contrast and target are still checked",
 }
 # Excluded from the size/contrast scan only: SVG chart marks. Their sizes follow the drawing scale, so they are listed
 # in the report (count) instead of failing the page.
