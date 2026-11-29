@@ -2,10 +2,10 @@
    basket cards with their source "i", the four reasons of level 2, the sealed-rule card and the approved reading. Panels, levels,
    the source "i", the "See data" switch and the way on come from story.css and story2.css; colors are the page tokens (dark follows). */
 
-:root { --s3-not: #4f6070; --s3-r2: #8a5f17; --s3-r3: #a37a2c; --s3-r4: #5c400f; }
-:root[data-theme='dark'] { --s3-not: #a9b8c6; --s3-r2: #e6be6e; --s3-r3: #f0d394; --s3-r4: #c4923a; }
+:root { --s3-brown: #98764f; --s3-not: #4f6070; --s3-r2: #8a5f17; --s3-r3: #a37a2c; --s3-r4: #5c400f; }
+:root[data-theme='dark'] { --s3-brown: #c9a26e; --s3-not: #a9b8c6; --s3-r2: #e6be6e; --s3-r3: #f0d394; --s3-r4: #c4923a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) { --s3-not: #a9b8c6; --s3-r2: #e6be6e; --s3-r3: #f0d394; --s3-r4: #c4923a; }
+  :root:not([data-theme='light']) { --s3-brown: #c9a26e; --s3-not: #a9b8c6; --s3-r2: #e6be6e; --s3-r3: #f0d394; --s3-r4: #c4923a; }
 }
 
 /* the frame: scene 3 sits under scene 2 in the right column; the sticky rail spans the three rows */

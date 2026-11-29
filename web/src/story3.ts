@@ -115,8 +115,8 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
     const bars = dataBars(
       'story3-data',
       [
-        ...BASKETS.map((b, i) => ({ label: t(k(`story3.b.${b}`)), value: counts[i], color: ['var(--signal)', 'var(--s3-not)', 'var(--gold)'][i] })),
-        ...rs.map((r) => ({ label: reasonText(r.key), value: r.n, color: 'var(--gold)' })),
+        ...BASKETS.map((b, i) => ({ label: t(k(`story3.b.${b}`)), value: counts[i], color: ['var(--signal)', 'var(--s3-brown)', 'var(--s3-not)'][i] })),
+        ...rs.map((r) => ({ label: reasonText(r.key), value: r.n, color: 'var(--s3-not)' })),
       ],
       t(k('story3.data.aria')),
     );
@@ -237,6 +237,25 @@ function scene3Rail(corpus: Corpus | null, counts: [number, number, number] | nu
     if (badge) badge.textContent = t('reto.step', { i: scene, n: items.length || 5 });
     if (name?.lastChild) name.lastChild.textContent = t(k(`story.p${scene}`));
   };
+  // the guide keeps the height of its tallest bubble, so showing the step 3 bubble never moves the page (measured before any paint)
+  const reserve = (): void => {
+    guideBox.style.minHeight = '';
+    const had = bubble3.isConnected;
+    if (!had) guideBox.append(bubble3);
+    const all = [...guideBox.querySelectorAll<HTMLElement>('.story-bubble')];
+    const prev = all.map((b) => b.hidden);
+    let max = 0;
+    for (const b of all) {
+      for (const x of all) x.hidden = x !== b;
+      max = Math.max(max, guideBox.getBoundingClientRect().height);
+    }
+    all.forEach((b, i) => (b.hidden = prev[i]));
+    if (!had) bubble3.remove();
+    guideBox.style.minHeight = `${Math.ceil(max)}px`;
+  };
+  reserve();
+  void document.fonts?.ready.then(reserve);
+  window.addEventListener('resize', reserve);
   let on = false;
   return () => {
     const vh = window.innerHeight;

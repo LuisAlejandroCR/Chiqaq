@@ -1,8 +1,8 @@
 // story3Stage.ts: the canvas of story scene 3: three baskets that fill with one little cord per khipu of corpus.json (S1) when the
 // stage comes into view, and before that the fall of the QU1001 cords from scene 2 (they shorten and drop into the baskets with the
 // common lateral sweep, tied to the scroll, inside the stage only). Both run only while the canvas is at least half on screen (the
-// fill clock stops when it leaves); the falling cords are clipped around the count over each basket. Reduced motion: full at once.
-// Publishes window.__chiqaqStage3 = {filled, labelPx, done}, counted from the very strokes and texts of the last frame drawn.
+// fill clock stops when it leaves). The canvas draws no text: the counts live in the cards under it. Reduced motion: full at once.
+// Publishes window.__chiqaqStage3 = {filled, labelPx: null, done, fall}, counted from the very strokes of the last frame drawn.
 import type { Rgb } from './types';
 import { FILL_MS, basketBoxes, cordBasket, fallProgress, fallScroll, fallingCord, gridStep, reasonOf, slot } from './story3Model';
 import type { Level3 } from './story3Model';
@@ -18,6 +18,8 @@ interface Probe {
   filled: [number, number, number];
   labelPx: number | null;
   done: boolean;
+  /** Drawn progress (0..1) of the fall of the QU1001 cords from scene 2 into the baskets. */
+  fall: number;
 }
 
 declare global {
@@ -25,8 +27,6 @@ declare global {
     __chiqaqStage3?: Probe;
   }
 }
-
-const LABEL_PX = 16;
 
 export function mountStage3(
   canvas: HTMLCanvasElement,
@@ -48,7 +48,7 @@ export function mountStage3(
     const v = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
     return v / r.height >= 0.5;
   };
-  const probe: Probe = { filled: [0, 0, 0], labelPx: null, done: false };
+  const probe: Probe = { filled: [0, 0, 0], labelPx: null, done: false, fall: p };
   window.__chiqaqStage3 = probe;
 
   const css = (name: string, fb: string): string => getComputedStyle(canvas).getPropertyValue(name).trim() || fb;
@@ -65,27 +65,28 @@ export function mountStage3(
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const ink = css('--ink', '#1f1a16');
     const line = css('--ink-muted', '#5e554b');
-    const colors = [css('--signal', '#a3203a'), css('--s3-not', '#4f6070'), css('--gold', '#7f5a0f')];
+    const gold = css('--gold', '#7f5a0f');
+    // as in the approved mockup: the compatible basket edged in red, the others in gold; the 455 cords brown, the 150 slate
+    const edges = [css('--signal', '#a3203a'), gold, gold];
+    const colors = [css('--signal', '#a3203a'), css('--s3-brown', '#98764f'), css('--s3-not', '#4f6070')];
     const reasonColors = [css('--gold', '#7f5a0f'), css('--s3-r2', '#9a6b1e'), css('--s3-r3', '#b9893a'), css('--s3-r4', '#6b4a12')];
-    const boxes = basketBoxes(w, h);
+    const boxes = basketBoxes(w, h, 14);
     const g = gridStep(boxes[0].w, boxes[0].h, Math.max(...counts));
     const ms = started === null ? -1 : started === -Infinity ? Infinity : started;
     const filled: [number, number, number] = [0, 0, 0];
-    let labelPx: number | null = null;
 
     // the baskets: an open U per basket
     ctx.lineWidth = 2;
-    ctx.strokeStyle = line;
-    for (const b of boxes) {
+    boxes.forEach((b, k) => {
+      ctx.strokeStyle = edges[k];
       ctx.beginPath();
       ctx.moveTo(b.x - 4, b.y - 2);
       ctx.lineTo(b.x - 4, b.y + b.h + 4);
       ctx.lineTo(b.x + b.w + 4, b.y + b.h + 4);
       ctx.lineTo(b.x + b.w + 4, b.y - 2);
       ctx.stroke();
-    }
+    });
 
     // the little cords: one per khipu; a cord counts as filled only once it is drawn in its place
     const cordH = Math.max(3, g * 1.3);
@@ -111,12 +112,6 @@ export function mountStage3(
       // the fall from scene 2: the QU1001 cords shorten and drop into the baskets, all with the same sweep (so none cross)
       const m = cords.length;
       const gap = w / (m + 1);
-      // never under the counts: the cords are clipped around the band of each figure
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, w, h);
-      for (const b of boxes) ctx.rect(b.x + b.w / 2 - 30, b.y - 14 - LABEL_PX, 60, LABEL_PX + 10);
-      ctx.clip('evenodd');
       for (let c = 0; c < m; c++) {
         const b = boxes[cordBasket(c, m, counts)];
         const fc = fallingCord(p, gap * (c + 1), { x: b.x + b.w / 2, y: b.y + b.h - 18 }, h * 0.55, 4);
@@ -133,22 +128,11 @@ export function mountStage3(
         }
         ctx.stroke();
       }
-      ctx.restore();
-    }
-
-    // the count over each basket: what is drawn in it now
-    ctx.fillStyle = ink;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `600 ${LABEL_PX}px ui-monospace, Consolas, monospace`;
-    for (let k = 0; k < 3; k++) {
-      const b = boxes[k];
-      ctx.fillText(String(filled[k]), b.x + b.w / 2, b.y - 10);
-      labelPx = labelPx === null ? LABEL_PX : Math.min(labelPx, LABEL_PX);
     }
 
     probe.filled = filled;
-    probe.labelPx = labelPx;
+    probe.labelPx = null;
+    probe.fall = started !== null ? 1 : cords.length ? p : 0;
     probe.done = started !== null && filled.every((x, k) => x === counts[k]);
   }
 

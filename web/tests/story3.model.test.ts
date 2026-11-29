@@ -74,7 +74,13 @@ describe('the fall from scene 2', () => {
     // a 300 px stage: nothing falls until it is half on screen
     expect(fallScroll(760, 900, 300)).toBe(0);
     expect(fallScroll(600, 900, 300)).toBeGreaterThan(0);
-    expect(fallScroll(315, 900, 300)).toBe(1);
+    expect(fallScroll(315, 900, 300)).toBeLessThan(1);
+    // it lands with the stage in the middle of the viewport: a stretch of scroll as long as half the viewport, all of it on screen
+    expect(fallScroll(300, 900, 300)).toBe(1);
+    expect(fallScroll(710, 812, 260)).toBe(0);
+    expect(fallScroll(276, 812, 260)).toBe(1);
+    expect(fallScroll(500, 812, 260)).toBeGreaterThan(0.4);
+    expect(fallScroll(500, 812, 260)).toBeLessThan(0.6);
   });
   it('the cords shorten, reach their basket and share the same sweep (so none cross)', () => {
     const start = fallingCord(0, 10, { x: 200, y: 150 }, 100, 4);

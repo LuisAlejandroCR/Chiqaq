@@ -87,11 +87,13 @@ export function cordBasket(k: number, m: number, counts: [number, number, number
   return 2;
 }
 
-/** Scroll progress of the fall from scene 2: 0 when the stage is half on screen (its top at vh - stageH / 2), 1 when it is all on
- *  screen (its top at vh - stageH, or 10% of the viewport further for a tall stage). With no height: from the viewport bottom to 35%. */
+/** Scroll progress of the fall from scene 2: 0 when the stage is half on screen (its top at vh - stageH / 2), 1 when it sits in the
+ *  middle of the viewport (its top at (vh - stageH) / 2, never lower than a whole stage plus 8 px above the bottom), so the fall takes a
+ *  real stretch of scroll and lands with the whole stage on screen. With no height: from the viewport bottom to 35%. */
 export function fallScroll(stageTop: number, vh: number, stageH = 0): number {
   const start = vh - stageH / 2;
-  const end = stageH > 0 ? Math.min(vh - stageH, start - vh * 0.1) : vh * 0.35;
+  const end = stageH > 0 ? Math.min((vh - stageH) / 2, vh - stageH - 8) : vh * 0.35;
+  if (start <= end) return stageTop <= end ? 1 : 0;
   return Math.max(0, Math.min(1, (start - stageTop) / (start - end)));
 }
 
