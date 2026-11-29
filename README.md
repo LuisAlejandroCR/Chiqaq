@@ -131,6 +131,24 @@ pipeline and its tests (`pipeline/`, `tests/`), the web explorer (`web/`), the f
 (`firmware/`), and drafts of the documents in `docs/` and of this README. The preregistered rule
 (`PREREGISTRO.md`) is the team's, written before the corpus was scored.
 
+## References
+
+- OKR Team (2025). *The Open Khipu Repository*, v2.1.0. Zenodo. <https://doi.org/10.5281/zenodo.18025748>.
+  Origin of the cord records.
+- Open Quipu. *Open Quipu research databases*, built from OKR 2.1.0. MIT. <https://github.com/open-quipu/quipus>,
+  commit `3b88bc3ed15bf18b404a89337156ab82695c0031`. The two files the pipeline downloads.
+- Ascher, M. and Ascher, R. (1978). *Code of the Quipu Databook*. University of Michigan Press.
+  Source of the Ascher colour codes (`okr_ascher_color_dc.csv`).
+- Locke, L. L. (1912). The Ancient Quipu, a Peruvian Knot Record. *American Anthropologist* 14(2): 325-332.
+  <https://doi.org/10.1525/aa.1912.14.2.02a00070>. Decimal reading of knots used by the explorer.
+- Benjamini, Y. and Hochberg, Y. (1995). Controlling the False Discovery Rate: A Practical and Powerful
+  Approach to Multiple Testing. *Journal of the Royal Statistical Society: Series B* 57(1): 289-300.
+  <https://doi.org/10.1111/j.2517-6161.1995.tb02031.x>. Multiple-testing correction.
+- Method references for the amendments, deviations and sensitivity analysis are listed in
+  `PREREGISTRO.md` (section "Amendments", paragraph "References").
+
+Machine-readable citation: [`CITATION.cff`](CITATION.cff). Summary for agents: [`llms.txt`](https://chiqaq.pages.dev/llms.txt).
+
 ## License
 
 [MIT](LICENSE)
