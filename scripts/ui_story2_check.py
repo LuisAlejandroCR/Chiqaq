@@ -15,6 +15,8 @@
 #   .story-src-i                      - source "i" buttons (aria-expanded) that open a note with a link
 #   button[data-story-data]           - "Ver datos" toggle (aria-pressed, off by default); [data-story-sum] labels
 #   [data-story-zoom] inside scene 2  - zoom buttons; .story-next in scene 2 - "¿hay otros así?" button
+#   probe.labelPx                     - smallest font size (CSS px) of any text drawn on the canvas at this width
+# Words: text moved to .sr-only still counts (hiding words from sight to pass the cap is not allowed).
 from __future__ import annotations
 
 import argparse
@@ -112,9 +114,10 @@ def words(page, sel):
     return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return 9999;
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n = 0, node;
       while ((node = w.nextNode())) { const e = node.parentElement; if (!e) continue;
-        if (e.closest('canvas,[hidden],.sr-only')) continue;
+        if (e.closest('canvas,[hidden]')) continue;
         const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
-        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width === 0 || r.height === 0) continue;
+        const sr = !!e.closest('.sr-only, .visually-hidden');
+        if (!sr && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width === 0 || r.height === 0)) continue;
         n += node.textContent.split(/\\s+/).filter(Boolean).length; }
       return n; }""", sel)
 
@@ -270,6 +273,8 @@ def run_case(browser, url, lang, w, h, tag):
     # E11 - minimal, legible, clean.
     n = words(page, SCENE)
     check(f"{tag} E11 visible words in scene 2 <= {MAX_WORDS}", n <= MAX_WORDS, f"words={n}")
+    lp = page.evaluate("() => window.__chiqaqStage2 ? window.__chiqaqStage2.labelPx : null")
+    check(f"{tag} E11 canvas labels >= 14 px", isinstance(lp, (int, float)) and lp >= 14, f"labelPx={lp}")
     st_ = small_text(page, SCENE)
     check(f"{tag} E11 no text below 16 px (14 mono)", st_ == [], str(st_))
     tg_ = small_targets(page, SCENE)
