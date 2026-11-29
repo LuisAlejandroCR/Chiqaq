@@ -254,7 +254,7 @@ def run_self(browser, base: str, lang: str) -> None:
     check(f"[{tag}] against QU1001 is aria-disabled when A is QU1001", btn.get_attribute("aria-disabled") == "true")
     note = page.locator("#compare [data-role='self-note']")
     check(f"[{tag}] a note says A is already the model", note.count() == 1 and note.is_visible() and len(note.inner_text()) > 10)
-    btn.click()
+    btn.click(force=True)  # Playwright treats aria-disabled as not actionable
     page.wait_for_timeout(500)
     check(f"[{tag}] clicking the disabled option compares nothing", page.locator("#compare table.cmp-table").count() == 0)
     check(f"[{tag}] console without errors", not logs, "; ".join(logs)[:200])
