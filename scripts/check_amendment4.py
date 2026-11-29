@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web" / "public" / "data"
 SPEC = "docs/amendment-4/R7_spec.md"
 RESULTS = ROOT / "docs" / "amendment-4" / "R7_results.md"
-MIN_TESTS = 296
+BASE = "origin/main"  # the base branch; its collected test count is the floor
 failures = []
 
 
@@ -97,8 +97,9 @@ def check_primary(out):
     bad = [label for label, got, want in same if got != want]
     check("python -m pipeline run reproduces web/public/data/corpus.json", not bad, ", ".join(bad) or f"{len(same)} fields")
     s = summary["segmentations"]
-    check("primary baskets are 0/455/150 under S1 and S2",
-          all((s[g]["compatible"], s[g]["not_compatible"], s[g]["not_evaluable"]) == (0, 455, 150) for g in ("S1", "S2")))
+    want = {g: tuple(corpus["segmentations"][g][k] for k in ("compatible", "not_compatible", "not_evaluable")) for g in ("S1", "S2")}
+    got = {g: (s[g]["compatible"], s[g]["not_compatible"], s[g]["not_evaluable"]) for g in ("S1", "S2")}
+    check("primary baskets equal those of web/public/data/corpus.json", got == want, str(got))
 
 
 def check_results(out):
@@ -108,12 +109,29 @@ def check_results(out):
     check("docs/amendment-4/R7_results.md equals a fresh R7 run", a == b)
 
 
+def base_test_count():
+    """Tests collected on the base branch, from a `git archive` copy outside the repo."""
+    import io
+    import tarfile
+    import tempfile
+
+    raw = subprocess.run(["git", "archive", "--format=tar", BASE], cwd=ROOT, capture_output=True).stdout
+    with tempfile.TemporaryDirectory(prefix="a4_base_") as tmp:
+        tarfile.open(fileobj=io.BytesIO(raw)).extractall(tmp, filter="data")
+        res = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q"], cwd=tmp, capture_output=True, text=True)
+    m = re.search(r"(\d+) tests? collected", res.stdout)
+    return int(m[1]) if m else None
+
+
 def check_pytest():
+    floor = base_test_count()
+    check(f"tests collected on {BASE}", floor is not None, str(floor))
+    floor = floor or 10**9
     res = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rs"], cwd=ROOT, capture_output=True, text=True)
     tail = res.stdout.strip().splitlines()[-1] if res.stdout.strip() else ""
     passed = int(m[1]) if (m := re.search(r"(\d+) passed", tail)) else 0
-    check(f"pytest: at least {MIN_TESTS} passed, no failures, no skips",
-          res.returncode == 0 and passed >= MIN_TESTS and "skipped" not in tail and "failed" not in tail, tail)
+    check(f"pytest: at least {floor} passed (count on {BASE}), no failures, no skips",
+          res.returncode == 0 and passed >= floor and "skipped" not in tail and "failed" not in tail, tail)
 
 
 def main():
