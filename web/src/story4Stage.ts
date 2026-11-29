@@ -317,8 +317,10 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
       const x = 12 + gap * (slot + 0.5);
       const cols = rgbOf(c);
       const dashed = c.value === null;
+      // a cord without a value is dashed: butt caps, so round caps do not close the gaps into a solid line
+      kx.lineCap = dashed ? 'butt' : 'round';
+      kx.setLineDash(dashed ? [Math.max(4, lw * 1.4), Math.max(4, lw * 1.6)] : []);
       // an outline so a white cord reads on a light stage
-      kx.setLineDash(dashed ? [4, 4] : []);
       kx.strokeStyle = muted;
       kx.lineWidth = lw + 2;
       kx.beginPath();
@@ -337,6 +339,7 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
       }
     });
     kx.setLineDash([]);
+    kx.lineCap = 'round';
     kx.fillStyle = css('--ink', '#1f1a16');
     kx.font = `600 ${LABEL_PX}px ui-monospace, Consolas, monospace`;
     kx.textAlign = 'left';
