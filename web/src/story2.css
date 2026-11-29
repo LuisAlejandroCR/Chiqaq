@@ -58,3 +58,17 @@
 .story-next { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--purple); color: var(--on-purple); font: 600 1.05rem/1 var(--font-display); cursor: pointer; }
 .story-next:hover { background: color-mix(in srgb, var(--purple) 86%, var(--ink)); }
 @media (max-width: 720px) { .story2-foot .story-next { width: 100%; } }
+
+/* the 2D khipu of the old chapter 1 (khipuCanvas.ts): the group names are painted on a canvas under the gold bars; the level number
+   carries its middle dot */
+.story2-stagebox .story2-names { position: absolute; left: 0; pointer-events: none; }
+.story2-stagebox .khipu-frame { border-radius: 12px; }
+.story2-lvnum::after { content: ' · '; white-space: pre; }
+/* scene 2: the khipu gets the wider column, so its 26 cords and their group sums fit */
+@media (min-width: 1180px) { .story-frame #scene-2 .story-panels { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+/* the zoom buttons sit under the khipu (never over its group labels); the frame scrolls freely on a phone */
+.story2-stagebox .story-zoom { position: static; justify-content: flex-end; margin-top: 4px; }
+.story2-stagebox .khipu-frame { scroll-snap-type: none; }
+.story2-overlay .gold-txt { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.story2-overlay .gold-tick { opacity: 0.45; }
+@media (max-width: 720px) { .story-level .story2-lvnum { display: inline; } }

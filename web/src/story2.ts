@@ -82,12 +82,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   const levels = el('div', 'story-levels');
   levels.setAttribute('role', 'group');
   levels.setAttribute('aria-label', t(k('story2.lv.aria')));
-  const box = el('div', 'story-stagebox');
-  const canvas = el('canvas', 'story-stage story2-stage');
-  canvas.dataset.storyStage = '2';
-  canvas.tabIndex = 0;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', t(k('story2.canvas.aria')));
+  const box = el('div', 'story-stagebox story2-stagebox');
   const zoomBar = el('div', 'story-zoom');
   zoomBar.setAttribute('role', 'group');
   zoomBar.setAttribute('aria-label', t(k('story.zoom.aria')));
@@ -107,7 +102,6 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   const zIn = zoomBtn('in', '+');
   const zOut = zoomBtn('out', '−');
   const zReset = zoomBtn('reset', '⊕');
-  box.append(canvas, zoomBar);
   const hint = el('p', 'story2-hint');
   hint.setAttribute('aria-live', 'polite');
   const bars = dataBars(
@@ -183,16 +177,20 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
       hint.textContent = t(k('story2.pick'), { b: lang === 'es' ? name.toLowerCase() : name, r: ranges[picked], n: sums[picked] });
     } else hint.textContent = t(k(`story2.hint.${level}`), { r: ranges.re, n: sums.re });
   };
-  if (!cords.length) box.replaceWith(el('p', 'story-nodata', t(k('story.nodata'))));
-  else stage = mountStage2(canvas, cords, { residual: (n) => t(k('story2.residual'), { r: ranges.re.replace(/ /g, ' '), n }), blocks: { st: blockName('st'), lo: blockName('lo') } }, reduced, sums.re);
+  if (!cords.length || !model) box.replaceWith(el('p', 'story-nodata', t(k('story.nodata'))));
+  else {
+    stage = mountStage2(box, model, { label: t(k('story2.canvas.aria')), group: (n) => t('sig.group', { n }), blocks: { st: blockName('st'), lo: blockName('lo') } }, reduced);
+    box.append(zoomBar); // the zoom buttons sit over the khipu frame
+  }
+  const canvas = stage?.canvas ?? null;
   const lvBtns = ([1, 2, 3] as Level2[]).map((l) => {
     const b = el('button', 'story-level');
     b.type = 'button';
     b.dataset.story2Level = String(l);
     b.setAttribute('aria-pressed', String(l === level));
-    const num = el('span', undefined, String(l));
-    num.setAttribute('aria-hidden', 'true');
-    b.append(num, document.createTextNode(` ${t(k(`story2.lv.${l}`))}`));
+    // "1 · Spatial (S1)": the number and its middle dot (drawn by CSS) lead the name of the level
+    const num = el('span', 'story2-lvnum', String(l));
+    b.append(num, document.createTextNode(t(k(`sig.stage${l}`)).replace(/^\d\s*·\s*/, '')));
     b.addEventListener('click', () => {
       level = l;
       for (const x of lvBtns) x.setAttribute('aria-pressed', String(x === b));
@@ -225,7 +223,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
     const y = window.scrollY;
     const top1 = s1.getBoundingClientRect().top + y;
     const r2 = host.getBoundingClientRect();
-    const rc = canvas.getBoundingClientRect();
+    const rc = (canvas ?? box).getBoundingClientRect();
     const [from, to] = travelWindow(top1, r2.top + y, rc.top + y, rc.height, window.innerHeight);
     stage?.setTravel(reduced ? 1 : travelProgress(y, from, to));
     rail?.(activeScene(r2.top, window.innerHeight));

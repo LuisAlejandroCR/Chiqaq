@@ -136,6 +136,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gold-bar { fill: var(--gold); }
 .gold-txt { fill: var(--gold); font: 700 16px var(--font-mono); }
 .gold-lbl { fill: var(--ink-muted); font: 500 0.875rem var(--font-mono); }
+.gold-tick { stroke: var(--gold); stroke-width: 1; opacity: 0.6; }
 .panel {
   background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 24px;
 }
