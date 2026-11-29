@@ -238,7 +238,6 @@
 
 /* ---- wide screens: the journey becomes a fixed left column for the whole page ---- */
 @media (min-width: 1181px) {
-  main, .foot { padding-left: 304px; }
   .reto-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 500px); }
   .reto-rail {
     position: fixed; z-index: 40; left: 16px; top: calc(var(--header-h) + 12px); width: 272px;

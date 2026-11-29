@@ -143,9 +143,10 @@ describe('top search bar', () => {
       expect(DICT[l]['topsearch.label']).not.toBe('');
     }
   });
-  it('sits before chapter 0 in the page', () => {
+  it('is replaced by scene 1, which sits before chapter 0 in the page', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    expect(html.indexOf('id="top-search"')).toBeGreaterThan(0);
-    expect(html.indexOf('id="top-search"')).toBeLessThan(html.indexOf('id="ch0"'));
+    expect(html).not.toContain('id="top-search"');
+    expect(html.indexOf('id="scene-1"')).toBeGreaterThan(0);
+    expect(html.indexOf('id="scene-1"')).toBeLessThan(html.indexOf('id="ch0"'));
   });
 });
