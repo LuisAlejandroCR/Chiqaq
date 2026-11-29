@@ -460,8 +460,16 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
         say('story.knots.ok');
         showStage(); // step 3 reads the knotted cords: keep their labels in view, not under the header
 
-      } else if (step === 2) toStep(3);
-      else {
+      } else if (step === 2) {
+        toStep(3);
+        // the sums open above the button: on a phone they push "Restart" below the screen, so scroll just enough to show it
+        requestAnimationFrame(() => {
+          const r = go.getBoundingClientRect();
+          const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
+          const dy = Math.min(r.bottom - window.innerHeight + 8, r.top - headerH - 8);
+          if (dy > 0) window.scrollBy({ top: dy, behavior: reduced ? 'auto' : 'smooth' });
+        });
+      } else {
         knots = { left: 0, right: 0 };
         toStep(0);
       }
