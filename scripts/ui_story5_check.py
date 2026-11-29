@@ -17,6 +17,9 @@
 # call to action reaches its destination; the 3D-cost item carries no figure; the device line says it is on its way.
 # The check jumps to the scene and confirms it is in view before measuring (same as scene 4).
 # 29-nov (old page retired): the digitization table is inside scene 5 ([data-story-digitize]).
+# 29-nov, round 2: the glossary is grouped in four topics (chips with counters, a search over the 27, "N de 27", 2 columns /
+# 1 at 375, #g-<key> opens its topic and marks the card 2 s), "Back to the tour" under the cards, a folded bibliography with the
+# KB's sources (new ones included, the do-not-cite list absent). README, CITATION.cff and llms.txt are out of scope here.
 # Word rule approved on 29-nov: only tokens with a letter count; zero-width characters are word breaks; none may appear.
 from __future__ import annotations
 
@@ -314,6 +317,251 @@ def run_dark(browser, url):
     page.context.close()
 
 
+
+# ---- 29-nov, round 2: the glossary by topics, the folded bibliography, "back to the tour", and the references in the repo ----
+# Topics in the order of the tour, with the glossary.ts keys the approved mock-up assigns to each (27 in all).
+TOPICS = {
+    "khipu": ["khipu", "cordon", "colgante", "locke", "nudo-largo", "qu-kh", "visita-1549"],
+    "rule": ["firma", "bloques", "s1-s2", "preregistro", "commit", "enmienda", "compatible", "no-evaluable"],
+    "chance": ["nulo", "permutacion", "p-valor", "comparaciones-multiples", "bh", "p-global", "control-positivo",
+               "control-negativo", "intervalo"],
+    "sources": ["okr", "kfg", "llms-txt"],
+}
+TOPIC_NAMES = {"es": ["El khipu", "La regla", "El azar", "Fuentes"], "en": ["The khipu", "The rule", "Chance", "Sources"]}
+OF27 = {"es": "de 27", "en": "of 27"}
+GL = f"{SCENE} details[data-story-glossary]"
+BIB = f"{SCENE} details[data-story-biblio]"
+# entries the bibliography must hold (data-ref), each with an https link; the new ones of round 2 carry their own text
+REFS_KEPT = ["urton-2014", "locke-1912", "textos-i", "urton-brezine-2005", "mori-malpartida-1967", "ordonez-2019", "bases-2026",
+             "julien-1988", "brokaw-2013", "ascher-1981", "okr-2025"]
+REFS_NEW = {
+    "rojas-2026": ("youtu.be/lzOsmjBCZ-4", re.compile(r"01:27")),
+    "textos-ii": ("researchportal.helsinki.fi", re.compile(r"36.*Canta|Canta.*36", re.S)),
+    "medrano-2021a": ("doi.org/10.1215/00141801-8801912", re.compile(r"Textos Andinos", re.I)),
+    "medrano-2021b": ("planetadelibros.com.pe", re.compile(r"Quipus", re.I)),
+    "parssinen-2003": ("doi.org/10.4000/books.ifea.861", re.compile(r"325.353")),
+}
+NOT_SOURCE = {"es": re.compile(r"no es fuente del modelo", re.I), "en": re.compile(r"not a source of the model", re.I)}
+# works reviewed and left out (KB, bibliografia-jurado.md) and the 1583 "destruction" sentence: none may appear
+FORBIDDEN = re.compile(r"Tawa Pukllay|Huaycán|Ortiz de Zúñiga|Santa Valley|00141801-4260638|destru|waranqa", re.I)
+MIN_REFS = 18
+
+
+def open_math(page):
+    b = page.locator(f"{SCENE} button[data-story5-mode='math']").first
+    if b.count() and b.get_attribute("aria-pressed") != "true":
+        b.click()
+        page.wait_for_timeout(400)
+
+
+def open_details(page, sel):
+    d = page.locator(sel).first
+    if d.count() and d.get_attribute("open") is None:
+        d.locator("summary").first.click()
+        page.wait_for_timeout(400)
+    return d
+
+
+def shown_cards(page):
+    return page.evaluate("""() => [...document.querySelectorAll('section#scene-5 details[data-story-glossary] [id^="g-"]')]
+      .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
+      .map(e => ({ id: e.id.slice(2), topic: e.closest('[data-gl-topic]')?.dataset.glTopic || '',
+                   left: Math.round(e.getBoundingClientRect().left) }))""")
+
+
+def counter(page):
+    return re.sub(r"\s+", " ", text(page, f"{GL} [data-gl-count]"))
+
+
+def run_glossary(browser, url, lang, w, h):
+    tag = f"{browser.browser_type.name}-{lang}-{w}"
+    page = new_page(browser, lang, w, h)
+    load(page, url, lang)
+    open_math(page)
+    open_details(page, GL)
+    chips = page.locator(f"{GL} button[data-gl-chip]")
+    ids = [chips.nth(i).get_attribute("data-gl-chip") for i in range(chips.count())]
+    topics = [x for x in ids if x != "all"]
+    labels = [re.sub(r"\s+", " ", chips.nth(i).inner_text()) for i in range(chips.count()) if ids[i] != "all"]
+    counts_ok = topics == list(TOPICS) and all(str(len(TOPICS[tp])) in labels[i] for i, tp in enumerate(topics))
+    names_ok = len(labels) == 4 and all(n in labels[i] for i, n in enumerate(TOPIC_NAMES[lang]))
+    pressed = [chips.nth(i).get_attribute("aria-pressed") for i in range(chips.count())]
+    sizes = [chips.nth(i).bounding_box() for i in range(chips.count())]
+    check(f"{tag} G1 four topic chips in tour order, named, with their counters (7, 8, 9, 3), aria-pressed, >= 44 px",
+          counts_ok and names_ok and all(p in ("true", "false") for p in pressed)
+          and all(b and b["height"] >= 44 and b["width"] >= 44 for b in sizes), f"chips={ids} labels={labels}")
+    allc = shown_cards(page)
+    check(f"{tag} G1b on open every one of the 27 terms is shown, grouped by topic in tour order, with '27 {OF27[lang]}'",
+          [c["id"] for c in allc] == [k for tp in TOPICS for k in TOPICS[tp]] and f"27 {OF27[lang]}" in counter(page),
+          f"n={len(allc)} count='{counter(page)}'")
+    # a topic shows only its cards and its count
+    rule = page.locator(f"{GL} button[data-gl-chip='rule']").first
+    if rule.count():
+        rule.click()
+        page.wait_for_timeout(300)
+    rc = shown_cards(page)
+    check(f"{tag} G2 the topic 'rule' shows its 8 cards only, pressed, and '8 {OF27[lang]}'",
+          rule.count() > 0 and sorted(c["id"] for c in rc) == sorted(TOPICS["rule"]) and rule.get_attribute("aria-pressed") == "true"
+          and re.search(rf"\b8 {OF27[lang]}", counter(page)) is not None, f"shown={[c['id'] for c in rc]} count='{counter(page)}'")
+    # the search looks in the 27 even with a topic chosen
+    sbox = page.locator(f"{GL} input[type='search']").first
+    if sbox.count():
+        sbox.fill("permut")
+        page.wait_for_timeout(300)
+        sc = shown_cards(page)
+        n_txt = counter(page)
+        ok1 = "permutacion" in [c["id"] for c in sc] and re.search(rf"\b{len(sc)} {OF27[lang]}", n_txt) is not None
+        sbox.fill("zzqqxx")
+        page.wait_for_timeout(300)
+        ok0 = shown_cards(page) == [] and re.search(rf"\b0 {OF27[lang]}", counter(page)) is not None
+        sb = sbox.bounding_box()
+        fs = page.evaluate("(e) => parseFloat(getComputedStyle(e).fontSize)", sbox.element_handle())
+        lab = page.evaluate("(e) => !!(e.labels && e.labels.length) || !!e.getAttribute('aria-label')", sbox.element_handle())
+        check(f"{tag} G3 the search finds 'permut' in the 27 with the topic 'rule' chosen; no match gives '0 {OF27[lang]}'",
+              ok1 and ok0, f"shown={[c['id'] for c in sc]} count='{n_txt}'")
+        check(f"{tag} G3b the search box is labelled, >= 44 px tall, 16 px text", lab and bool(sb) and sb["height"] >= 44 and fs >= 16,
+              f"h={sb and sb['height']} fs={fs}")
+        sbox.fill("")
+        page.wait_for_timeout(200)
+    else:
+        check(f"{tag} G3 the glossary has a search box", False)
+    allb = page.locator(f"{GL} button[data-gl-chip='all']").first
+    if allb.count():
+        allb.click()
+        page.wait_for_timeout(300)
+    # cards: 2 columns on a desktop, 1 at 375; name, the glossary.ts definition and a link
+    lefts = sorted({c["left"] for c in shown_cards(page) if c["topic"] == "khipu"})
+    check(f"{tag} G4 cards in {'2 columns' if w >= 1024 else '1 column'}", len(lefts) == (2 if w >= 1024 else 1), f"lefts={lefts}")
+    cards = page.evaluate("""() => [...document.querySelectorAll('section#scene-5 details[data-story-glossary] [id^="g-"]')].map(e => ({
+        id: e.id.slice(2), name: e.querySelector('dt')?.textContent.trim() || '', def: e.querySelector('dd')?.textContent.trim() || '',
+        links: [...e.querySelectorAll('a[href]')].map(a => ({ href: a.getAttribute('href'), text: a.textContent.trim(), blank: a.target === '_blank' })) }))""")
+    bad = [c["id"] for c in cards if not c["name"] or len(c["def"]) < 30 or not c["links"]
+           or not all((ln["href"].startswith("#scene-") and re.search(r"Ver en escena [1-5]|See in scene [1-5]", ln["text"]))
+                      or (ln["href"].startswith("https://") and ln["blank"]) for ln in c["links"])]
+    check(f"{tag} G4b every card has its name, its definition and links ('Ver en escena N' or an external source)",
+          len(cards) == 27 and not bad, f"n={len(cards)} bad={bad[:5]}")
+    bh = next((c for c in cards if c["id"] == "bh"), {"def": ""})
+    locke = next((c for c in cards if c["id"] == "locke"), {"def": "", "links": []})
+    check(f"{tag} G4c definitions are the glossary.ts ones (BH with q = {fmt(0.05, lang, 2)}; Locke with Pärssinen 2003 and its DOI)",
+          "Benjamini-Hochberg" in bh["def"] and f"q = {fmt(0.05, lang, 2)}" in bh["def"] and "Pärssinen 2003" in locke["def"]
+          and any("10.4000/books.ifea.861" in ln["href"] for ln in locke["links"]), locke["def"][:90])
+    st, tg = small_text(page, GL), small_targets(page, GL)
+    check(f"{tag} G5 open glossary: no text below 16 px (14 mono), targets >= 44 px", st == [] and tg == [], f"{st} {tg}")
+    # back to the tour, under the cards
+    back = page.locator(f"{GL} [data-story5-back]").first
+    if back.count():
+        back.scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        bb = back.bounding_box()
+        last = page.evaluate("""() => { const c = [...document.querySelectorAll('section#scene-5 details[data-story-glossary] [id^="g-"]')].pop();
+          return c ? c.getBoundingClientRect().bottom : 0; }""")
+        y0 = page.evaluate("scrollY")
+        check(f"{tag} G6 '↑ Volver al recorrido' under the cards, >= 44 px", bool(bb) and bb["height"] >= 44 and bb["y"] >= last - 1
+              and re.search(r"Volver al recorrido|Back to the tour", back.inner_text()) is not None, f"box={bb} last={last}")
+        back.click()
+        page.wait_for_timeout(2000)
+        arrived = page.evaluate("""() => { const r = document.getElementById('story-rail'); if (!r) return false;
+          const b = r.getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight * 0.5 && r.contains(document.activeElement); }""")
+        y1 = page.evaluate("scrollY")
+        check(f"{tag} G6b the button takes the reader to the rail (rail on screen, focus in it)", arrived and y1 < y0,
+              f"arrived={arrived} y={y0}->{y1}")
+    else:
+        check(f"{tag} G6 '↑ Volver al recorrido' exists", False)
+    page.context.close()
+
+
+def hit_state(page, key, topic):
+    return page.evaluate("""([key, topic]) => { const c = document.getElementById('g-' + key); const d = c && c.closest('details');
+      const chip = document.querySelector(`section#scene-5 button[data-gl-chip="${topic}"]`); if (!c) return {exists: false};
+      const r = c.getBoundingClientRect(); return { exists: true, open: !!(d && d.open), chip: chip && chip.getAttribute('aria-pressed'),
+        hit: c.hasAttribute('data-gl-hit'), seen: r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 2 }; }""", [key, topic])
+
+
+def run_anchor(browser, url, lang, w, h):
+    tag = f"{browser.browser_type.name}-{lang}-{w}"
+    # 1 · the URL carries #g-<key>: the glossary opens on its topic and the card is marked for 2 s
+    page = new_page(browser, lang, w, h)
+    page.goto(url + "#g-p-valor", wait_until="load")
+    btn = page.locator(f"button[lang='{lang}'], button[data-lang='{lang}']").first
+    if btn.count() and page.evaluate("document.documentElement.lang").split("-")[0] != lang:
+        btn.click()
+    page.wait_for_selector(SCENE, state="attached", timeout=20000)
+    page.wait_for_timeout(1200)
+    s = hit_state(page, "p-valor", "chance")
+    check(f"{tag} G7 #g-p-valor opens the glossary on 'chance', the card in view and marked",
+          bool(s.get("open") and s.get("chip") == "true" and s.get("hit") and s.get("seen")), str(s))
+    page.wait_for_timeout(2400)
+    check(f"{tag} G7b the mark goes away after 2 s", hit_state(page, "p-valor", "chance").get("hit") is False)
+    page.context.close()
+    # 2 · a real popover: the term 'controles' of scene 5 links to #g-control-negativo
+    page = new_page(browser, lang, w, h)
+    load(page, url, lang)
+    term = page.locator(f"{SCENE} button[data-term='control-negativo']").first
+    if term.count() and term.is_visible():
+        term.click()
+        page.wait_for_timeout(400)
+        az = page.locator("#pop-control-negativo a[href='#g-control-negativo']").first
+        if az.count() and az.is_visible():
+            az.click()
+            page.wait_for_timeout(1500)
+            s = hit_state(page, "control-negativo", "chance")
+            check(f"{tag} G8 the popover link opens the topic 'chance' and marks its card in view",
+                  bool(s.get("open") and s.get("chip") == "true" and s.get("hit") and s.get("seen")), str(s))
+        else:
+            check(f"{tag} G8 the popover holds a link to #g-control-negativo", False)
+    else:
+        check(f"{tag} G8 scene 5 wraps 'controles' as a term", False, "no popover term")
+    # 3 · the footer link opens the glossary with every term
+    page.evaluate("() => scrollTo(0, document.body.scrollHeight)")
+    page.wait_for_timeout(300)
+    page.locator("footer a[href='#story5-glossary']").first.click()
+    page.wait_for_timeout(1500)
+    s = page.evaluate("""() => { const d = document.getElementById('story5-glossary'); const r = d && d.getBoundingClientRect();
+      const chip = document.querySelector('section#scene-5 button[data-gl-chip="all"]');
+      return { open: !!(d && d.open), all: chip && chip.getAttribute('aria-pressed'), seen: !!r && r.top < innerHeight && r.bottom > 0 }; }""")
+    check(f"{tag} G9 the footer link opens the glossary on every topic, in view", s["open"] and s["all"] == "true" and s["seen"], str(s))
+    page.context.close()
+
+
+def run_biblio(browser, url, lang, w, h):
+    tag = f"{browser.browser_type.name}-{lang}-{w}"
+    page = new_page(browser, lang, w, h)
+    load(page, url, lang)
+    open_math(page)
+    d = page.locator(BIB).first
+    if not d.count():
+        check(f"{tag} B1 a folded 'Bibliografía' in the math mode of scene 5", False)
+        page.context.close()
+        return
+    closed = d.get_attribute("open") is None
+    sb = box(page, f"{BIB} > summary")
+    summ = text(page, f"{BIB} > summary")
+    open_details(page, BIB)
+    refs = page.evaluate("""() => [...document.querySelectorAll('section#scene-5 details[data-story-biblio] li[data-ref]')].map(li => ({
+        key: li.dataset.ref, text: li.textContent.replace(/\\s+/g, ' ').trim(),
+        links: [...li.querySelectorAll('a[href]')].map(a => a.href) }))""")
+    keys = [r["key"] for r in refs]
+    check(f"{tag} B1 'Bibliografía' folded by default in the math mode, summary >= 44 px, >= {MIN_REFS} entries, each with an https link",
+          closed and bool(sb) and sb["height"] >= 44 and re.search(r"Bibliografía|Bibliography", summ) is not None
+          and len(refs) >= MIN_REFS and all(any(hh.startswith("https://") for hh in r["links"]) for r in refs), f"closed={closed} n={len(refs)}")
+    missing = [k for k in REFS_KEPT if k not in keys]
+    t1 = next((r["text"] for r in refs if r["key"] == "textos-i"), "")
+    check(f"{tag} B2 the sources already on the page are listed (t. I without pages)", not missing and bool(t1) and "pp." not in t1,
+          f"missing={missing}")
+    for key, (host, rx) in REFS_NEW.items():
+        r = next((x for x in refs if x["key"] == key), None)
+        ok = bool(r) and any(host in hh for hh in r["links"]) and rx.search(r["text"]) is not None
+        if key == "textos-ii":
+            ok = ok and NOT_SOURCE[lang].search(r["text"]) is not None
+        check(f"{tag} B3 new entry {key} with its link ({host})", ok, (r or {}).get("text", "absent")[:90])
+    alltxt = " ".join(r["text"] for r in refs)
+    bad = FORBIDDEN.search(alltxt)
+    check(f"{tag} B4 nothing from the do-not-cite list, no 1583 destruction sentence", bad is None, bad.group(0) if bad else "")
+    st, tg = small_text(page, BIB), small_targets(page, BIB)
+    check(f"{tag} B5 open bibliography: no text below 16 px (14 mono), targets >= 44 px", st == [] and tg == [], f"{st} {tg}")
+    page.context.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
@@ -327,6 +575,11 @@ def main():
                 run_case(browser, url, lang, w, h, f"{a.browser}-{lang}-{w}")
         run_cta(browser, url)
         run_dark(browser, url)
+        for lang, (w, h) in (("es", (1440, 900)), ("en", (375, 812))):
+            run_glossary(browser, url, lang, w, h)
+            run_anchor(browser, url, lang, w, h)
+        for lang, (w, h) in (("es", (375, 812)), ("en", (1440, 900))):
+            run_biblio(browser, url, lang, w, h)
         browser.close()
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")

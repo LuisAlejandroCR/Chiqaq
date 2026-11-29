@@ -1,6 +1,7 @@
 // story5Model.ts: pure logic of story scene 5 ("Go on", what it means and how it was computed): the five pipeline steps with the
 // record each one leaves (read from corpus.json and the seal of PREREGISTRO.md), the four equal weights of the score, the four
-// findings, the A-Z glossary list, where each call to action leads and when the scene is the active one. No DOM, so vitest runs it.
+// findings, the A-Z glossary list, the four glossary topics and the search (round 2), where each call to action leads and when the
+// scene is the active one. No DOM, so vitest runs it.
 import type { Corpus } from './types';
 
 export type Mode5 = 'meaning' | 'math';
@@ -54,3 +55,25 @@ export const letterWords = (s: string): number =>
     .replace(/[​‌‍⁠﻿]/g, ' ')
     .split(/\s+/)
     .filter((x) => /\p{L}/u.test(x)).length;
+
+/** The four topics of the glossary in the order of the tour, with the glossary.ts keys of each (approved mock-up, 29-nov round 2). */
+export const GL_TOPICS = ['khipu', 'rule', 'chance', 'sources'] as const;
+export type GlTopic = (typeof GL_TOPICS)[number];
+export const GL_TOPIC_KEYS: Record<GlTopic, string[]> = {
+  khipu: ['khipu', 'cordon', 'colgante', 'locke', 'nudo-largo', 'qu-kh', 'visita-1549'],
+  rule: ['firma', 'bloques', 's1-s2', 'preregistro', 'commit', 'enmienda', 'compatible', 'no-evaluable'],
+  chance: ['nulo', 'permutacion', 'p-valor', 'comparaciones-multiples', 'bh', 'p-global', 'control-positivo', 'control-negativo', 'intervalo'],
+  sources: ['okr', 'kfg', 'llms-txt'],
+};
+
+/** The topic a glossary key belongs to (undefined for a key outside the 27). */
+export const topicOf = (key: string): GlTopic | undefined => GL_TOPICS.find((tp) => GL_TOPIC_KEYS[tp].includes(key));
+
+/** Folds case and accents, so "permutacion" finds "permutación". */
+const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Whether a term matches the search: the query (trimmed) inside its name or its definition in the language; an empty query matches. */
+export function glMatch(term: { name: Record<'es' | 'en', string>; es: string; en: string }, q: string, lang: 'es' | 'en'): boolean {
+  const f = fold(q.trim());
+  return !f || fold(`${term.name[lang]} ${term[lang]}`).includes(f);
+}
