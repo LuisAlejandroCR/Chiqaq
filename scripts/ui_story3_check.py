@@ -12,7 +12,12 @@
 #   .story-src-i                      - source "i" buttons (aria-expanded) that open a note with a link
 #   [data-story-seal]                 - the sealed-rule card: short commit hash, date, link to the preregistration
 #   .story-reading                    - the approved reading, verbatim
-#   window.__chiqaqStage3             - read-only probe: {filled: [compatible, not, ne], labelPx, done}
+#   window.__chiqaqStage3             - read-only probe: {filled: [compatible, not, ne], labelPx, done, fall}
+#                                       fall = drawn progress (0..1) of the cords falling from scene 2 into the baskets;
+#                                       labelPx = null when the canvas draws no text
+# Round 2 (29-nov): the check waits for fonts and re-scrolls before measuring (layout settles); the fall from scene 2 must
+# be drawn over a real stretch of scroll (>= 4 of 24 samples strictly between 0 and 1, canvas >= 50 % on screen) and
+# land with the whole canvas inside the viewport.
 #   button[data-story-data]           - "Ver datos" toggle in scene 3; .story-next - the way on
 # Words: sentences (>= 3 words) hidden in .sr-only count when their container is on screen.
 # Hardened 29-nov after the independent validation: nothing fills while scene 3 is off screen (probe at load says
@@ -64,8 +69,12 @@ def new_page(browser, lang, w, h, *, reduced=False, dark=False, logs=None, reqs=
 
 
 def to_scene(page):
-    page.evaluate("document.querySelector('section#scene-3')?.scrollIntoView({block: 'start'})")
-    page.wait_for_timeout(2500)
+    page.evaluate("document.fonts && document.fonts.ready")
+    page.wait_for_timeout(300)
+    for _ in range(2):
+        page.evaluate("document.querySelector('section#scene-3')?.scrollIntoView({block: 'start'})")
+        page.wait_for_timeout(1200)
+    page.wait_for_timeout(1300)
 
 
 def load(page, url, lang):
@@ -81,7 +90,7 @@ def load(page, url, lang):
 
 
 def probe(page):
-    return page.evaluate("() => window.__chiqaqStage3 ? {filled: window.__chiqaqStage3.filled, labelPx: window.__chiqaqStage3.labelPx, done: window.__chiqaqStage3.done} : null")
+    return page.evaluate("() => window.__chiqaqStage3 ? {filled: window.__chiqaqStage3.filled, labelPx: window.__chiqaqStage3.labelPx, done: window.__chiqaqStage3.done, fall: window.__chiqaqStage3.fall} : null")
 
 
 def box(page, sel):
@@ -216,8 +225,8 @@ def run_case(browser, url, lang, w, h, tag):
     n = words(page, SCENE)
     check(f"{tag} F9 words in scene 3 <= {MAX_WORDS}", n <= MAX_WORDS, f"words={n}")
     lp = (p or {}).get("labelPx")
-    check(f"{tag} F9 canvas labels >= 14 px (or no canvas text)", (lp is None and not page.locator(f"{SCENE} canvas").count()) or
-          (isinstance(lp, (int, float)) and lp >= 14), f"labelPx={lp}")
+    check(f"{tag} F9 canvas labels >= 14 px (or no canvas text)", lp is None or (isinstance(lp, (int, float)) and lp >= 14),
+          f"labelPx={lp}")
     check(f"{tag} F9 no text below 16 px (14 mono)", small_text(page, SCENE) == [], str(small_text(page, SCENE)))
     check(f"{tag} F9 targets >= 44 px", small_targets(page, SCENE) == [], str(small_targets(page, SCENE)))
     sw = page.evaluate("document.documentElement.scrollWidth")
@@ -270,6 +279,37 @@ def run_fill(browser, url):
         page.context.close()
 
 
+def run_fall(browser, url):
+    """F13 - the cords visibly fall from scene 2 into the baskets over a real stretch of scroll and land on screen."""
+    for w, h in ((1440, 900), (375, 812)):
+        page = new_page(browser, "es", w, h)
+        page.goto(url, wait_until="load")
+        page.evaluate("document.fonts && document.fonts.ready")
+        page.wait_for_timeout(1500)
+        top2 = page.evaluate("document.querySelector('section#scene-2')?.getBoundingClientRect().top + scrollY")
+        top3 = page.evaluate("document.querySelector('section#scene-3')?.getBoundingClientRect().top + scrollY")
+        if top2 is None or top3 is None:
+            check(f"F13-{w} scenes 2 and 3 exist", False)
+            page.context.close()
+            continue
+        mid, landed_inside = 0, None
+        for i in range(0, 25):
+            page.evaluate(f"scrollTo(0, {top2 + (top3 - top2) * i / 24})")
+            page.wait_for_timeout(300)
+            pr = probe(page) or {}
+            f = pr.get("fall")
+            geo = page.evaluate("""() => { const c = document.querySelector('section#scene-3 canvas'); if (!c) return null;
+              const r = c.getBoundingClientRect(); const v = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+              return {on: r.height > 0 && v / r.height >= 0.5, inside: r.top >= 0 && r.bottom <= innerHeight - 8}; }""")
+            if isinstance(f, (int, float)) and 0 < f < 1 and geo and geo["on"]:
+                mid += 1
+            if isinstance(f, (int, float)) and f >= 1 and landed_inside is None and geo:
+                landed_inside = geo["inside"]
+        check(f"F13-{w} the fall from scene 2 is drawn over a stretch of scroll and lands with the canvas inside the screen",
+              mid >= 4 and landed_inside is True, f"mid-samples={mid} landed_inside={landed_inside}")
+        page.context.close()
+
+
 def run_extra(browser, url):
     page = new_page(browser, "es", 1440, 900, dark=True)
     load(page, url, "es")
@@ -300,6 +340,7 @@ def main():
             for w, h in BREAKPOINTS:
                 run_case(browser, url, lang, w, h, f"{a.browser}-{lang}-{w}")
         run_fill(browser, url)
+        run_fall(browser, url)
         run_extra(browser, url)
         browser.close()
     failed = [r for r in results if not r[1]]
