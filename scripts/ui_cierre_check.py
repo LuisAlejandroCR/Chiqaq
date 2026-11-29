@@ -123,6 +123,11 @@ def c1(browser, url: str, n: int) -> None:
         for w, h in BREAKPOINTS:
             ctx, page = new_page(browser, lang, w, h)
             load(page, url)
+            # Spec uiux-feedback, decision 4 and U14: the cards live in a closed <details> of the two-panel cover and lead to the level bands.
+            summary_in = page.evaluate("""() => { const c = document.querySelector('.level'); const d = c && c.closest('details'); const s = d && d.querySelector('summary');
+                if (!s) return false; const r = s.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }""")
+            page.evaluate("() => document.querySelectorAll('#cover details').forEach(d => { d.open = true; })")
+            page.wait_for_timeout(200)
             data = page.evaluate(
                 """() => {
                   // inside the first viewport AND not covered by the fixed header: the element is what is found at its own center
@@ -141,16 +146,16 @@ def c1(browser, url: str, n: int) -> None:
             tag = f"C1 {lang} {w}px"
             check(f"{tag} identity line inside first viewport", data["idText"] is not None and data["idIn"], f"text={'present' if data['idText'] else 'missing'}")
             check(f"{tag} identity text", data["idText"] is not None and norm(data["idText"]) == IDENTITY[lang].format(n=n if lang == "en" else _fmt_es(n)), norm(data["idText"] or "")[:60])
-            check(f"{tag} three level cards inside first viewport", len(data["cards"]) == 3 and all(c["inside"] for c in data["cards"]), f"{len(data['cards'])} cards, inside={[c['inside'] for c in data['cards']]}")
+            check(f"{tag} three level cards, and the summary that opens them inside the first viewport", len(data["cards"]) == 3 and summary_in, f"{len(data['cards'])} cards, summary inside={summary_in}")
             l3, l1, l2, limits = LEVELS[lang]
             find = lambda name: next((c for c in data["cards"] if name in norm(c["text"])), None)
             c3, c1_, c2 = find(l3), find(l1), find(l2)
             check(f"{tag} Level III is the main card, I and II are not", bool(c3 and c3["main"] and c1_ and not c1_["main"] and c2 and not c2["main"]))
             check(f"{tag} Level II shows its limit", bool(c2 and limits in norm(c2["text"])), limits)
             check(f"{tag} each card leads to a chapter that exists", all(c["target"] for c in data["cards"]) and len(data["cards"]) == 3, str([c["href"] for c in data["cards"]]))
-            want = {l3: "#ch4", l1: "#ch0", l2: "#ch5"}
+            want = {l3: "#nivel-iii", l1: "#nivel-i", l2: "#nivel-ii"}
             got = {name: (find(name) or {}).get("href") for name in want}
-            check(f"{tag} Level III leads to #ch4, Level I to #ch0, Level II to #ch5", got == want, str(got))
+            check(f"{tag} each level card leads to its own level band (U14)", got == want, str(got))
             SHOTS.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(SHOTS / f"c1-{lang}-{w}.png"))
             ctx.close()
@@ -236,6 +241,14 @@ def c3(browser, url: str) -> None:
         check(f"C3 {lang} all {len(required)} other terms are wrapped at their first appearance", required <= every, f"missing={sorted(required - every)}")
         failures = []
         tested = 0
+        # Spec uiux-feedback U3: the explanatory layers start hidden and the header switch shows them; turn it on with a real click.
+        toggle = page.query_selector("button[data-extra-toggle]")
+        if toggle and toggle.get_attribute("aria-pressed") != "true":
+            toggle.click()
+            page.wait_for_timeout(200)
+        # Spec uiux-feedback U1/U7: references and timeline sit behind closed <details>; open them, as the closed tabs below.
+        page.evaluate("() => document.querySelectorAll('main details').forEach(d => { d.open = true; })")
+        page.wait_for_timeout(200)
         tabs = page.query_selector_all("[role=tab]")
         for step in range(len(tabs) + 1):
             if step:  # a closed tab holds terms that are hidden until it opens: open each one in turn
@@ -262,6 +275,35 @@ def c3(browser, url: str) -> None:
                 after = page.evaluate("() => ({ open: !!document.querySelector(':popover-open'), focus: document.activeElement && document.activeElement.dataset.term || null })")
                 if after["open"] or after["focus"] != key:
                     failures.append(f"{key}: after Esc {after}")
+        # Spec uiux-feedback U1: the onboarding shows one card at a time; step every deck with its Next button and test what appears.
+        for tab_i in range(len(tabs) or 1):
+            if tabs:
+                tabs[tab_i].evaluate("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })")
+                tabs[tab_i].click()
+                page.wait_for_timeout(200)
+            for _ in range(12):
+                nxt = [b for b in page.query_selector_all("[data-onboard-next]") if b.bounding_box() and not b.is_disabled() and b.get_attribute("aria-disabled") != "true"]
+                if not nxt:
+                    break
+                nxt[0].evaluate("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })")
+                nxt[0].click()
+                page.wait_for_timeout(200)
+                for btn in [h for h in page.query_selector_all("button.term:not([data-tested])") if h.bounding_box()]:
+                    key = btn.get_attribute("data-term")
+                    btn.evaluate("e => { e.dataset.tested = '1'; e.scrollIntoView({ block: 'center', behavior: 'instant' }) }")
+                    btn.focus()
+                    page.keyboard.press("Enter")
+                    page.wait_for_timeout(120)
+                    opened = page.evaluate("() => { const p = document.querySelector(':popover-open'); return p ? { id: p.id, text: p.textContent } : null }")
+                    target = btn.get_attribute("popovertarget")
+                    tested += 1
+                    if not opened or opened["id"] != target or btn.get_attribute("aria-describedby") != target or len(opened["text"].strip()) < 20:
+                        failures.append(f"{key}: open={opened and opened['id']}")
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(120)
+                    after = page.evaluate("() => ({ open: !!document.querySelector(':popover-open'), focus: document.activeElement && document.activeElement.dataset.term || null })")
+                    if after["open"] or after["focus"] != key:
+                        failures.append(f"{key}: after Esc {after}")
         total = page.evaluate("() => document.querySelectorAll('button.term').length")
         check(f"C3 {lang} every popover button (hidden tabs included) opens with Enter and closes with Esc, focus returns", not failures and tested == total and total > 0, "; ".join(failures[:4]) or f"{tested} of {total} buttons tested")
         if lang == "es":
@@ -353,6 +395,7 @@ def c6(browser, url: str) -> None:
         ctx, page = new_page(browser, "es", 1440, 900, theme=theme)
         load(page, url)
         page.evaluate("t => { document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; }", theme)
+        page.evaluate("() => document.querySelectorAll('#cover details').forEach(d => { d.open = true; })")
         page.wait_for_timeout(300)
         page.keyboard.press("Tab")
         got = page.evaluate(
