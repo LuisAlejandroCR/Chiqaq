@@ -1,24 +1,127 @@
-<!-- README.md: what Chiqaq is, its question, status, results with their sources, limits, how to run what exists,
-     and the AI-use declaration. It does not hold the rule (PREREGISTRO.md), the visual design (DESIGN.md),
-     the acceptance criteria (docs/specs/) or the hosting steps (docs/deploy.md). -->
+<!-- README.md: portada bilingüe de Chiqaq (español primero, inglés después): pregunta, nivel, resultado,
+     límites, cómo correrlo, uso de IA, referencias y contribuidores. No contiene la regla (PREREGISTRO.md),
+     el diseño (DESIGN.md), los criterios de aceptación (docs/specs/) ni el despliegue (docs/deploy.md). -->
 
-# Chiqaq
+<p align="center">
+  <a href="https://chiqaq.pages.dev"><img src="docs/media/chiqaq-khipu.gif" alt="The positive control QU1001, the Huánuco model khipu, drawn by Chiqaq with its 26 cords swaying gently" width="720"></a>
+</p>
+<p align="center"><sub>Control positivo <code>QU1001</code> (modelo de Huánuco), dibujado por Chiqaq · Positive control <code>QU1001</code> (Huánuco model), drawn by Chiqaq.<br>
+Forma basada en / Shape based on <a href="https://sketchfab.com/3d-models/quipu-b7be24a001f4425bb9d13d53b41c528f">“Quipu” (Sketchfab)</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.</sub></p>
 
-*Chiqaq* (Quechua, "true"). A project for the Global Quipu Hackathon 2026 (<https://hackatonquipu.com>).
+<h1 align="center">Chiqaq</h1>
+
+<p align="center">
+  <b><i>Chiqaq</i> (quechua, «verdadero») · (Quechua, "true")</b><br>
+  ¿Está la firma de Huánuco de 1549 en los khipus, o es azar? Una regla preregistrada, probada en 605 registros.<br>
+  Is the Huánuco 1549 signature in the khipus, or is it chance? A preregistered rule, tested on 605 records.
+</p>
+
+<p align="center">
+  <a href="https://chiqaq.pages.dev"><img src="https://img.shields.io/badge/web-chiqaq.pages.dev-5b3a8c?logo=cloudflarepages&logoColor=white" alt="Web: chiqaq.pages.dev"></a>
+  <a href="https://colab.research.google.com/github/LuisAlejandroCR/Chiqaq/blob/main/notebooks/validacion.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
+  <a href="https://hackatonquipu.com"><img src="https://img.shields.io/badge/Global%20Quipu%20Hackathon-2026-8a5a2b" alt="Global Quipu Hackathon 2026"></a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7.0">
+  <img src="https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white" alt="Vite 8.4">
+  <img src="https://img.shields.io/badge/tests-325%20pytest%20%C2%B7%20293%20web-2ea44f" alt="Tests: 325 pytest, 293 web">
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/corpus-OKR%20v2.1.0%20%C2%B7%20605%20records-6b4e2e" alt="Corpus: OKR v2.1.0, 605 records">
+  <img src="https://img.shields.io/badge/result-0%2F605%20compatible-555555" alt="Result: 0 of 605 compatible">
+  <a href="PREREGISTRO.md"><img src="https://img.shields.io/badge/preregistered-4%20amendments%20%C2%B7%201%20erratum-7a4a9c" alt="Preregistered: 4 amendments, 1 erratum"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f766e" alt="License: MIT"></a>
+</p>
+
+<p align="center"><b><a href="#español">Español</a> · <a href="#english">English</a></b></p>
+
+---
+
+## Español
+
+**Pregunta.** ¿Los khipus arqueológicos del corpus oficial muestran la estructura del registro de
+Huánuco de 1549 (dos bloques, seis categorías locales, valores en unidades de 40), y eso es más que
+azar? Fuente del modelo: el modelo de Huánuco del evento, codificado en el control público `QU1001`
+y descrito en [PREREGISTRO.md](PREREGISTRO.md), sección 2.
+
+**Nivel declarado.** Principal: nivel III (validación, controles e incertidumbre). Base: nivel I (un
+buscador visual sobre un khipu real). El nivel II (ranking) se muestra con sus límites: ningún
+registro sobrevive a la corrección BH. Fuente: las preguntas guía de las bases,
+<https://hackatonquipu.com/bases>.
+
+Aquí, una coincidencia significa una **estructura compatible**. No es una traducción ni afirma que el
+khipu registre lo mismo que el modelo de Huánuco ([PREREGISTRO.md](PREREGISTRO.md), "What a match is").
+
+### Resultado
+
+| Cantidad | Valor |
+|---|---|
+| Registros evaluados (corpus Medium) | 605 |
+| Compatibles | **0** (con las dos segmentaciones, S1 y S2) |
+| No compatibles | 455 |
+| No evaluables | 150 (68 sin color, 38 con valor nulo en el tramo candidato, 26 con valor nulo en un bloque, 18 sin cuerdas de nivel 1) |
+| Sobreviven a Benjamini-Hochberg (q = 0,05) | 0 |
+| Prueba global, `p_global` | 1,0 |
+| p más bajo por registro | 0,003 (`QU0504`, `KH0519`, S2); p ajustado por BH = 1,0 |
+| Control positivo `QU1001` | compatible bajo S1 y S2; frente a sus propias permutaciones, p ≈ 0,3 |
+| Control negativo (límite preregistrado: 1 %) | **falló**: S1 6,1 % (61/1000); S2 10,2 % (102/1000) |
+
+La fuente de cada cifra está en la versión en inglés, en [Result](#result).
+
+**Lectura.** Con esta regla, tal como se preregistró, no hay evidencia de la firma en el corpus; los
+controles muestran que la regla es demasiado permisiva para separar señal de azar. El resultado 0/605
+es descriptivo y no una prueba calibrada (PREREGISTRO.md, Enmienda 1 y Fe de erratas 1). El texto
+original del preregistro no se edita: los cambios son enmiendas con fecha.
+
+### Límites
+
+- El modelo es una reconstrucción moderna que reordenó cuerdas, y `QU1001` es el único control
+  positivo: la sensibilidad no está demostrada de forma independiente.
+- La asimetría se mantiene como está registrada: el modelo espera 2000 y 2000, y las cuerdas suman
+  2000 y 1880.
+- Los colores están invertidos entre las fuentes; la regla solo lee la alternancia.
+- La tolerancia al ruido es una propuesta del equipo, no una regla de los organizadores.
+- 0/605 no prueba ausencia: 150 registros no son evaluables.
+- Existen otras transcripciones coloniales de lecturas de khipus (Pärssinen y Kiviharju 2004, 2010;
+  estudiadas como corpus por Medrano 2021) que podrían servir de controles documentales; aquí no se
+  usa ninguna.
+
+### Explorar y reproducir
+
+- **Web:** <https://chiqaq.pages.dev> (estática, en Cloudflare Pages).
+- **Validación en Colab:** el notebook [`notebooks/validacion.ipynb`](notebooks/validacion.ipynb)
+  vuelve a calcular las cifras de validación, sin instalar nada.
+- **En local:** Python 3.12 y Node 22; los comandos están en [How to run](#how-to-run).
+
+### Uso de IA
+
+En este proyecto se usaron asistentes de IA. **Gemini** generó el primer borrador de la interfaz web,
+que después se rehízo y se integró con **Claude Code**. Claude Code se usó también para investigar,
+para borradores de diseño y de documentos, y para el código: el pipeline de análisis y sus pruebas
+(`pipeline/`, `tests/`), la web (`web/`) y el borrador del firmware (`firmware/`). El equipo revisa
+cada módulo y puede explicarlo y cambiarlo en vivo. La regla preregistrada (`PREREGISTRO.md`) es del
+equipo y se escribió antes de evaluar el corpus.
+
+Referencias: [References](#references) · Licencia: [MIT](LICENSE)
+
+---
+
+## English
 
 **Question.** Do archaeological khipus in the official corpus show the structure of the Huánuco 1549
 record (two blocks, six local categories, values in units of 40), and is that more than chance?
 Source of the model: the event's Huánuco model, as encoded in the public control `QU1001` and
 described in [PREREGISTRO.md](PREREGISTRO.md) section 2.
 
-**Declared level.** Main: level 1 (which khipus show patterns compatible with the model). Secondary:
-level 3 (validation, controls and uncertainty). Source: the guiding questions in the event rules,
-<https://hackatonquipu.com/bases>.
+**Declared level.** Main: level III (validation, controls and uncertainty). Base: level I (a visual
+search on a real khipu). Level II (ranking) is shown with its limits: no record survives the BH
+correction. Source: the guiding questions in the event rules, <https://hackatonquipu.com/bases>.
 
 A match here means a **compatible structure**. It is not a translation and does not claim that the
 khipu records what the Huánuco model records ([PREREGISTRO.md](PREREGISTRO.md), "What a match is").
 
-## Status
+### Status
 
 | Part | State | Where |
 |---|---|---|
@@ -26,12 +129,14 @@ khipu records what the Huánuco model records ([PREREGISTRO.md](PREREGISTRO.md),
 | Preregistration, written before the corpus was scored, with dated amendments and an erratum | committed | [PREREGISTRO.md](PREREGISTRO.md) |
 | Data contract and fixtures | done | `contracts/`, `python contracts/validate.py` |
 | Acceptance specs | done | `docs/specs/` |
-| Analysis pipeline: download, load, rule, null, export | done, 246 tests pass | `pipeline/`, `tests/` |
+| Analysis pipeline: download, load, rule, null, export | done, 325 tests pass | `pipeline/`, `tests/` |
 | Sensitivity analysis and bounds (Amendments 2 and 3) | done, exploratory | `pipeline/sensitivity.py` (Amendment 2; outputs not committed), `docs/amendment-3/` |
-| Web explorer, real run connected, ranking shown empty | deployed at <https://chiqaq.pages.dev> | `web/` |
+| Amendment 4: exploratory variant R7 (a cord without knots reads 0) | done, exploratory | `pipeline/exploratory/r7.py`, `docs/amendment-4/` |
+| Validation notebook | runs in Colab | [`notebooks/validacion.ipynb`](notebooks/validacion.ipynb) |
+| Web explorer, real run connected, ranking shown empty | deployed at <https://chiqaq.pages.dev>, 293 web tests | `web/` |
 | ESP32-S3 "light khipu" | draft in the repo | `firmware/`, `hardware/` |
 
-## Result
+### Result
 
 The result is reported as obtained, not interpreted beyond what the controls allow. Every figure
 below comes from the JSON files in `web/public/data/`, from `docs/amendment-3/`, or from
@@ -62,7 +167,7 @@ this, the preregistered per-record p-values, BH correction and global test (sect
 to primary in Amendment 1; that choice was made after the gate result was known and is declared as
 such there. The original text of the preregistration is not edited; changes are dated amendments.
 
-## Corpus usage
+### Corpus usage
 
 - **Source.** The Medium database of the Open Khipu Repository export, `open-quipu/quipus` at commit
   `3b88bc3ed15bf18b404a89337156ab82695c0031`, with each file checked against its published SHA-256
@@ -79,7 +184,7 @@ such there. The original text of the preregistration is not edited; changes are 
   `*.zip` are git-ignored (`.gitignore`), and `scripts/check_public.sh` fails if any is tracked.
   The event rules forbid redistributing the dataset outside the event (<https://hackatonquipu.com/bases>, intellectual property and data).
 
-## Limits
+### Limits
 
 - **The model is a modern reconstruction** that reordered cords. `QU1001` is the only positive
   control, so sensitivity is not independently demonstrated (PREREGISTRO.md section 7 and
@@ -102,13 +207,13 @@ such there. The original text of the preregistration is not edited; changes are 
 - **Low power for a holdout.** If the signature is present in 5 % of khipus or fewer, a holdout
   without passes does not exclude it (PREREGISTRO.md, Amendment 3 part C item 9).
 
-## Deployment
+### Deployment
 
 The web explorer is static and is deployed on **Cloudflare Pages** at <https://chiqaq.pages.dev>; steps in
 [docs/deploy.md](docs/deploy.md). Security headers, including a strict Content-Security-Policy,
 are served from `web/public/_headers`.
 
-## How to run
+### How to run
 
 Requires Python 3.12 and, for the web explorer, Node 22 ([docs/deploy.md](docs/deploy.md)).
 
@@ -116,7 +221,7 @@ Requires Python 3.12 and, for the web explorer, Node 22 ([docs/deploy.md](docs/d
 pip install -r requirements.txt
 python contracts/validate.py          # every valid fixture accepted, every invalid one rejected; ends with RESULT: PASS
 pip install -r requirements-dev.txt
-python -m pytest -q                   # 246 tests at the time of writing
+python -m pytest -q                   # 325 tests at the time of writing
 python -m pipeline run                # downloads the corpus into data/ (hash-checked) and rewrites web/public/data/
 sh scripts/check_public.sh            # fails if the tree or the commit log is unsafe to publish
 cd web && npm ci && npm run build     # type-check and build the explorer into web/dist
@@ -127,13 +232,14 @@ cd web && npm ci && npm run build     # type-check and build the explorer into w
 `python -m pipeline sensitivity` runs the Amendment 2 sensitivity analysis. The scripts and outputs
 of Amendment 3 are in `docs/amendment-3/`.
 
-## AI use
+### AI use
 
-This project uses AI assistants (Claude Code) for research, design drafts and code. The team reviews
-and can explain and change each module live. Where AI assistance was used, by area: the analysis
-pipeline and its tests (`pipeline/`, `tests/`), the web explorer (`web/`), the firmware draft
-(`firmware/`), and drafts of the documents in `docs/` and of this README. The preregistered rule
-(`PREREGISTRO.md`) is the team's, written before the corpus was scored.
+This project uses AI assistants. **Gemini** produced the first draft of the web interface, which was
+then reworked and integrated with **Claude Code**. Claude Code was also used for research, design and
+document drafts, and code: the analysis pipeline and its tests (`pipeline/`, `tests/`), the web
+explorer (`web/`) and the firmware draft (`firmware/`). The team reviews each module and can explain
+and change it live. The preregistered rule (`PREREGISTRO.md`) is the team's, written before the
+corpus was scored.
 
 ## References
 
@@ -184,6 +290,12 @@ Sources of the Huánuco model and of the historical context shown in the web exp
 - Hackatón Quipu 2026. Event rules and the Huánuco model challenge. <https://hackatonquipu.com/bases>.
 
 Machine-readable citation: [`CITATION.cff`](CITATION.cff). Summary for agents: [`llms.txt`](https://chiqaq.pages.dev/llms.txt).
+
+## Contributors · Contribuidores
+
+<a href="https://github.com/LuisAlejandroCR/Chiqaq/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=LuisAlejandroCR/Chiqaq" alt="Contributors to Chiqaq">
+</a>
 
 ## License
 
