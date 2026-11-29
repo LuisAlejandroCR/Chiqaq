@@ -5,6 +5,7 @@ import { Q_BH, loadIndex, resolveUrl, search } from './search';
 import type { ContrastItem, FindingEntry, KhipuEntry, Result, SearchIndex, Seg, SegRecord, Status } from './search';
 import { describeReason } from './states';
 import { el, fmtP, reduced } from './util';
+import { compareButton, compareCard, findInCompareIndex } from './compare';
 import { getLang, t } from './i18n';
 import type { Key } from './i18n';
 
@@ -119,6 +120,7 @@ function card(e: Result, index: SearchIndex): HTMLElement {
   const foot = el('p', 'sr-foot mono');
   foot.append(document.createTextNode(`${t('search.dataFrom')} `), link(e.fuente[lang()] || e.fuente.en, e.url), document.createTextNode(` · ${t('search.accessed', { date: e.consultado })}`));
   art.append(cols, foot);
+  if (e.type === 'khipu') art.append(compareButton(e.id));
   return art;
 }
 
@@ -156,15 +158,17 @@ export function buildSearch(host: HTMLElement, _views: KhipuView[]): void {
   const status = el('p', 'ask-status mono', t('search.loading'));
   status.setAttribute('role', 'status');
   const out = el('div', 'sr-out');
+  const extra = el('div', 'sr-out cmp-extra');
   const more = el('button', 'btn sr-more', t('search.more'));
   more.type = 'button';
   more.hidden = true;
-  host.append(form, chips, status, out, more);
+  host.append(form, chips, status, out, extra, more);
 
   let index: SearchIndex | null = null;
   let ready = false;
   let shown = 0;
   let results: Result[] = [];
+  let runId = 0;
 
   const paint = (): void => {
     const next = results.slice(shown, shown + PAGE);
@@ -175,7 +179,20 @@ export function buildSearch(host: HTMLElement, _views: KhipuView[]): void {
     if (shown < results.length) status.textContent += ` · ${t('search.countShown', { shown, n: results.length })}`;
   };
 
+  /** Khipus of the compare data (all the evaluated ones) that the search index does not describe, found by their QU/KH code. */
+  const addCompareHits = (q: string, id: number): void => {
+    void findInCompareIndex(q).then((found) => {
+      if (!found || id !== runId) return;
+      const have = new Set(results.map((r) => r.id));
+      const fresh = found.entries.filter((e) => !have.has(e.kh ? `${e.id}-${e.kh}` : e.id));
+      fresh.forEach((e) => extra.append(compareCard(e, found.index.source)));
+      if (fresh.length && !results.length) status.textContent = fresh.length === 1 ? t('search.count.one') : t('search.count.many', { n: fresh.length });
+    });
+  };
+
   function run(): void {
+    runId += 1;
+    extra.replaceChildren();
     out.replaceChildren();
     shown = 0;
     results = [];
@@ -187,6 +204,7 @@ export function buildSearch(host: HTMLElement, _views: KhipuView[]): void {
       return;
     }
     const res = search(index, q);
+    addCompareHits(q, runId);
     if (res.kind === 'empty') status.textContent = t('search.intro');
     else if (res.kind === 'out_of_scope') status.textContent = t('search.outOfScope');
     else if (!res.results.length) status.textContent = t('search.noResults', { q });

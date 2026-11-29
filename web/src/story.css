@@ -1,0 +1,254 @@
+/* story.css: layout and look of the storytelling scenes (scene 1 "Learn"): the "Challenge 1" rail with the guide, two panels, the
+   3D stage with its zoom, the game, the challenge. Uses the tokens of style.css and the purple of reto.css; a scene is a
+   section[data-scene] with .story-panel children, and the rail sits beside it inside .story-frame. */
+
+.story-scene { max-width: 1280px; margin: 0 auto; padding: calc(var(--header-h) + 14px) var(--gutter) 24px; position: relative; z-index: 3; }
+@media (max-width: 720px) { .story-scene { padding-top: 148px; } }
+
+/* ---- orientation ---- */
+.story-top { display: flex; align-items: center; margin-bottom: 10px; }
+.story-orient { display: flex; align-items: center; gap: 10px; }
+.story-i { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--purple); color: var(--on-purple); font: 600 1.2rem/1 var(--font-display); display: grid; place-items: center; }
+.story-orient-text b { display: block; font: 600 1.05rem/1.3 var(--font-display); color: var(--ink); }
+.story-orient-more { margin: 0; font-size: 1rem; line-height: 1.35; color: var(--ink-muted); }
+
+/* ---- guide and skip ---- */
+.story-lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.story-guide { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.story-guide img { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--gold); background: var(--surface); }
+.story-bubble { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; }
+.story-bubble p { margin: 0; line-height: 1.35; }
+.story-bubble-line { font-style: italic; color: var(--ink-muted); }
+.story-skip { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; }
+.story-skip p { margin: 0; font-size: 1rem; line-height: 1.3; color: var(--ink-muted); }
+.story-results, .story-go { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--purple); color: var(--on-purple); font: 600 1.05rem/1 var(--font-display); text-decoration: none; cursor: pointer; }
+.story-results::after { content: '→'; margin-left: 8px; }
+.story-results:hover, .story-go:hover, .story-i:hover { background: color-mix(in srgb, var(--purple) 86%, var(--ink)); }
+.story-go { width: 100%; }
+
+/* ---- panels ---- */
+.story-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.story-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; min-width: 0; }
+.story-tag { margin: 2px 0 8px; font: 600 0.875rem/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.story-levels { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.story-level { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 1rem var(--font-body); }
+.story-level span { margin-right: 2px; }
+.story-level[aria-pressed='true'] { background: var(--purple); border-color: var(--purple); color: var(--on-purple); }
+
+/* ---- 3D stage ---- */
+.story-stage {
+  --st-bar: #b9ad9a; --st-dash: #8a7f70; --st-outline: #1f1a16; --st-sel: #a3203a; --st-ink: #5e554b;
+  display: block; width: 100%; height: 300px; border-radius: 12px; cursor: grab; touch-action: none;
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+}
+.story-stage:active { cursor: grabbing; }
+:root[data-theme='dark'] .story-stage { --st-bar: #5b5045; --st-dash: #6d6256; --st-outline: #f1eadf; --st-sel: #ee7a8e; --st-ink: #a89c8d; }
+.story-nodata { color: var(--ink-muted); }
+.story-credit { margin: 6px 0 10px; font-size: 1rem; line-height: 1.4; color: var(--ink-muted); }
+.story-credit a { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; color: var(--purple-ink); text-underline-offset: 3px; }
+
+/* ---- game ---- */
+.story-steps { list-style: decimal inside; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+.story-steps li { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink-muted); }
+.story-steps li[aria-current='step'] { border: 2px solid var(--signal); color: var(--ink); background: color-mix(in srgb, var(--signal) 8%, var(--surface)); }
+.story-steps li.ok { color: var(--chillca); }
+.story-totals { display: flex; gap: 8px; margin-bottom: 8px; }
+.story-totals div { position: relative; flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 4px; color: var(--ink-muted); line-height: 1.25; }
+.story-totals span, .story-totals small { display: block; font-size: 1rem; }
+.story-totals b { display: block; font: 500 1.6rem/1.2 var(--font-display); color: var(--ink); }
+
+/* ---- challenge ---- */
+.story-q { margin: 0 0 4px; font: 500 1.3rem/1.3 var(--font-display); }
+.story-sub { margin: 0 0 10px; color: var(--ink-muted); }
+.story-path { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; counter-reset: sp; }
+.story-path li { counter-increment: sp; display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; }
+.story-path li::before { content: counter(sp); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--line); color: var(--ink); display: grid; place-items: center; font: 600 0.875rem var(--font-mono); }
+.story-path li[aria-current='step'] { background: var(--purple-soft); }
+.story-path li[aria-current='step']::before { background: var(--purple); color: var(--on-purple); }
+.story-path small { display: block; color: var(--ink-muted); font-size: 1rem; line-height: 1.3; }
+
+@media (max-width: 720px) {
+  .story-skip { align-items: stretch; width: 100%; margin-left: 0; }
+  .story-skip p { text-align: right; }
+  .story-stage { height: 280px; }
+}
+
+/* ---- source "i" of the total cards: a 22 px circle inside a 44 px touch area ---- */
+.story-src { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.story-src span { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--purple-ink); color: var(--purple-ink); display: grid; place-items: center; font: 600 1rem/1 var(--font-display); }
+.story-src[aria-expanded='true'] span { background: var(--purple); color: var(--on-purple); border-color: var(--purple); }
+.story-src-note { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 1rem; line-height: 1.4; color: var(--ink-muted); }
+.story-src-note a { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; color: var(--purple-ink); text-underline-offset: 3px; }
+
+/* ==== v2: frame with the "Challenge 1" rail, guide with hints, zoom, hand-played game, challenge panel, compact header ==== */
+.story-frame { max-width: 1440px; margin: 0 auto; padding: calc(var(--header-h) + 12px) var(--gutter) 24px; position: relative; z-index: 3; }
+.story-frame .story-scene { max-width: none; margin: 0; padding: 0; }
+.story-frame ~ .chapter:first-of-type { padding-top: 120px; }
+
+/* rail: head line ("i" + Challenge 1 + Step 1 of 5), fold (title, place, the five scenes), guide */
+.story-rail { padding: 14px; }
+.story-rail-head { display: flex; align-items: center; gap: 10px; }
+.story-rail-line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.story-rail-line .rail-kicker { font-size: 1.25rem; }
+.story-rail-name { font: 600 1.05rem/1.3 var(--font-display); color: var(--ink); }
+.story-rail .rail-title { margin: 10px 0 0; font: 500 1.4rem/1.2 var(--font-display); }
+.story-rail .rail-place { margin: 4px 0 10px; }
+.story-rail .story-path { gap: 2px; }
+.story-rail .story-path li { display: block; padding: 0; }
+.story-rail .story-path li::before { content: none; }
+.story-rail .story-path li[aria-current='step'] { background: none; }
+
+/* guide: bubble with the question, one line, the hints and "Ask for a hint (n/3)"; the girl below it (desktop) or a face (phone) */
+.story-rail .story-guide { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px; }
+.story-rail .story-bubble { position: relative; padding: 10px 12px; border-radius: 16px; background: var(--card); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.story-bubble-q { font: 500 1.05rem/1.35 var(--font-display); color: var(--ink); }
+.story-bubble .story-bubble-line { font-style: italic; color: var(--ink-muted); margin-top: 4px; }
+.story-hints { margin: 6px 0 0; padding-left: 1.2em; font-size: 1rem; line-height: 1.4; display: grid; gap: 4px; }
+.story-hints:empty { display: none; }
+.story-hint { margin-top: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--purple-ink); background: none; color: var(--purple-ink); font: 600 1rem var(--font-body); }
+.story-hint:hover:not(:disabled) { background: var(--purple-soft); }
+.story-hint:disabled { opacity: 0.6; cursor: default; }
+.story-face { order: 1; display: block; }
+.story-face .story-girl { width: 62%; max-width: 170px; }
+.story-guide .story-face img { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; object-fit: contain; }
+
+@media (min-width: 1024px) {
+  .story-frame { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 20px; align-items: start; padding-left: 24px; padding-right: 24px; }
+  .story-rail { position: sticky; top: calc(var(--header-h) + 12px); max-height: calc(100vh - var(--header-h) - 24px); overflow-y: auto; scrollbar-width: thin; }
+  .story-rail-name { display: none; }
+  .story-rail-head { justify-content: space-between; }
+  .story-rail-head .story-i { order: 2; }
+}
+/* desktop: the girl stands above her bubble, so hints that grow the bubble never push her out of the first screen */
+@media (min-width: 1024px) {
+  .story-rail .story-face { order: -1; }
+  .story-face .story-girl { width: 40%; max-width: 120px; }
+  .story-rail .story-path li a { padding-top: 4px; padding-bottom: 4px; }
+}
+@media (max-width: 1023px) {
+  .story-rail { margin-bottom: 12px; }
+  .story-rail-line .rail-kicker { display: none; }
+  .story-rail .rail-step { border: 0; padding: 0; font: 600 1.05rem/1.3 var(--font-display); color: var(--ink); }
+  .story-rail .story-guide { flex-direction: row; align-items: flex-start; }
+  .story-face { order: -1; flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gold); background: var(--purple-soft); position: relative; }
+  .story-face .story-girl { position: absolute; width: 84px; max-width: none; left: -6px; top: 1px; }
+  .story-rail .story-bubble { flex: 1; min-width: 0; }
+}
+
+/* lead: the skip question and "See results", centered over the panels */
+.story-frame .story-lead { justify-content: center; }
+.story-frame .story-skip { align-items: center; margin: 0 auto; }
+@media (min-width: 1180px) { .story-frame .story-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* stage with the map-like zoom at the bottom right */
+.story-stagebox { position: relative; }
+.story-frame .story-stage { touch-action: pan-y; --st-bg: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
+.story-zoom { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.story-zoom-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 1.25rem/1 var(--font-mono); display: grid; place-items: center; box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 18%, transparent); }
+.story-zoom-btn:hover { border-color: var(--purple-ink); color: var(--purple-ink); }
+
+/* steppers of step 2 */
+.story-knots { position: relative; height: 44px; margin: 4px 0 0; } /* each .story-knot is placed under its cord by story1.ts */
+.story-knots[hidden] { display: none; }
+.story-knot { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 22px; }
+.story-knot-name { font-size: 1rem; color: var(--ink); white-space: nowrap; }
+.story-knot-btn { min-width: 44px; height: 44px; padding: 0 10px; border-radius: 22px; white-space: nowrap; border: 1px solid var(--purple-ink); background: var(--card); color: var(--purple-ink); font: 600 1rem/1 var(--font-body); display: grid; place-items: center; }
+.story-knot-btn:disabled { opacity: 0.45; cursor: default; }
+.story-knot-n { min-width: 3ch; white-space: nowrap; text-align: center; font-size: 1rem; }
+
+/* game steps: numbered dots, only the current one spelled out (the others are read by screen readers) */
+.story-frame .story-steps { list-style: none; counter-reset: st; display: flex; flex-wrap: wrap; gap: 6px; }
+.story-frame .story-steps li { counter-increment: st; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 999px; }
+.story-frame .story-steps li::before { content: counter(st); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 0.875rem var(--font-mono); background: var(--line); color: var(--ink); }
+.story-frame .story-steps li.ok::before { content: '\2713'; background: var(--chillca); color: var(--bg); }
+.story-frame .story-steps li { flex: 1 1 100%; border-radius: 10px; } /* the three steps are written out, one per row */
+.story-frame .story-steps li[aria-current='step']::before { background: var(--purple); color: var(--on-purple); }
+
+/* sums of step 3, one line per block; the plus signs are drawn by CSS (screen readers get the words) */
+.story-sum { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--chillca); border-radius: 10px; }
+.story-sum[hidden] { display: none; }
+.story-sum-line { margin: 0; font: 500 1rem/1.6 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.story-sum-line + .story-sum-line { margin-top: 4px; }
+.story-sum-side { color: var(--ink-muted); }
+.story-sum-terms { letter-spacing: 0.02em; } /* one formula per block; it may wrap after each "+" (zero-width break) */
+.story-chal-sub { margin: 0 0 10px; color: var(--ink-muted); }
+.story-sum-eq { font-weight: 700; color: var(--chillca); white-space: nowrap; }
+
+/* challenge panel: how it is read and the history */
+.story-read { margin-top: 10px; }
+.story-read-head { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.story-read-head h3 { margin: 0; font: 600 1.1rem/1.3 var(--font-display); color: var(--purple-ink); }
+.story-read-head .story-src { position: static; }
+.story-rules { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 4px; line-height: 1.4; }
+.story-hist { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.story-hist summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; color: var(--purple-ink); font: 600 1.05rem var(--font-display); list-style: none; }
+.story-hist summary::-webkit-details-marker { display: none; }
+.story-hist summary::before { content: '\25B8'; width: 1em; text-align: center; transition: transform 0.15s; }
+.story-hist[open] summary::before { transform: rotate(90deg); }
+.story-tl { list-style: none; margin: 4px 0 0; padding: 0 0 0 18px; border-left: 3px solid var(--gold); display: grid; gap: 10px; font-size: 1rem; line-height: 1.45; }
+.story-tl li { position: relative; }
+.story-tl li::before { content: ''; position: absolute; left: -26px; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: var(--gold); border: 2px solid var(--surface); }
+.story-tl-year { display: block; font-family: var(--font-display); color: var(--ink); }
+.story-tl-src { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; color: var(--purple-ink); text-underline-offset: 3px; }
+/* ---- drawn illustration of each milestone (storyTimelineArt.ts): an 80 x 60 framed drawing left of the text ---- */
+.story-tl li { display: flex; align-items: flex-start; gap: 12px; }
+.story-tl-body { flex: 1; min-width: 0; }
+.story-tl-fig { flex: none; position: relative; width: 80px; height: 60px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 60%, var(--bg)); }
+.story-tl-fig.has-foot { height: auto; padding-bottom: 2px; }
+.story-tl-svg { display: block; width: 80px; height: 60px; fill: none; stroke-linecap: round; }
+.story-tl-svg .tla-main { stroke: var(--ink); stroke-width: 2.5; }
+.story-tl-svg .tla-cord { stroke: var(--ink-muted); stroke-width: 1.6; }
+.story-tl-svg .tla-wrap { stroke-width: 5; stroke-dasharray: 4 3; stroke-linecap: butt; }
+.story-tl-svg .tla-red { stroke: var(--signal); }
+.story-tl-svg .tla-gold { stroke: var(--gold); }
+.story-tl-svg .tla-indigo { stroke: var(--indigo); }
+.story-tl-svg .tla-knot { fill: var(--ink-muted); stroke: var(--surface); stroke-width: 1; }
+.story-tl-svg .tla-fill-red { fill: var(--signal); }
+.story-tl-svg .tla-fill-gold { fill: var(--gold); }
+.story-tl-svg .tla-dot { fill: var(--line); stroke: var(--ink-muted); stroke-width: 0.8; }
+.story-tl-svg .tla-tick { stroke: var(--ink-muted); stroke-width: 1.2; }
+.story-tl-svg .tla-book { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.story-tl-svg .tla-spine { stroke: var(--gold); stroke-width: 2; }
+.story-tl-svg .tla-text { stroke: var(--ink-muted); stroke-width: 1.4; }
+.story-tl-lab { position: absolute; left: 34px; font-size: 0.875rem; line-height: 1; color: var(--ink); }
+.story-tl-lab.is-100 { top: 7px; }
+.story-tl-lab.is-10 { top: 35px; }
+.story-tl-foot { display: flex; justify-content: space-around; font-size: 0.875rem; line-height: 1.2; }
+.tla-txt-gold { color: var(--gold); }
+.tla-txt-indigo { color: var(--indigo); }
+@media (max-width: 420px) { .story-tl li { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .story-hist summary::before { transition: none; } }
+
+/* header: one row on a phone (brand, search, theme, flags), at most 112 px */
+@media (max-width: 720px) {
+  :root { --header-h: 60px; }
+  .topbar { height: 60px; --header-h: 60px; grid-template-columns: auto minmax(0, 1fr); align-content: center; padding-top: 0; }
+  .topbar .controls { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 4px; }
+  .topbar .lang { position: static; }
+  .topbar .seg button { padding: 0 8px; }
+  .story-frame ~ .chapter:first-of-type { padding-top: 72px; }
+}
+.story-rail .journey ol { grid-template-columns: minmax(0, 1fr); }
+.story-rail .journey a { flex-direction: row; gap: 10px; }
+
+/* the legibility rule of style.css (specificity 1-3-1, !important) hides these rail parts while the old global switch is off; the
+   rail keeps them, since the switch is gone */
+html body #story-rail.story-rail.soft-card .jt small { display: block !important; }
+html body #story-rail.story-rail.soft-card .rail-place { display: flex !important; }
+html body #story-rail.story-rail.soft-card .jn { display: grid !important; }
+html body #story-rail.story-rail.soft-card .rail-step { display: inline-block !important; }
+html body #story-rail.story-rail.soft-card .rail-kicker { display: inline !important; }
+
+/* phone: a compact rail so the stage stays in the first screen (the question, the latest hint and the button stay) */
+@media (max-width: 1023px) {
+  html body #story-rail.story-rail.soft-card .rail-kicker { display: none !important; }
+  .story-rail .story-bubble-line { display: none; }
+  .story-rail .story-hints li:not(:last-child) { display: none; }
+  .story-hint { margin-top: 6px; }
+}
+@media (max-width: 720px) {
+  .story-level span { display: none; }
+  .story-level { padding: 0 12px; }
+  .story-frame .story-stage { height: 250px; }
+  .story-frame .story-skip { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; }
+}

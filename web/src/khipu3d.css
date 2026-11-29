@@ -1,0 +1,16 @@
+/* khipu3d.css: styles of the 3D khipu section (canvas, rotate buttons, credit); colors come from the page tokens. */
+.khipu3d .k3-why { max-width: 62ch; margin: 16px 0 0; color: var(--ink-muted); }
+.k3-wrap { position: relative; margin-top: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 2px; }
+.k3-canvas { display: block; width: 100%; touch-action: pan-y; cursor: grab; border-radius: 2px; }
+.k3-canvas.is-dragging { cursor: grabbing; }
+.k3-canvas:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.k3-status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 500 0.9rem var(--font-mono); color: var(--ink-muted); pointer-events: none; }
+.k3-status[hidden] { display: none; }
+.k3-controls { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.k3-rotate { font: 500 0.9rem var(--font-mono); color: var(--ink-muted); margin-right: 4px; }
+.k3-btn { min-width: 44px; min-height: 44px; font-size: 1rem; }
+.k3-credit, .k3-credit.ref { max-width: 72ch; font-size: 1rem; line-height: 1.5; color: var(--ink-muted); }
+.k3-credit.ref { margin-top: 16px !important; }
+.k3-credit p { margin: 0 0 6px; }
+.k3-link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .k3-canvas { scroll-behavior: auto; } }

@@ -7,6 +7,8 @@ import { anchors } from './anchors';
 import type { KhipuCanvas } from './khipuCanvas';
 import { clamp01, lerp, onScroll, smooth, state } from './scroll';
 import { easeIO, mulberry32, reduced } from './util';
+import { densify, mergeBlocks, routeAround, translateYOf } from './spineGuard';
+import type { Box } from './spineGuard';
 
 const N = 10; // points per strand (same as the physics ropes)
 const SCENES = 7; // 0 hero, 1 gathered, 2 chapter 1, 3 seal, 4 field, 5 chance, 6 five
@@ -14,6 +16,18 @@ const SCENES = 7; // 0 hero, 1 gathered, 2 chapter 1, 3 seal, 4 field, 5 chance,
 const EPS: Record<number, number> = { 0: 0.05, 2: 0.05, 3: 0.12, 4: 0.5, 5: 0.05, 6: 0.05 };
 const TOP = 0.98;
 const END = 0.42;
+
+/** Vertical offset an element still carries from its entrance (`[data-rv]` translateY), own and inherited. */
+const entranceShift = (e: Element): number => {
+  let ty = 0;
+  for (let n: Element | null = e; n && n !== document.body; n = n.parentElement) ty += translateYOf(getComputedStyle(n).transform);
+  return ty;
+};
+/** Rect of an anchor at its resting place, so a measurement taken during the entrance animation cannot misplace the scene. */
+const restRect = (e: Element): { left: number; top: number; width: number; height: number } => {
+  const r = e.getBoundingClientRect();
+  return { left: r.left, top: r.top - entranceShift(e), width: r.width, height: r.height };
+};
 
 interface Buf {
   x: Float64Array;
@@ -115,7 +129,7 @@ export function initSpine(): void {
   const seal = (out: Buf, now: number): boolean => {
     const k = anchors.seal;
     if (!k) return false;
-    const r = k.getBoundingClientRect();
+    const r = restRect(k);
     const x0 = r.left + r.width / 2;
     const y0 = r.top + r.height / 2;
     for (let i = 0; i < S; i++) {
@@ -132,7 +146,7 @@ export function initSpine(): void {
   const field = (out: Buf, now: number): boolean => {
     const f = anchors.field;
     if (!f) return false;
-    const r = f.getBoundingClientRect();
+    const r = restRect(f);
     for (let i = 0; i < S; i++) {
       const x0 = r.left + ((i + 0.5) / S) * r.width;
       for (let j = 0; j < N; j++) {
@@ -197,7 +211,8 @@ export function initSpine(): void {
   const targetTop = (k: number): number | null => {
     const e: Element | null | undefined =
       k === 1 ? anchors.ch1?.canvas : k === 2 ? anchors.seal : k === 3 ? anchors.field : k === 4 ? anchors.chance?.canvas : anchors.fiveRow;
-    return e ? e.getBoundingClientRect().top : null;
+    if (!e) return null;
+    return k === 2 || k === 3 ? restRect(e).top : e.getBoundingClientRect().top;
   };
   let s = 0;
   let alpha = 0;
@@ -222,8 +237,91 @@ export function initSpine(): void {
     s = ss;
   };
 
+  // ---- text the strands must go around ---------------------------------------------------------
+  // Every text node of <main> is listed once (and again when the layout changes). Each frame, in the read phase, only the nodes near the
+  // viewport (and those under a sticky or fixed ancestor) are measured; their line rects are merged into blocks the strands route around.
+  interface TextNode {
+    node: Text;
+    top: number; // document y when listed, to skip nodes far from the viewport
+    bottom: number;
+    live: boolean; // under a sticky or fixed ancestor: its place depends on the scroll
+  }
+  const mainEl = document.querySelector('main');
+  const range = document.createRange();
+  let texts: TextNode[] = [];
+  let listDirty = true;
+  const markDirty = (): void => {
+    listDirty = true;
+  };
+  if (mainEl) {
+    new ResizeObserver(markDirty).observe(mainEl);
+    // text that is replaced (a counter), inserted, shown or hidden (a [data-extra] layer, a <details>, a card) changes the list without resizing <main>
+    new MutationObserver(markDirty).observe(mainEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+  }
+  new MutationObserver(markDirty).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', markDirty);
+  void document.fonts?.ready.then(markDirty);
+  const livePos = new Map<Element, boolean>();
+  const isLive = (e: Element | null): boolean => {
+    const chain: Element[] = [];
+    let r = false;
+    for (let n = e; n && n !== document.body; n = n.parentElement) {
+      const known = livePos.get(n);
+      if (known !== undefined) {
+        r = known;
+        break;
+      }
+      chain.push(n);
+      const pos = getComputedStyle(n).position;
+      if (pos === 'fixed' || pos === 'sticky') {
+        r = true;
+        break;
+      }
+    }
+    chain.forEach((n) => livePos.set(n, r));
+    return r;
+  };
+  const listTexts = (): void => {
+    listDirty = false;
+    livePos.clear();
+    texts = [];
+    if (!mainEl) return;
+    const walker = document.createTreeWalker(mainEl, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const t = n as Text;
+      const p = t.parentElement;
+      if (!p || !t.nodeValue?.trim() || /^(SCRIPT|STYLE|TITLE|NOSCRIPT)$/.test(p.tagName)) continue;
+      range.selectNodeContents(t);
+      const b = range.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2) continue;
+      texts.push({ node: t, top: b.top + window.scrollY, bottom: b.bottom + window.scrollY, live: isLive(p) });
+    }
+  };
+  const PAD = 12; // clear space kept around a block when a strand is moved out of it
+  const lines: Box[] = [];
+  const textBlocks = (): Box[] => {
+    if (listDirty) listTexts();
+    lines.length = 0;
+    const lo = window.scrollY - 400;
+    const hi = window.scrollY + window.innerHeight + 400;
+    for (const t of texts) {
+      if (!t.live && (t.bottom < lo || t.top > hi)) continue;
+      range.selectNodeContents(t.node);
+      for (const r of range.getClientRects()) {
+        if (r.width < 2 || r.height < 2 || r.bottom < -PAD || r.top > window.innerHeight + PAD) continue;
+        lines.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+      }
+    }
+    return mergeBlocks(lines, 2 * PAD + 6, 24);
+  };
+
   const xs = new Float64Array(N);
   const ys = new Float64Array(N);
+  const gx = new Float64Array(N);
+  const gy = new Float64Array(N);
+  const MAXD = 220;
+  const dx = new Float64Array(MAXD);
+  const dy = new Float64Array(MAXD);
   const realCanvas = [
     { k: 0, c: anchors.hero },
     { k: 2, c: anchors.ch1 },
@@ -240,12 +338,23 @@ export function initSpine(): void {
     lastDrawn = false;
   };
 
+  const strokeRun = (px: Float64Array, py: Float64Array, a: number, b: number): void => {
+    c2d.beginPath();
+    c2d.moveTo(px[a], py[a]);
+    for (let k = a + 1; k < b; k++) c2d.lineTo(px[k], py[k]);
+    c2d.stroke();
+  };
+
+  // everything the frame reads from the layout is read here, before anything is written
+  let k0 = 0;
+  let f = 0;
+  let ready = false;
+  let blocks: Box[] = [];
   onScroll({
-    read: () => measure(),
-    busy: () => alpha > 0.01 && performance.now() - lastScroll < 1000,
-    write: (now) => {
-      const k0 = Math.min(SCENES - 2, Math.floor(s));
-      const f = s >= SCENES - 1 ? 1 : s - k0;
+    read: (now) => {
+      measure();
+      k0 = Math.min(SCENES - 2, Math.floor(s));
+      f = s >= SCENES - 1 ? 1 : s - k0;
       // the spine is gone when a landed scene shows its own real drawing
       let a = 1;
       for (const key of Object.keys(EPS)) {
@@ -253,15 +362,16 @@ export function initSpine(): void {
         a = Math.min(a, smooth(Math.abs(s - k) / EPS[k]));
       }
       alpha = a;
+      // a scene that cannot be measured leaves nothing behind (no frozen frame over the text)
+      ready = alpha >= 0.01 && fill(k0, A, now) && fill(k0 + 1, B, now);
+      blocks = ready ? textBlocks() : [];
+    },
+    busy: () => alpha > 0.01 && performance.now() - lastScroll < 1000,
+    write: () => {
       for (const r of realCanvas) r.c?.setCordAlpha(1 - smooth(Math.abs(s - r.k) / EPS[r.k]));
       const card = anchors.sealCard;
       if (card) card.style.setProperty('--kp', smooth((s - 2.55) / 0.45).toFixed(3));
-      if (alpha < 0.01) {
-        clear();
-        return;
-      }
-      // a scene that cannot be measured leaves nothing behind (no frozen frame over the text)
-      if (!fill(k0, A, now) || !fill(k0 + 1, B, now)) {
+      if (!ready) {
         clear();
         return;
       }
@@ -272,34 +382,49 @@ export function initSpine(): void {
       lastDrawn = true;
       const width = state.vw < 720 ? 2.4 : 3;
       const copies = Math.round(clamp01(1 - Math.abs(s - 4) * 1.7) * 5);
+      const maxX = cw - 6;
       for (let i = 0; i < S; i++) {
-        const sign = i % 2 === 0 ? 1 : -1;
-        // one smooth lateral sweep per strand (not per point), so a strand bends like a dragged rope instead of squiggling
+        // one smooth lateral sweep per strand (not per point), always toward the free column on the right, so a strand bends like a
+        // dragged rope instead of squiggling and never leans over the text
         const eS = easeIO(clamp01(f * 1.7 - 0.7 * (0.275 + 0.45 * (i / (S - 1)))));
-        const sweep = Math.sin(Math.PI * eS) * bowAmp * sign * (0.35 + 0.65 * rs[i]);
+        const sweep = Math.sin(Math.PI * eS) * bowAmp * (0.35 + 0.65 * rs[i]);
         for (let j = 0; j < N; j++) {
           const u = j / (N - 1);
           const lag = 0.7 * (0.55 * u + 0.45 * (i / (S - 1)));
           const e = easeIO(clamp01(f * 1.7 - lag));
           const idx = i * N + j;
-          xs[j] = lerp(A.x[idx], B.x[idx], e) + sweep * Math.pow(u, 1.4);
+          xs[j] = Math.min(maxX, Math.max(6, lerp(A.x[idx], B.x[idx], e) + sweep * Math.pow(u, 1.4)));
           ys[j] = lerp(A.y[idx], B.y[idx], e);
         }
-        if (real) painter.paintOn(c2d, xs, ys, N, i, alpha, width);
-        else painter.paintPlain(c2d, xs, ys, N, alpha * 0.8, width * 0.8);
+        const opts = { pad: PAD, spread: 8 + i * 3, maxX, cut: 2 };
+        // the strand, routed around the text: its first run keeps the real cord (top bead, knots); further runs are plain strokes
+        let m = densify(xs, ys, N, 8, MAXD, dx, dy);
+        routeAround(dx, dy, m, blocks, opts).forEach(([a, b]) => {
+          if (b - a < 2) return;
+          if (a === 0) {
+            if (real) painter.paintOn(c2d, dx.subarray(a, b), dy.subarray(a, b), b - a, i, alpha, width);
+            else painter.paintPlain(c2d, dx.subarray(a, b), dy.subarray(a, b), b - a, alpha * 0.8, width * 0.8);
+          } else {
+            c2d.globalAlpha = alpha * (real ? 1 : 0.8);
+            c2d.strokeStyle = real ? painter.cordCss(i) : painter.neutralCss;
+            c2d.lineWidth = real ? width : width * 0.8;
+            strokeRun(dx, dy, a, b);
+          }
+        });
         // multiplication into the field: thin ghost threads that travel with their strand
         for (let c = 1; c <= copies; c++) {
           const off = (c % 2 === 0 ? 1 : -1) * (6 + c * 5 + rs[(i + c) % S] * 8);
+          for (let j = 0; j < N; j++) {
+            gx[j] = Math.min(maxX, Math.max(6, xs[j] + off * (0.3 + (j / (N - 1)) * 0.7)));
+            gy[j] = ys[j] * (1 - 0.04 * c) + ys[0] * 0.04 * c;
+          }
+          m = densify(gx, gy, N, 8, MAXD, dx, dy);
           c2d.globalAlpha = alpha * 0.55;
           c2d.lineWidth = 1.4;
           c2d.strokeStyle = real ? painter.cordCss(i) : painter.neutralCss;
-          c2d.beginPath();
-          for (let j = 0; j < N; j++) {
-            const x = xs[j] + off * (0.3 + (j / (N - 1)) * 0.7);
-            if (j === 0) c2d.moveTo(x, ys[j]);
-            else c2d.lineTo(x, ys[j] * (1 - 0.04 * c) + ys[0] * 0.04 * c);
+          for (const [a, b] of routeAround(dx, dy, m, blocks, { ...opts, spread: opts.spread + c * 2 })) {
+            if (b - a >= 2) strokeRun(dx, dy, a, b);
           }
-          c2d.stroke();
         }
         c2d.globalAlpha = 1;
       }

@@ -3,7 +3,8 @@ import type { KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { anchors } from './anchors';
 import { isModel } from './model';
-import { easeOut, el, fmt, fmt4, fmtP, mulberry32, reduced, shuffled, svg } from './util';
+import { dec, easeOut, el, fmt, fmt4, fmtP, mulberry32, reduced, shuffled, svg } from './util';
+import './khipu.css';
 import { t } from './i18n';
 
 const VISIBLE = 200;
@@ -36,10 +37,26 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   const right = el('div', 'hist');
 
   // ---- cords column ----
-  const heads = el('p', 'hdr-chance', t('chance.heading', { id: view.id, kh: view.kh ? ' · ' + view.kh : '' }));
+  const headParams = { id: view.id, kh: view.kh ? ' · ' + view.kh : '' };
+  const heads = el('p', 'hdr-chance', t('chance.headingRecorded', headParams));
   left.append(heads);
-  left.append(el('p', 'viewer-hint', t('viewer.hint')));
-  const canvas = new KhipuCanvas(left, view, { height: 260, label: t('chance.shuffledLabel', { id: view.id }), minCell: 40, extraBottom: 36, cordWidth: 3 });
+  // the shuffle control: "Shuffle the cords" swaps the recorded order of this khipu for a fixed permutation (seed 1549) and back
+  const shuffleBox = el('div', 'khipu-shuffle');
+  const shuffleBtn = el('button', 'btn', t('chance.shuffle'));
+  shuffleBtn.type = 'button';
+  shuffleBtn.setAttribute('data-shuffle-btn', '');
+  shuffleBtn.setAttribute('aria-pressed', 'false');
+  shuffleBox.append(shuffleBtn, el('p', 'note', t('chance.shuffleNote', { n: fmt(nl.n) })));
+  left.append(shuffleBox);
+  const canvas = new KhipuCanvas(left, view, {
+    height: 260,
+    label: view.id,
+    ariaLabel: t('chance.canvasAriaRecorded', { id: view.id, n: view.cords.length }),
+    showReadout: false,
+    minCell: 40,
+    extraBottom: 36,
+    cordWidth: 3,
+  });
   anchors.chance = canvas;
   const arrows = svg('svg', { class: 'swap-arrows', 'aria-hidden': 'true' });
   const defs = svg('defs');
@@ -64,7 +81,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     const x = X0 + tk * PLOT_W;
     chart.append(svg('line', { class: 'axis', x1: x, y1: BASE_Y, x2: x, y2: BASE_Y + 5 }));
     const tx = svg('text', { class: 'tick', x, y: BASE_Y + 20, 'text-anchor': 'middle' });
-    tx.textContent = String(tk);
+    tx.textContent = dec(String(tk));
     chart.append(tx);
   });
   const cap = svg('text', { class: 'tick', x: X0 + PLOT_W, y: BASE_Y + 40, 'text-anchor': 'end' });
@@ -141,6 +158,11 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     nl.bins.flatMap((c, i) => Array<number>(c).fill(i)),
     mulberry32(1549),
   );
+  const perm = shuffled(
+    view.cords.map((_, i) => i),
+    mulberry32(1549),
+  );
+  let shuffleOn = false;
   const clearArrows = (): void => {
     arrows.querySelectorAll(':scope > path').forEach((p) => p.remove());
   };
@@ -151,13 +173,14 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     });
     bead.setAttribute('cx', '-10');
     paint(total);
-    canvas.setOrder(null, 0);
+    canvas.setOrder(shuffleOn ? perm : null, 0);
     real.style.opacity = '1';
     realKnot.setAttribute('cy', String(BASE_Y - 8));
     clearArrows();
   };
 
   let token = 0;
+  let started = false; // the intro replay runs once on arrival, unless the reader already acted on the chapter
   async function run(): Promise<void> {
     const my = ++token;
     counts.fill(0);
@@ -205,7 +228,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     }
     if (my !== token) return;
     clearArrows();
-    canvas.setOrder(null, 600);
+    canvas.setOrder(shuffleOn ? perm : null, 600);
     // fast-forward
     const from = Math.min(VISIBLE, total);
     const t0 = performance.now();
@@ -248,10 +271,22 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
     if (reduced()) complete();
     else void run();
   });
-  skip.addEventListener('click', complete);
+  skip.addEventListener('click', () => {
+    started = true;
+    complete();
+  });
+  shuffleBtn.addEventListener('click', () => {
+    started = true;
+    complete(); // stops a running replay on the order in force, then moves to the other order
+    shuffleOn = !shuffleOn;
+    shuffleBtn.setAttribute('aria-pressed', String(shuffleOn));
+    // the names follow the button: recorded order while it is off, shuffled order while it is on
+    canvas.canvas.setAttribute('aria-label', t(shuffleOn ? 'chance.canvasAria' : 'chance.canvasAriaRecorded', { id: view.id, n: view.cords.length }));
+    heads.textContent = shuffleOn ? t('chance.heading', headParams) : t('chance.headingRecorded', headParams);
+    canvas.setOrder(shuffleOn ? perm : null, 900);
+  });
   finish(); // static default is the complete version
   if (!reduced()) {
-    let started = false;
     new IntersectionObserver((es) => {
       if (!started && es.some((e) => e.isIntersecting)) {
         started = true;

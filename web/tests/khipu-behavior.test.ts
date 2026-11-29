@@ -1,4 +1,4 @@
-// khipu-behavior.test.ts: behavior of KhipuCanvas on a hand-made DOM stub (no new dependency): it never draws text, and box, strip and listbox always agree.
+// khipu-behavior.test.ts: behavior of KhipuCanvas on a hand-made DOM stub (no new dependency): it never draws text or a rectangle, and the exposed selection, strip and listbox always agree.
 // The stub replaces HTMLCanvasElement.prototype.getContext-style creation: every canvas gets a recording 2D context that spies fillText/strokeText/strokeRect.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { KhipuView } from '../src/types';
@@ -175,9 +175,9 @@ const key = (k: Peek, name: string): void => k.canvas.fire('keydown', { key: nam
 const state = (k: Peek): { box: number; strip: number; active: number; selected: number[] } => {
   calls.rects.length = 0;
   k.draw();
-  const last = calls.rects[calls.rects.length - 1];
-  const boxCx = last ? last[0] + last[2] / 2 - 2 + 2 : NaN;
-  const box = k.ropes.findIndex((r) => Math.abs(r.x[0] - boxCx) < 0.01) + 1;
+  expect(calls.rects).toEqual([]); // the full-height rectangle is gone: the selection is the cord itself
+  const sel = k.canvas.getAttribute('data-selected-index');
+  const box = sel === null ? 0 : Number(sel) + 1;
   const strip = Number(/^(?:cord|cuerda) (\d+) /.exec(k.readout.textContent)?.[1] ?? 0);
   const ad = k.canvas.getAttribute('aria-activedescendant');
   const items = k.list.children;
@@ -240,5 +240,25 @@ describe('KhipuCanvas selection (stubbed DOM)', () => {
     expect(s.strip).toBe(0); // idle hint: nothing selected, nothing drawn
     expect(s.box).toBe(0);
     expect(s.active).toBe(0);
+  });
+
+  it('exposes the reading level through data attributes and counts the cords at full alpha', () => {
+    const k = make() as Peek & { setActive(o: Set<number> | null, ms: number): void };
+    expect(k.canvas.getAttribute('data-active-cords')).toBe('9');
+    k.setActive(new Set([1, 2, 3]), 0);
+    expect(k.canvas.getAttribute('data-active-cords')).toBe('3');
+    expect(k.canvas.getAttribute('data-active-orders')).toBe('1,2,3');
+    expect(k.canvas.getAttribute('data-fading')).toBe('0');
+    k.setActive(null, 0);
+    expect(k.canvas.getAttribute('data-active-cords')).toBe('9');
+  });
+
+  it('keeps data-order in step with setOrder', () => {
+    const k = make() as Peek & { setOrder(o: number[] | null, ms: number): void };
+    expect(k.canvas.getAttribute('data-order')).toBe('0,1,2,3,4,5,6,7,8');
+    k.setOrder([8, 7, 6, 5, 4, 3, 2, 1, 0], 0);
+    expect(k.canvas.getAttribute('data-order')).toBe('8,7,6,5,4,3,2,1,0');
+    k.setOrder(null, 0);
+    expect(k.canvas.getAttribute('data-order')).toBe('0,1,2,3,4,5,6,7,8');
   });
 });

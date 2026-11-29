@@ -4,6 +4,8 @@ import { describeReason } from './states';
 import { anchors } from './anchors';
 import { countTo, el, fmt, reduced, svg } from './util';
 import { t } from './i18n';
+import { stripX } from './spineGuard';
+import type { Strip } from './spineGuard';
 import type { Key } from './i18n';
 
 const BASKETS: { key: KhipuView['status']; title: string }[] = (['compatible', 'not_compatible', 'not_evaluable'] as const).map((key) => ({
@@ -11,6 +13,15 @@ const BASKETS: { key: KhipuView['status']; title: string }[] = (['compatible', '
   title: t(`corpus.${key}` as Key),
 }));
 const W = 600;
+
+interface Thread {
+  g: SVGGElement;
+  ls: SVGLineElement[];
+  bi: number;
+  k: number;
+  n: number;
+  dx?: number;
+}
 
 export function buildCorpus(host: HTMLElement, views: KhipuView[], corpus: Corpus | null): void {
   host.append(el('p', 'eyebrow', t('eyebrow', { n: 3 })));
@@ -59,42 +70,47 @@ export function buildCorpus(host: HTMLElement, views: KhipuView[], corpus: Corpu
   });
   host.append(grid);
 
-  // one thread per loaded view, colored with its first cord's recorded color
-  const lines: { g: SVGGElement; dx: number }[] = [];
+  // one thread per loaded view (or per record of the real corpus), colored with its first cord's recorded color. A thread belongs to
+  // the basket its status names and never leaves that basket's horizontal strip, before, during and after its fall (see place()).
+  const lines: Thread[] = [];
+  const perBasket = [0, 0, 0];
+  const addThread = (bi: number, k: number, n: number, ls: SVGLineElement[], g: SVGGElement): void => {
+    g.dataset.basket = String(bi);
+    threads.append(g);
+    lines.push({ g, ls, bi, k, n });
+  };
   if (corpus) {
     // the real corpus: one thread per record, in the basket its count says; individual records are not identified here
-    let i = 0;
-    const total = corpus.records;
     BASKETS.forEach((b, bi) => {
-      for (let k = 0; k < targets[bi]; k++, i++) {
-        const x0 = ((i + 0.5) / total) * W;
-        const x1 = ((bi + 0.12 + (0.76 * (k + 0.5)) / Math.max(1, targets[bi])) / 3) * W;
+      for (let k = 0; k < targets[bi]; k++) {
         const g = svg('g');
-        g.append(
-          svg('line', {
-            x1: x0, y1: 0, x2: x0, y2: 120, class: b.key === 'not_evaluable' ? 'th dotted' : 'th', 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke',
-          }),
-        );
-        threads.append(g);
-        lines.push({ g, dx: x1 - x0 });
+        const ln = svg('line', {
+          x1: 0, y1: 0, x2: 0, y2: 120, class: b.key === 'not_evaluable' ? 'th dotted' : 'th', 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke',
+        });
+        g.append(ln);
+        addThread(bi, k, targets[bi], [ln], g);
       }
     });
+  } else {
+    views.forEach((v) => {
+      const bi = BASKETS.findIndex((b) => b.key === v.status);
+      perBasket[bi]++;
+    });
+    const seen = [0, 0, 0];
+    views.forEach((v) => {
+      const bi = BASKETS.findIndex((b) => b.key === v.status);
+      const g = svg('g');
+      const rgb = v.cords[0]?.rgb;
+      const first = rgb ? (Array.isArray(rgb[0]) ? (rgb as number[][])[0] : (rgb as number[])) : null;
+      const back = svg('line', { x1: 0, y1: 0, x2: 0, y2: 120, stroke: 'var(--ink-muted)', 'stroke-width': 4.5, opacity: 0.5, 'vector-effect': 'non-scaling-stroke' });
+      const front = svg('line', { x1: 0, y1: 0, x2: 0, y2: 120, stroke: first ? `rgb(${first.join(',')})` : 'var(--ink-muted)', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke', 'stroke-dasharray': v.cords[0]?.value === null ? '0.1 7' : 'none' });
+      g.append(back, front);
+      const tt = svg('title');
+      tt.textContent = t('corpus.threadTitle', { id: v.id, status: t(`status.${v.status}` as Key) });
+      g.append(tt);
+      addThread(bi, seen[bi]++, perBasket[bi], [back, front], g);
+    });
   }
-  if (!corpus) views.forEach((v, i) => {
-    const bi = BASKETS.findIndex((b) => b.key === v.status);
-    const x0 = ((i + 1) / (views.length + 1)) * W;
-    const x1 = ((bi + 0.5) / 3) * W;
-    const g = svg('g');
-    const rgb = v.cords[0]?.rgb;
-    const first = rgb ? (Array.isArray(rgb[0]) ? (rgb as number[][])[0] : (rgb as number[])) : null;
-    g.append(svg('line', { x1: x0, y1: 0, x2: x0, y2: 120, stroke: 'var(--ink-muted)', 'stroke-width': 4.5, opacity: 0.5, 'vector-effect': 'non-scaling-stroke' }));
-    g.append(svg('line', { x1: x0, y1: 0, x2: x0, y2: 120, stroke: first ? `rgb(${first.join(',')})` : 'var(--ink-muted)', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke', 'stroke-dasharray': v.cords[0]?.value === null ? '0.1 7' : 'none' }));
-    const tt = svg('title');
-    tt.textContent = t('corpus.threadTitle', { id: v.id, status: t(`status.${v.status}` as Key) });
-    g.append(tt);
-    threads.append(g);
-    lines.push({ g, dx: x1 - x0 });
-  });
   if (corpus) {
     const a = corpus.segmentations.S1;
     const b = corpus.segmentations.S2;
@@ -109,19 +125,47 @@ export function buildCorpus(host: HTMLElement, views: KhipuView[], corpus: Corpu
     );
   }
 
+  // Geometry is read from the layout (basket strips against the band), which a [data-rv] entrance cannot move sideways. Each thread
+  // starts hanging in its own strip and settles toward the middle of it while it drops to full length: nothing crosses into another basket.
+  let settled = false;
+  const place = (): void => {
+    const band = threads.getBoundingClientRect();
+    if (band.width < 1) return;
+    const strips: Strip[] = Array.from(grid.children).map((c) => {
+      const r = c.getBoundingClientRect();
+      return { l: r.left - band.left, r: r.right - band.left };
+    });
+    lines.forEach((th) => {
+      const f = (th.k + 0.5) / Math.max(1, th.n);
+      const x0 = stripX(strips[th.bi], f, 0.03, band.width, W);
+      const dx = stripX(strips[th.bi], f, 0.14, band.width, W) - x0;
+      th.ls.forEach((l) => {
+        l.setAttribute('x1', String(x0));
+        l.setAttribute('x2', String(x0));
+      });
+      th.dx = dx;
+      if (settled) {
+        th.g.style.transition = 'none';
+        th.g.style.transform = `translateX(${dx}px)`;
+      }
+    });
+  };
   const settle = (animate: boolean): void => {
-    lines.forEach(({ g, dx }, i) => {
-      g.style.transition = animate ? `transform var(--t-slow) var(--ease-io) ${Math.min(i, 40) * (corpus ? 14 : 120)}ms` : 'none';
-      g.style.transform = `translateX(${dx * (W > 0 ? 1 : 0)}px)`;
+    settled = true;
+    lines.forEach((th, i) => {
+      th.g.style.transition = animate ? `transform var(--t-slow) var(--ease-io) ${Math.min(i, 40) * (corpus ? 14 : 120)}ms` : 'none';
+      th.g.style.transform = `translateX(${th.dx ?? 0}px)`;
     });
     nums.forEach((n, i) => (animate ? countTo(n, targets[i], 900) : (n.textContent = String(targets[i]))));
   };
+  new ResizeObserver(place).observe(grid);
+  place();
   if (reduced()) settle(false);
   else {
+    lines.forEach((th) => (th.g.style.transform = 'scaleY(0.4)'));
     new IntersectionObserver((es, obs) => {
       if (es.some((e) => e.isIntersecting)) {
         obs.disconnect();
-        // threads are in viewBox units; scale of the svg is uniform in x, so translate in the same units
         settle(true);
       }
     }, { threshold: 0.4 }).observe(grid);
