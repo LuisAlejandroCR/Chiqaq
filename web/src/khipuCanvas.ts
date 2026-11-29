@@ -14,6 +14,7 @@ const TOP = 16;
 const GAP_PX = 30;
 const LEVELS = { th: 0.2, h: 0.4, t: 0.58, u: 0.78 };
 const DIM_ALPHA = 0.3;
+const REST_MS = 200; // the selected cord settles to rest within this time (< 250 ms)
 let uidCounter = 0;
 
 interface Palette {
@@ -89,6 +90,8 @@ export class KhipuCanvas {
   private actDur = 0;
   private nowDraw = 0;
   private selIdx = -1;
+  private restFor = -1;
+  private restT0 = 0;
   private tag: HTMLElement;
 
   constructor(
@@ -351,7 +354,8 @@ export class KhipuCanvas {
     const animating =
       this.tweens.some((t) => t.dur > 0 && now - t.t0 < t.dur) ||
       (this.gapDur > 0 && now - this.gapT0 < this.gapDur) ||
-      this.actDur > 0;
+      this.actDur > 0 ||
+      (this.restFor >= 0 && now - this.restT0 < REST_MS);
     if (running || animating) this.raf = requestAnimationFrame(this.frameFn);
   };
 
@@ -443,14 +447,27 @@ export class KhipuCanvas {
     ctx.stroke();
     this.nowDraw = performance.now();
     this.selIdx = selectedCord(this.hover, this.focusIdx);
+    if (this.selIdx !== this.restFor) {
+      this.restFor = this.selIdx;
+      this.restT0 = this.nowDraw;
+    }
     if (this.cordAlpha > 0.003) {
       for (let i = 0; i < this.ropes.length; i++) if (i !== this.selIdx) this.paintCord(this.dense(this.ropes[i]), i, this.cordAlpha, true);
-      if (this.selIdx >= 0) this.paintCord(this.dense(this.ropes[this.selIdx]), this.selIdx, this.cordAlpha, true);
+      if (this.selIdx >= 0) this.paintCord(this.selectedPts(this.selIdx), this.selIdx, this.cordAlpha, true);
     }
     ctx.globalAlpha = 1;
     this.placeTag();
   }
 
+
+  /** Polyline of the selected cord: its swing is damped toward the vertical line under its anchor within REST_MS, so the selection stays in its own lane. */
+  private selectedPts(i: number): Pt[] {
+    const r = this.ropes[i];
+    const k = reduced() ? 1 : this.grab.rope === i ? 0 : easeIO(Math.min(1, (this.nowDraw - this.restT0) / REST_MS));
+    if (k <= 0) return this.dense(r);
+    const x = Array.from({ length: r.n }, (_, j) => r.x[j] + (r.x[0] - r.x[j]) * k);
+    return KhipuCanvas.smooth(x, r.y, r.n);
+  }
 
   /** The value label of the selected cord: a DOM chip near the cord's end (never drawn on the canvas, never a full-height box). */
   private placeTag(): void {
@@ -460,7 +477,7 @@ export class KhipuCanvas {
       return;
     }
     const r = this.ropes[sel];
-    const x = Math.max(24, Math.min(this.w - 24, r.x[r.n - 1]));
+    const x = Math.max(24, Math.min(this.w - 24, r.x[0]));
     this.tag.hidden = false;
     this.tag.style.left = `${x}px`;
     this.tag.style.top = `${this.h - 46}px`;
@@ -514,7 +531,12 @@ export class KhipuCanvas {
       ctx.globalAlpha = base;
       ctx.lineCap = 'round';
       ctx.lineWidth = w + 5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pts[0].x - this.cell / 2, 0, this.cell, this.h);
+      ctx.clip(); // the halo never leaves the lane of its own cord
       this.poly(pts, 0, pts.length);
+      ctx.restore();
       ctx.lineCap = 'butt';
       ctx.globalAlpha = base;
     }
