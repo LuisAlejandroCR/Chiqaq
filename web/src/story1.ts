@@ -438,17 +438,28 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
       go.textContent = t(k(`story.go.${step}`));
       go.classList.toggle('story-verify', step === 2);
     }
+    /** Brings the stage fully into view below the fixed header (its labels and cords are what the step is about). */
+    const showStage = (): void => {
+      const r = box.getBoundingClientRect();
+      const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
+      const top = headerH + 8;
+      let dy = 0;
+      if (r.top < top) dy = r.top - top;
+      else if (r.bottom > window.innerHeight) dy = Math.min(r.bottom - window.innerHeight + 8, r.top - top);
+      if (dy) window.scrollBy({ top: dy, behavior: reduced ? 'auto' : 'smooth' });
+    };
     go.addEventListener('click', () => {
       if (step === 0) {
         toStep(1);
         say('story.drop.ok');
         // step 2 is played on the stage: bring it into view, so the cords can be tapped right away (the button sits below it)
-        const r = box.getBoundingClientRect();
-        if (r.top < 0 || r.bottom > window.innerHeight) box.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+        showStage();
       } else if (step === 1) {
         knots = { ...goal };
         toStep(2);
         say('story.knots.ok');
+        showStage(); // step 3 reads the knotted cords: keep their labels in view, not under the header
+
       } else if (step === 2) toStep(3);
       else {
         knots = { left: 0, right: 0 };

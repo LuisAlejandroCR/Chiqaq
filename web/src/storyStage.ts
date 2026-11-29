@@ -99,7 +99,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
   let pinch: { d: number; z: number } | null = null;
   let dpr = 1; // device px per CSS px of the canvas
   let labelMin = Infinity; // smallest font (device px) drawn in the last frame
-  let drawn: { text: string; x0: number; x1: number; y0: number; y1: number; color: string }[] = []; // cord labels of the last frame (device px)
+  let drawn: { text: string; x0: number; x1: number; y0: number; y1: number; color: string; bg: string }[] = []; // cord labels and hints of the last frame (device px)
   const LABEL_MIN = 14; // CSS px: no text is drawn smaller than this
   let col = { bar: '#b9ad9a', dash: '#bdb1a0', outline: '#1f1a16', sel: '#a3203a', ink: '#5e554b', bg: '#f4eee3', dark: false };
 
@@ -110,18 +110,38 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     ctx.fillStyle = c;
     return ctx.fillStyle === '#010203' && c !== '#010203' ? fallback : c;
   };
-  let sheets = -1; // stylesheets counted at the last color read: a new one (the stage CSS arriving late) triggers a re-read
+  /** What the colors depend on: the canvas being in the page, the stylesheets, the theme and the system scheme. */
+  const colorKey = (): string =>
+    `${canvas.isConnected}|${document.styleSheets.length}|${document.documentElement.dataset.theme ?? ''}|${!!window.matchMedia?.('(prefers-color-scheme: dark)').matches}`;
+  let readKey = ''; // colorKey() at the last color read: any change (canvas attached, late CSS, theme or scheme) triggers a re-read
+  const probeCanvas = document.createElement('canvas');
+  probeCanvas.width = 1;
+  probeCanvas.height = 1;
+  const pctx = probeCanvas.getContext('2d', { willReadFrequently: true });
+  /** The rgb() a CSS color really paints with (drawn on a 1 px canvas and read back), or `fallback` when it cannot be painted. */
+  const resolved = (c: string, fallback: string): string => {
+    const p = paintable(c, '');
+    if (!p) return fallback;
+    if (!pctx) return p;
+    pctx.clearRect(0, 0, 1, 1);
+    pctx.fillStyle = p;
+    pctx.fillRect(0, 0, 1, 1);
+    const d = pctx.getImageData(0, 0, 1, 1).data;
+    return d[3] < 250 ? fallback : `rgb(${d[0]},${d[1]},${d[2]})`;
+  };
   const readColors = (): void => {
-    sheets = document.styleSheets.length;
+    if (!canvas.isConnected) return; // a canvas outside the page has no styles: keep the defaults and read again once it is in
+    readKey = colorKey();
     const dark = document.documentElement.dataset.theme === 'dark';
-    const bg = paintable(getComputedStyle(canvas).backgroundColor, '');
+    const bgDefault = dark ? '#1c1621' : '#f4eee3';
+    const bg = resolved(getComputedStyle(canvas).backgroundColor, '') || resolved(css(canvas, '--st-bg', ''), bgDefault);
     col = {
-      bar: css(canvas, '--st-bar', col.bar),
-      dash: css(canvas, '--st-dash', col.dash),
-      outline: css(canvas, '--st-outline', col.outline),
-      sel: css(canvas, '--st-sel', col.sel),
-      ink: css(canvas, '--st-ink', col.ink),
-      bg: bg || paintable(css(canvas, '--st-bg', col.bg), col.bg),
+      bar: resolved(css(canvas, '--st-bar', ''), col.bar),
+      dash: resolved(css(canvas, '--st-dash', ''), col.dash),
+      outline: resolved(css(canvas, '--st-outline', ''), col.outline),
+      sel: resolved(css(canvas, '--st-sel', ''), col.sel),
+      ink: resolved(css(canvas, '--st-ink', ''), col.ink),
+      bg,
       dark,
     };
   };
@@ -215,7 +235,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
   function paint(now: number): void {
     if (!ctx) return;
     resize();
-    if (document.styleSheets.length !== sheets) readColors(); // colors are read on load, on a new stylesheet and on a theme change, not every frame
+    if (colorKey() !== readKey) readColors(); // colors are read once the canvas is in the page, on a new stylesheet and on a theme or scheme change
     stepNow(now);
     ctx.clearRect(0, 0, W, H);
     labelMin = Infinity;
@@ -353,7 +373,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
         hints.push({ x: p[0] + 10 * Sz, y: p[1], text: text.knotHint });
       }
       if (level === 1 || on) {
-        const p = P(c.x + c.dx, len + 14, c.z + c.dz);
+        const p = P(c.x + c.dx, len, c.z + c.dz); // the cord tip: the label goes just below it once the font size is known
         labels.push({ x: p[0], y: p[1], text: `${c.order} · ${shownV ? shownV : text.noKnots}`, color: on ? col.sel : col.ink, alpha: c.alpha });
       }
     }
@@ -361,6 +381,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const lf = labels.length ? fontPx(13 * Sz) : 0;
     ctx.font = `${lf}px ui-monospace, Consolas, monospace`;
     ctx.textAlign = 'center';
+    for (const l of labels) l.y += lf + Math.max(4 * dpr, 4 * Sz); // the box top sits clear of the cord tip and its last knot
     // no text under the zoom buttons: a label that would fall under them moves to their left (and, last, above them)
     const bar = avoidBox();
     const under = (x0: number, x1: number, y0: number, y1: number): boolean => !!bar && x1 > bar.l && x0 < bar.r && y1 > bar.t && y0 < bar.b;
@@ -372,10 +393,71 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const gapX = Math.max(6 * Sz, lf * 1.6);
     const maxShift = 56 * dpr;
     const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const overlap = (a: { x0: number; x1: number; y0: number; y1: number }, x0: number, x1: number, y0: number, y1: number): number =>
+      Math.max(0, Math.min(x1 + gapX, a.x1) - Math.max(x0 - gapX, a.x0)) * Math.max(0, Math.min(y1 + 2 * dpr, a.y1) - Math.max(y0 - 2 * dpr, a.y0));
+    const inside = (x0: number, x1: number, y0: number, y1: number): boolean => x0 >= 2 && x1 <= W - 2 && y0 >= 0 && y1 <= H;
     const free = (x0: number, x1: number, y0: number, y1: number): boolean =>
-      x0 >= 2 && x1 <= W - 2 && !under(x0, x1, y0, y1) && placed.every((q) => x1 + gapX <= q.x0 || x0 >= q.x1 + gapX || y1 + 2 * dpr <= q.y0 || y0 >= q.y1 + 2 * dpr);
+      inside(x0, x1, y0, y1) && !under(x0, x1, y0, y1) && placed.every((q) => overlap(q, x0, x1, y0, y1) === 0);
+    // the drawn cords as polylines (device px): a label box should not be crossed by any of them, its own cord above all
+    const lines = shown.filter((c) => c.alpha > 0.5 && c.pts.length > 1).map((c) => c.pts);
+    const crossed = (x0: number, x1: number, y0: number, y1: number): boolean => {
+      const m = 2 * dpr;
+      const hitBox = (x: number, y: number): boolean => x >= x0 - m && x <= x1 + m && y >= y0 - m && y <= y1 + m;
+      for (const pts of lines)
+        for (let i = 1; i < pts.length; i++) {
+          const [ax, ay] = pts[i - 1];
+          const [bx, by] = pts[i];
+          const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (2 * dpr)));
+          for (let s = 0; s <= n; s++) if (hitBox(ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n)) return true;
+        }
+      return false;
+    };
     const shifts = [0];
     for (let d = 8 * dpr; d <= maxShift; d += 8 * dpr) shifts.push(-d, d);
+    /**
+     * Spot for a box of width `w` that reaches `up` above and `down` below its y: first a free spot no cord crosses, then a free
+     * spot (the box gets a plate of the stage background), then any free spot inside the stage, and last the spot that overlaps
+     * the least, always kept inside the stage edges.
+     */
+    const place = (cx0: number, ys: number[], w: number, up: number, down: number): { x: number; y: number } => {
+      const w2 = w / 2;
+      const clampX = (x: number): number => Math.min(Math.max(x, w2 + 2), W - w2 - 2);
+      const clampY = (y: number): number => Math.min(Math.max(y, up), H - down);
+      const cx = clampX(cx0);
+      const box = (x: number, y: number): [number, number, number, number] => [x - w2, x + w2, y - up, y + down];
+      for (const clear of [true, false])
+        for (const d of shifts)
+          for (const y of ys) {
+            const b = box(cx + d, y);
+            if (free(...b) && (!clear || !crossed(...b))) return { x: cx + d, y };
+          }
+      if (bar) for (const d of shifts) if (free(...box(cx + d, bar.t - down - 4 * dpr))) return { x: cx + d, y: bar.t - down - 4 * dpr };
+      // wider search over the whole stage, nearest to the cord first
+      const grid: { x: number; y: number; d: number }[] = [];
+      for (let y = up; y <= H - down; y += Math.max(4 * dpr, rowH / 2))
+        for (let x = w2 + 2; x <= W - w2 - 2; x += 8 * dpr) grid.push({ x, y, d: Math.hypot(x - cx, y - (ys[0] ?? 0)) });
+      grid.sort((p, q) => p.d - q.d);
+      for (const g of grid) if (free(...box(g.x, g.y))) return { x: g.x, y: g.y };
+      let best = { x: cx, y: clampY(ys[0] ?? up), cost: Infinity };
+      for (const g of grid) {
+        const b = box(g.x, g.y);
+        const cost = placed.reduce((s, q) => s + overlap(q, ...b), 0) + (under(...b) ? 1e9 : 0);
+        if (cost < best.cost) best = { x: g.x, y: g.y, cost };
+      }
+      return { x: clampX(best.x), y: clampY(best.y) };
+    };
+    // "+ knot" hints are placed first, beside their cord, so the labels then keep clear of them
+    const hf = hints.length ? fontPx(14 * Sz) : 0;
+    const hintSpots = hints.map((h) => {
+      ctx.font = `600 ${hf}px ui-monospace, Consolas, monospace`;
+      const w = ctx.measureText(h.text).width + hf;
+      const ys = [h.y];
+      for (let r = 1; r < 6; r++) ys.push(h.y - r * hf * 1.7, h.y + r * hf * 1.7);
+      const s = place(h.x + w / 2, ys, w, hf * 0.85, hf * 0.65);
+      placed.push({ x0: s.x - w / 2, x1: s.x + w / 2, y0: s.y - hf * 0.85, y1: s.y + hf * 0.65 });
+      return { ...h, x: s.x - w / 2, y: s.y, w };
+    });
+    ctx.font = `${lf}px ui-monospace, Consolas, monospace`;
     const ys: number[] = [];
     for (let r = 0; r < 8; r++) ys.push(base + r * rowH);
     for (let r = 1; r < 8; r++) ys.push(base - r * rowH);
@@ -383,39 +465,38 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const spot = new Array<{ x: number; y: number }>(labels.length);
     for (const i of byX) {
       const w2 = widths[i] / 2;
-      const cx = Math.min(Math.max(labels[i].x, w2 + 2), W - w2 - 2);
-      const fits = (x: number, y: number): boolean => y + lf * 0.3 <= H && y - lf >= 0 && free(x - w2, x + w2, y - lf, y + lf * 0.3);
-      let got: { x: number; y: number } | null = null;
-      for (const y of ys) if (!got && fits(cx, y)) got = { x: cx, y };
-      for (const y of ys) for (const d of shifts) if (!got && fits(cx + d, y)) got = { x: cx + d, y };
-      if (bar && !got) for (const d of shifts) if (!got && fits(cx + d, bar.t - lf * 0.3 - 4 * dpr)) got = { x: cx + d, y: bar.t - lf * 0.3 - 4 * dpr };
-      if (!got) got = { x: cx, y: base + 8 * rowH };
+      // its own row first, then the others
+      const mine = [labels[i].y, ...ys.filter((y) => Math.abs(y - labels[i].y) > 0.5)];
+      const got = place(labels[i].x, mine, widths[i], lf, lf * 0.3);
       spot[i] = got;
       placed.push({ x0: got.x - w2, x1: got.x + w2, y0: got.y - lf, y1: got.y + lf * 0.3 });
     }
     drawn = [];
     labels.forEach((l, i) => {
       const { x, y } = spot[i];
+      const x0 = x - widths[i] / 2;
+      const x1 = x + widths[i] / 2;
+      // a plate of the stage background under the text: no cord line runs through a label
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = col.bg;
+      ctx.fillRect(x0, y - lf, x1 - x0, lf * 1.3);
       ctx.globalAlpha = l.alpha;
       ctx.fillStyle = l.color;
       ctx.fillText(l.text, x, y);
-      drawn.push({ text: l.text, x0: x - widths[i] / 2, x1: x + widths[i] / 2, y0: y - lf, y1: y + lf * 0.3, color: l.color });
+      drawn.push({ text: l.text, x0, x1, y0: y - lf, y1: y + lf * 0.3, color: l.color, bg: col.bg });
     });
     ctx.globalAlpha = 1;
-    for (const h of hints) {
+    ctx.font = `600 ${hf}px ui-monospace, Consolas, monospace`;
+    for (const h of hintSpots) {
       // "+ knot" beside the chosen cord: a pill of the selection color with the stage background as text color
-      const hf = fontPx(14 * Sz);
-      ctx.font = `600 ${hf}px ui-monospace, Consolas, monospace`;
-      const w = ctx.measureText(h.text).width + hf;
-      let x = Math.min(h.x, W - w - 4);
-      if (under(x, x + w, h.y - hf * 0.85, h.y + hf * 0.65) && bar) x = bar.l - w - 4 * dpr;
       ctx.fillStyle = col.sel;
       ctx.beginPath();
-      ctx.roundRect(x, h.y - hf * 0.85, w, hf * 1.5, hf * 0.75);
+      ctx.roundRect(h.x, h.y - hf * 0.85, h.w, hf * 1.5, hf * 0.75);
       ctx.fill();
       ctx.fillStyle = col.bg;
       ctx.textAlign = 'left';
-      ctx.fillText(h.text, x + hf / 2, h.y + hf * 0.25);
+      ctx.fillText(h.text, h.x + hf / 2, h.y + hf * 0.25);
+      drawn.push({ text: h.text, x0: h.x, x1: h.x + h.w, y0: h.y - hf * 0.85, y1: h.y + hf * 0.65, color: col.bg, bg: col.sel });
     }
     if (level < 3) {
       ctx.fillStyle = col.ink;
@@ -656,11 +737,11 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     get labelPx(): number | null {
       return Number.isFinite(labelMin) ? Math.round((labelMin / dpr) * 100) / 100 : null;
     },
-    /** Cord labels drawn in the last frame, as viewport CSS px boxes with their color, and the stage background they sit on. */
+    /** Cord labels and "+ knot" hints drawn in the last frame, as viewport CSS px boxes with the text and background colors used. */
     labels: (): { text: string; left: number; right: number; top: number; bottom: number; color: string; bg: string }[] => {
       const r = canvas.getBoundingClientRect();
       const k = r.width / Math.max(1, W);
-      return drawn.map((d) => ({ text: d.text, left: r.left + d.x0 * k, right: r.left + d.x1 * k, top: r.top + d.y0 * k, bottom: r.top + d.y1 * k, color: d.color, bg: col.bg }));
+      return drawn.map((d) => ({ text: d.text, left: r.left + d.x0 * k, right: r.left + d.x1 * k, top: r.top + d.y0 * k, bottom: r.top + d.y1 * k, color: d.color, bg: d.bg }));
     },
     /** Viewport CSS px of the middle of the visible part of a cord, from the points the last frame drew; null if not drawn. */
     screen: (order: number): { x: number; y: number } | null => {
