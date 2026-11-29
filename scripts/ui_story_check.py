@@ -28,6 +28,8 @@
 # Word rule approved by the project lead on 29-nov: a word is a token with at least one letter (digits and signs such as
 # 400, +, = do not count); zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF) are word breaks. The cap is
 # measured at every game step (0 to 3), not only at one.
+# Round 4 (29-nov): with the system in dark mode from the first paint, each canvas label is measured on the pixels of a
+# screenshot (text against its own background, contrast >= 4.5:1), at 1440 and 375.
 # Round 3 (29-nov): canvas labels never overlap each other nor the zoom buttons, sampled over time at every game step
 # and at 375 and 1440; each "n · value" label sits next to its own cord; "+ knot" pressed past the goal adds nothing;
 # after the last knot the keyboard focus lands on a visible control of the scene (not on BODY).
@@ -609,6 +611,57 @@ def run_labels(browser, url: str, w: int, h: int, tag: str) -> None:
     page.context.close()
 
 
+def _lum(c):
+    def ch(v):
+        v = v / 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
+
+
+def label_contrast(png_bytes, boxes, dpr):
+    """Smallest contrast between the text pixels and the background pixels inside each label box of the screenshot."""
+    import io
+    from PIL import Image
+    img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+    worst = 99.0
+    for b in boxes:
+        box = (int(b["left"] * dpr), int(b["top"] * dpr), int(b["right"] * dpr), int(b["bottom"] * dpr))
+        if box[2] - box[0] < 3 or box[3] - box[1] < 3:
+            continue
+        px = list(img.crop(box).getdata())
+        counts = {}
+        for c in px:
+            counts[c] = counts.get(c, 0) + 1
+        bg = max(counts, key=counts.get)
+        lb = _lum(bg)
+        far = max(px, key=lambda c: abs(_lum(c) - lb))
+        lt = _lum(far)
+        hi, lo = max(lb, lt), min(lb, lt)
+        worst = min(worst, (hi + 0.05) / (lo + 0.05))
+    return worst
+
+
+def run_dark_labels(browser, url: str) -> None:
+    for w, h in ((1440, 900), (375, 812)):
+        ctx = browser.new_context(locale="es-PE", viewport={"width": w, "height": h}, color_scheme="dark")
+        page = ctx.new_page()
+        load(page, url, "es")
+        page.locator(STAGE).first.scroll_into_view_if_needed()
+        page.wait_for_timeout(900)
+        worst = 99.0
+        for step in range(3):
+            boxes = page.evaluate("() => window.__chiqaqStage && window.__chiqaqStage.labels ? window.__chiqaqStage.labels() : []")
+            shot = page.screenshot()
+            if boxes:
+                worst = min(worst, label_contrast(shot, boxes, 1))
+            go = page.locator(f"{SCENE} .story-go").first
+            if go.count() and go.is_visible():
+                go.click()
+                page.wait_for_timeout(900)
+        check(f"dark-{w} S17 canvas labels readable on the real pixels (contrast >= 4.5:1)", worst >= 4.5, f"worst={worst:.2f}")
+        ctx.close()
+
+
 def run_dark(browser, url: str) -> None:
     logs: list[str] = []
     ctx = browser.new_context(locale="es-PE", viewport={"width": 1440, "height": 900}, color_scheme="dark")
@@ -659,6 +712,7 @@ def main() -> int:
         for lw, lh in ((1440, 900), (375, 812)):
             run_labels(browser, a.url, lw, lh, f"{a.browser}-labels-{lw}")
         run_dark(browser, a.url)
+        run_dark_labels(browser, a.url)
         run_reduced(browser, a.url)
         browser.close()
     failed = [r for r in results if not r[1]]
