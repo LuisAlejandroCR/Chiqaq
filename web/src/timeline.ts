@@ -30,6 +30,13 @@ const LOCKE_1912: Reference = {
  *  Content) gives 1, 10 and 100 for a single knot by its row from the main cord and calls the system strictly decimal. */
 export const DECIMAL_REF = LOCKE_1912;
 
+/** Corpus of transcriptions of Inka and colonial khipus (catalog record: Open Library OL16221917M, OCLC 58371346). The record does not
+ *  say which khipus it includes, so the page describes it only as a corpus of transcriptions. Shown at the end of the timeline and in Sources. */
+export const CORPUS_REF: Reference = {
+  cite: 'Pärssinen, M., & Kiviharju, J. (2004). Textos andinos, t. 1: Corpus de textos khipu incaicos y coloniales. Madrid: Instituto Iberoamericano de Finlandia y Departamento de Filología, Universidad Complutense (Acta Ibero-americana Fennica, Ser. Hispano-americana 6). OCLC 58371346.',
+  href: 'https://openlibrary.org/books/OL16221917M',
+};
+
 export const TIMELINE: Milestone[] = [
   {
     year: { es: 'c. 600–1000 d. C.', en: 'c. AD 600–1000' },

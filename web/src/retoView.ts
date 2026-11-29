@@ -6,7 +6,8 @@ import { buildGuide, guideFigure, wave } from './guide';
 import { KhipuCanvas } from './khipuCanvas';
 import { SECTION_IDS, digit, focusAfterStep, initialState, move, slots, step, stepForSection, totals, verify } from './reto';
 import type { RetoState, Side } from './reto';
-import { DECIMAL_REF, TIMELINE } from './timeline';
+import { CORPUS_REF, DECIMAL_REF, TIMELINE } from './timeline';
+import { buildStepper } from './onboardingCards';
 import type { Reference } from './timeline';
 import { getLang, t } from './i18n';
 import type { Key } from './i18n';
@@ -23,8 +24,6 @@ const PIN = ['M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z', 'M12 13.2a2.2
 const STAR = ['M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18', 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'];
 const BULB = ['M9 18h6M10 21h4', 'M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z'];
 const CHECK = ['M5 12.5 10 17 19 7'];
-const BOOK = ['M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z', 'M4 20.5A2.5 2.5 0 0 0 6.5 23H20'];
-const KNOT = ['M12 3v18', 'M9 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0', 'M9 15.5a3 3 0 1 0 6 0 3 3 0 1 0-6 0'];
 const LIST = ['M8 6h12M8 12h12M8 18h12', 'M4 6h.01M4 12h.01M4 18h.01'];
 
 /** Journey rail: the five steps of the page mapped to the chapters that exist. */
@@ -103,6 +102,7 @@ function buildRail(): HTMLElement {
   bubble.append(hello, say);
   const girl = guideFigure('rail-girl');
   guide.append(bubble, girl);
+  guide.dataset.extra = '';
   rail.append(head, h2, place, nav, guide);
 
   let current = -1;
@@ -194,50 +194,75 @@ function extLink(text: string, href: string): HTMLAnchorElement {
   return a;
 }
 
+/** A one-line source under a card, behind a "Source" disclosure so the card stays short. */
+function sourceFold(r: Reference | HTMLElement): HTMLElement {
+  const d = el('details', 'card-src');
+  d.append(el('summary', undefined, t('onboard.src')), r instanceof HTMLElement ? r : refLink(r));
+  return d;
+}
+
+function orgCite(): HTMLElement {
+  const p = el('p', 'org-cite', t('onboard.cite'));
+  p.dataset.cite = 'org-2026-11-28';
+  return p;
+}
+
+function cardOf(...kids: HTMLElement[]): HTMLElement {
+  const c = el('div');
+  c.append(...kids);
+  return c;
+}
+
 function historyPanel(state: RetoState | null): HTMLElement {
   const box = el('div');
-  const h3 = el('h3', 'tab-title');
-  h3.append(icon(BOOK), document.createTextNode(t('hist.title')));
-  const p1 = el('p', undefined, t('hist.p1'));
+  const lang = getLang();
+  const cards: HTMLElement[] = [];
   const more = el('p', 'more-row');
-  more.append(extLink(t('hist.more'), getLang() === 'es' ? 'https://es.wikipedia.org/wiki/Quipu' : 'https://en.wikipedia.org/wiki/Quipu'));
-  box.append(h3, p1, more);
-  if (state) {
-    const call = el('div', 'callout');
-    call.append(el('p', undefined, t('hist.model', { l: fmt(state.targetL), r: fmt(state.targetR) })));
-    box.append(call);
+  more.dataset.extra = '';
+  more.append(extLink(t('hist.more'), lang === 'es' ? 'https://es.wikipedia.org/wiki/Quipu' : 'https://en.wikipedia.org/wiki/Quipu'));
+  cards.push(cardOf(el('p', undefined, t('hist.p1')), more));
+  const today = TIMELINE[TIMELINE.length - 1];
+  if (today) cards.push(cardOf(el('p', undefined, today.text[lang])));
+  if (state) cards.push(cardOf(el('p', undefined, t('hist.c.model', { l: fmt(state.targetL), r: fmt(state.targetR) }))));
+  box.append(buildStepper(cards).root);
+  // the milestones with every one of their references stay one gesture away
+  const det = el('details', 'tl-details');
+  det.append(el('summary', undefined, t('hist.timeline')));
+  if (state) det.append(el('p', 'callout', t('hist.model', { l: fmt(state.targetL), r: fmt(state.targetR) })));
+  const ol = el('ol', 'timeline');
+  for (const m of TIMELINE) {
+    const li = el('li');
+    const extra = m.model && state ? ' ' + m.model[lang].replace('{l}', fmt(state.targetL)).replace('{r}', fmt(state.targetR)) : '';
+    li.append(el('p', 'tl-year mono', m.year[lang]), richText(el('p', 'tl-text'), m.text[lang] + extra));
+    for (const r of m.refs) li.append(refLink(r));
+    ol.append(li);
   }
-  if (TIMELINE.length) {
-    box.append(el('h4', 'tl-title', t('hist.timeline')));
-    const ol = el('ol', 'timeline');
-    const lang = getLang();
-    for (const m of TIMELINE) {
-      const li = el('li');
-      const extra = m.model && state ? ' ' + m.model[lang].replace('{l}', fmt(state.targetL)).replace('{r}', fmt(state.targetR)) : '';
-      li.append(el('p', 'tl-year mono', m.year[lang]), richText(el('p', 'tl-text'), m.text[lang] + extra));
-      for (const r of m.refs) li.append(refLink(r));
-      ol.append(li);
-    }
-    box.append(ol);
-  }
+  const corpus = el('li', 'tl-corpus');
+  corpus.append(el('p', 'tl-text', t('hist.corpus')), refLink(CORPUS_REF));
+  ol.append(corpus);
+  det.append(ol);
+  box.append(det);
   return box;
 }
 
 function readPanel(view: KhipuView): HTMLElement {
   const box = el('div');
-  const h3 = el('h3', 'tab-title');
-  h3.append(icon(KNOT), document.createTextNode(t('read.title')));
-  box.append(h3, el('p', undefined, t('read.p1')), refLink(DECIMAL_REF));
-  const row = el('div', 'read-row');
+  const cards: HTMLElement[] = [];
+  cards.push(cardOf(el('p', undefined, t('read.p1')), sourceFold(DECIMAL_REF)));
+  cards.push(cardOf(el('p', undefined, t('read.single'))));
+  const kinds = el('ul', 'knot-list');
+  for (const k of ['read.long', 'read.eight', 'read.empty'] as Key[]) kinds.append(el('li', undefined, t(k)));
+  const guide = el('p', 'more-row');
+  guide.append(document.createTextNode(t('read.moreIn')), extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
+  cards.push(cardOf(kinds, sourceFold(guide)));
   const fig = lockeFigure(view);
-  const ul = el('ul', 'knot-list');
-  for (const k of ['read.single', 'read.long', 'read.eight', 'read.empty'] as Key[]) ul.append(el('li', undefined, t(k)));
-  if (fig) row.append(fig);
-  row.append(ul);
-  box.append(row, el('p', 'callout', t('read.blocks')));
-  const more = el('p', 'more-row');
-  more.append(document.createTextNode(t('read.moreIn')), extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
-  box.append(more);
+  if (fig) cards.push(cardOf(fig));
+  cards.push(cardOf(el('p', undefined, t('read.blocks'))));
+  const ideas = el('ul', 'knot-list');
+  for (const k of ['read.left', 'read.group', 'read.order'] as Key[]) ideas.append(el('li', undefined, t(k)));
+  cards.push(cardOf(ideas, orgCite()));
+  cards.push(cardOf(el('p', undefined, `${t('read.stepsIntro')} ${t('read.steps')}`), orgCite()));
+  box.append(buildStepper(cards).root);
   return box;
 }
 
@@ -248,7 +273,7 @@ function sourcesPanel(): HTMLElement {
   box.append(h3, el('p', undefined, t('src.lede')));
   const ol = el('ol', 'sources');
   const seen = new Set<string>();
-  for (const r of TIMELINE.flatMap((m) => m.refs)) {
+  for (const r of [...TIMELINE.flatMap((m) => m.refs), CORPUS_REF]) {
     if (seen.has(r.cite)) continue;
     seen.add(r.cite);
     const li = el('li');
@@ -317,8 +342,11 @@ function buildTabs(view: KhipuView, state: RetoState | null): HTMLElement {
       }
     });
   });
+  const skip = el('a', 'expert-skip', t('onboard.skip'));
+  skip.href = '#ch3';
+  skip.dataset.expertSkip = '';
   list.append(...tabs);
-  main.append(list, ...panels);
+  main.append(skip, list, ...panels);
   select(0, false);
   return main;
 }
@@ -566,7 +594,9 @@ export function buildReto(host: HTMLElement, view: KhipuView | null, corpus: Cor
   grid.append(buildRail());
   if (view) {
     const center = el('div', 'reto-center');
-    center.append(buildGuide(corpus), buildTabs(view, state));
+    const gd = buildGuide(corpus);
+    gd.dataset.extra = '';
+    center.append(gd, buildTabs(view, state));
     grid.append(center, buildPuzzle(view));
   } else {
     grid.append(el('p', 'errbox', t('puzzle.missing')));

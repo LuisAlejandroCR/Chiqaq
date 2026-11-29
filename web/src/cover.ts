@@ -7,15 +7,16 @@ import type { Key } from './i18n';
 
 interface Level {
   id: 'l3' | 'l1' | 'l2';
+  card: 'III' | 'II' | 'I';
   href: string;
   main?: boolean;
 }
 
-/** Order on screen: the main level first. Each card leads to the chapter where the level is seen. */
+/** Order on screen: III, II, I (U14). The #nivel-* anchors are created by the levels role as separators between the chapters. */
 const LEVELS: Level[] = [
-  { id: 'l3', href: '#ch4', main: true },
-  { id: 'l1', href: '#ch0' },
-  { id: 'l2', href: '#ch5' },
+  { id: 'l3', card: 'III', href: '#nivel-iii', main: true },
+  { id: 'l2', card: 'II', href: '#nivel-ii' },
+  { id: 'l1', card: 'I', href: '#nivel-i' },
 ];
 
 const ASKS: { key: Key; href: string }[] = [
@@ -24,23 +25,14 @@ const ASKS: { key: Key; href: string }[] = [
   { key: 'cover.ask.result', href: '#ch4' },
 ];
 
+/** Two panels (decision 4): the short answer, and the search (the #top-search section, moved in here). The three level cards
+ *  fold into a closed <details> inside the first panel. */
 export function buildCover(host: HTMLElement, corpus: Corpus | null): void {
   host.setAttribute('aria-label', t('cover.aria'));
-  host.append(el('p', 'cover-id', corpus ? t('cover.id', { n: fmt(corpus.records) }) : t('cover.idNoN')));
-  const list = el('ul', 'levels');
-  list.setAttribute('aria-label', t('cover.levels'));
-  for (const lv of LEVELS) {
-    const li = el('li');
-    const a = el('a', lv.main ? 'level level-main' : 'level');
-    a.href = lv.href;
-    a.dataset.level = lv.id;
-    if (lv.main) a.dataset.main = 'true';
-    if (lv.main) a.append(el('span', 'level-badge', t('cover.main')));
-    a.append(el('b', 'level-name', t(`cover.${lv.id}` as Key)), el('small', 'level-sub', t(`cover.${lv.id}.sub` as Key)));
-    li.append(a);
-    list.append(li);
-  }
-  host.append(list);
+  const wrap = el('div', 'cover-panels');
+  const answer = el('div', 'cover-panel');
+  answer.dataset.panel = 'answer';
+  answer.append(el('p', 'cover-id', corpus ? t('cover.id', { n: fmt(corpus.records) }) : t('cover.idNoN')));
   const box = el('div', 'cover-answer');
   box.append(el('p', 'cover-kicker', t('cover.answerH')), el('p', 'cover-short', t('cover.answer')));
   const asks = el('div', 'asks');
@@ -52,5 +44,30 @@ export function buildCover(host: HTMLElement, corpus: Corpus | null): void {
     asks.append(link);
   }
   box.append(asks);
-  host.append(box);
+  answer.append(box);
+  const more = el('details', 'levels-more');
+  more.append(el('summary', undefined, t('cover.levelsMore')));
+  const list = el('ul', 'levels');
+  list.setAttribute('aria-label', t('cover.levels'));
+  for (const lv of LEVELS) {
+    const li = el('li');
+    const a = el('a', lv.main ? 'level level-main' : 'level');
+    a.href = lv.href;
+    a.dataset.level = lv.id;
+    a.dataset.levelCard = lv.card;
+    if (lv.main) a.dataset.main = 'true';
+    if (lv.main) a.append(el('span', 'level-badge', t('cover.main')));
+    a.append(el('b', 'level-name', t(`cover.${lv.id}` as Key)), el('small', 'level-sub', t(`cover.${lv.id}.sub` as Key)));
+    li.append(a);
+    list.append(li);
+  }
+  more.append(list);
+  answer.append(more);
+  wrap.append(answer);
+  const search = document.getElementById('top-search');
+  if (search) {
+    search.dataset.panel = 'search';
+    wrap.append(search);
+  }
+  host.append(wrap);
 }
