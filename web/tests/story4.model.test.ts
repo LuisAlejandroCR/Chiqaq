@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  DROP_MS, NBINS, PER_BEAD, applying, atOrAbove, band, beads, dec, dropOrder, droppedBins, evaluable, findKey, oneIn, partsOf, rankByP,
+  DROP_MS, NBINS, PER_BEAD, applying, atOrAbove, band, beads, corpus, dec, dropOrder, droppedBins, evaluable, findKey, oneIn, partsOf, rankByP,
   scene4Active, scoreBins, shownAt, topByP, travelScroll,
 } from '../src/story4Model';
 import type { IndexEntry, KhipuDoc } from '../src/compareLogic';
@@ -32,10 +32,19 @@ describe('the corpus histogram (S2)', () => {
     const ps = ev.map((e) => e.S2.p as number).sort((a, b) => a - b);
     expect(top.map((e) => e.S2.p)).toEqual(ps.slice(0, 5));
   });
-  it('counts the khipus at or above the model and the compatible ones among the others', () => {
+  it('the benchmark corpus leaves the model out: QU1001 is the reference line, not a bead', () => {
+    const c = corpus(ev, 'QU1001');
+    expect(ev.some((e) => keyOf(e) === 'QU1001')).toBe(true);
+    expect(c.some((e) => keyOf(e) === 'QU1001')).toBe(false);
+    expect(c).toHaveLength(ev.length - 1);
+    expect(scoreBins(c).reduce((a, x) => a + x, 0)).toBe(ev.filter((e) => e.id !== 'QU1001').length);
+  });
+  it('counts the corpus khipus at or above the model (the model not included) and the compatible ones among them', () => {
     const r = atOrAbove(ev, nl.observed, 'QU1001');
-    expect(r.n).toBe(ev.filter((e) => (e.S2.observed as number) >= nl.observed).length);
-    expect(r.compatible).toBe(ev.filter((e) => keyOf(e) !== 'QU1001' && (e.S2.observed as number) >= nl.observed && e.S2.status === 'compatible').length);
+    const ge = ev.filter((e) => e.id !== 'QU1001' && (e.S2.observed as number) >= nl.observed);
+    expect(r.n).toBe(ge.length);
+    expect(r.compatible).toBe(ge.filter((e) => e.S2.status === 'compatible').length);
+    expect(atOrAbove(corpus(ev, 'QU1001'), nl.observed, 'QU1001')).toEqual(r);
   });
   it('places the lowest p first among the others', () => {
     const top = topByP(ev.filter((e) => keyOf(e) !== 'QU1001'));

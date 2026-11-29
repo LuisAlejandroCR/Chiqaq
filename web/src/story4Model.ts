@@ -1,5 +1,5 @@
 // story4Model.ts: pure logic of story scene 4 ("Compare": the model against chance, and a khipu against the corpus): the S2 score
-// histogram of the evaluable khipus of compare/index.json, the top five by p, the count at or above the model, the 5 %-95 % band of
+// histogram of the evaluable khipus of compare/index.json other than the model, the top five by p, the count at or above the model, the 5 %-95 % band of
 // a khipu's own null bins, the order in which the 1000 published shuffles drop, beads per bin, the travel from scene 3 and the
 // decimal mark of each language. No DOM, so vitest runs it in node.
 import type { IndexEntry, Score } from './compareLogic';
@@ -27,10 +27,13 @@ export function scoreBins(ev: IndexEntry[], n = NBINS): number[] {
 export const topByP = (ev: IndexEntry[], n = 5): IndexEntry[] =>
   [...ev].filter((e) => e.S2.p !== null).sort((a, b) => (a.S2.p as number) - (b.S2.p as number)).slice(0, n);
 
-/** How many evaluable khipus score at or above the model (the model itself included), and how many of the others meet the rule. */
+/** The corpus of the benchmark: the evaluable khipus without the model (QU1001 is the control, the reference line, not a dot). */
+export const corpus = (ev: IndexEntry[], modelKey: string): IndexEntry[] => ev.filter((e) => keyOf(e) !== modelKey);
+
+/** How many corpus khipus (the model left out) score at or above the model, and how many of them meet the full rule. */
 export function atOrAbove(ev: IndexEntry[], modelObs: number, modelKey: string): { n: number; compatible: number } {
-  const ge = ev.filter((e) => (e.S2.observed as number) >= modelObs);
-  return { n: ge.length, compatible: ge.filter((e) => keyOf(e) !== modelKey && e.S2.status === 'compatible').length };
+  const ge = corpus(ev, modelKey).filter((e) => (e.S2.observed as number) >= modelObs);
+  return { n: ge.length, compatible: ge.filter((e) => e.S2.status === 'compatible').length };
 }
 
 /** 1-based place of a khipu among the evaluable ones other than the model, by S2 p. */

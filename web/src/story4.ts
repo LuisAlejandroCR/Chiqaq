@@ -1,8 +1,9 @@
 // story4.ts: scene 4 ("Compare") of the storytelling: one switch between "the model against chance" (QU1001 shuffled 1000 times,
 // the published null beads and its red knot with its p) and "your khipu against the corpus" (the same beads regrouped as the S2
-// scores of the evaluable khipus, the model line, the chosen khipu with its own chance band, its place, BH and "not a finding"),
+// scores of the evaluable khipus other than QU1001, the model line, the chosen khipu with its own chance band, its place, BH and "not a finding"),
 // three levels (where it lands, the ranking, part by part), source "i" notes, the Colab chip, "See data" and the way on. Every figure
-// is read from data/compare/*.json. It also keeps the shared rail on step 4 while the scene is in view.
+// is read from data/compare/*.json. It keeps the shared rail on step 4 while the scene is in view, and its links to other scenes
+// (way on, Colab chip, rail) check the position when a smooth scroll stops and jump the rest of the way.
 import { el } from './util';
 import { getLang, t } from './i18n';
 import type { Key } from './i18n';
@@ -10,7 +11,7 @@ import { hintGuide, panel } from './story';
 import { MODEL_KEY, keyOf, loadCompareIndex, loadDoc } from './compareLogic';
 import type { IndexEntry, KhipuDoc } from './compareLogic';
 import {
-  PARTS, PER_BEAD, applying, atOrAbove, band, dec, dropOrder, evaluable, findKey, oneIn, partsOf, rankByP, scene4Active, scoreBins,
+  PARTS, PER_BEAD, applying, atOrAbove, band, corpus, dec, dropOrder, evaluable, findKey, oneIn, partsOf, rankByP, scene4Active, scoreBins,
   topByP, travelScroll,
 } from './story4Model';
 import type { Level4, Mode4 } from './story4Model';
@@ -115,10 +116,11 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   const L = lang();
   const d2 = (x: number): string => dec(x, L, 2);
   const nl = model.S2.null!;
-  const ev = evaluable(entries);
-  const others = ev.filter((e) => keyOf(e) !== MODEL_KEY).length;
+  // QU1001 is the model (the control), not a corpus khipu: it is the reference line, never a bead of the benchmark
+  const ev = corpus(evaluable(entries), MODEL_KEY);
+  const others = ev.length;
   const ge = atOrAbove(ev, nl.observed, MODEL_KEY);
-  const top = topByP(ev.filter((e) => keyOf(e) !== MODEL_KEY));
+  const top = topByP(ev);
   const benchBins = scoreBins(ev);
   const bestBh = top[0]?.S2.p_bh ?? null;
 
@@ -275,7 +277,11 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   const next = el('button', 'story-next');
   next.type = 'button';
   next.textContent = t(k('story4.next'));
-  next.addEventListener('click', () => document.getElementById(document.getElementById('scene-5') ? 'scene-5' : 'method')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
+  next.addEventListener('click', () => {
+    const to = document.getElementById(document.getElementById('scene-5') ? 'scene-5' : 'method');
+    if (to) arrive(to, reduced);
+  });
+  colab.addEventListener('click', (ev) => followHash(ev, colab, reduced));
   foot.append(colab, next);
   host.append(panels, foot);
 
@@ -444,6 +450,11 @@ function scene4Rail(host: HTMLElement): Rail4 | null {
   const guideBox = aside?.querySelector<HTMLElement>('.story-guide');
   if (!aside || !guideBox) return null;
   const items = [...aside.querySelectorAll<HTMLLIElement>('.story-path > li')];
+  const reducedNow = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  aside.addEventListener('click', (ev) => {
+    const a = (ev.target as Element | null)?.closest<HTMLAnchorElement>('.story-path a[href^="#"]');
+    if (a) followHash(ev, a, reducedNow());
+  });
   const fourth = items[3]?.querySelector('a');
   if (fourth) fourth.href = '#scene-4';
   const bubbleOf = (hints: string[]): HTMLElement =>
@@ -502,4 +513,43 @@ function scene4Rail(host: HTMLElement): Rail4 | null {
     }
   };
   return { sync, setHints };
+}
+
+/** Where the window must stop for `to` to sit at the top under the header (scroll-padding-top), clamped to the page. */
+function goalOf(to: HTMLElement): number {
+  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  return Math.max(0, Math.min(max, Math.round(to.getBoundingClientRect().top + window.scrollY - pad)));
+}
+
+/** Scrolls to `to` (smooth unless reduced motion) and makes sure it gets there: a smooth scroll can stop midway in WebKit, so once
+ *  the window stops moving (three still frames of 100 ms, or 4 s at most) the position is checked and corrected with a jump. */
+function arrive(to: HTMLElement, reduced: boolean): void {
+  if (reduced) {
+    window.scrollTo({ top: goalOf(to), behavior: 'instant' });
+    return;
+  }
+  window.scrollTo({ top: goalOf(to), behavior: 'smooth' });
+  let last = window.scrollY;
+  let still = 0;
+  let ticks = 0;
+  const timer = window.setInterval(() => {
+    ticks++;
+    still = Math.abs(window.scrollY - last) < 1 ? still + 1 : 0;
+    last = window.scrollY;
+    if (still < 3 && ticks < 40) return;
+    window.clearInterval(timer);
+    const goal = goalOf(to);
+    if (Math.abs(window.scrollY - goal) > 2) window.scrollTo({ top: goal, behavior: 'instant' });
+  }, 100);
+}
+
+/** An in-page link (#id) that scrolls with arrive() instead of the CSS smooth scroll, and keeps the hash in the address bar. */
+function followHash(ev: Event, a: HTMLAnchorElement, reduced: boolean): void {
+  const id = a.getAttribute('href')?.slice(1);
+  const to = id ? document.getElementById(id) : null;
+  if (!to) return;
+  ev.preventDefault();
+  if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
+  arrive(to, reduced);
 }
