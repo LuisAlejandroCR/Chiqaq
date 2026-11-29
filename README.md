@@ -6,7 +6,8 @@
   <a href="https://chiqaq.pages.dev"><img src="docs/media/chiqaq-khipu.gif" alt="The positive control QU1001, the Huánuco model khipu, drawn by Chiqaq with its 26 cords swaying gently" width="720"></a>
 </p>
 <p align="center"><sub>Control positivo <code>QU1001</code> (modelo de Huánuco), dibujado por Chiqaq · Positive control <code>QU1001</code> (Huánuco model), drawn by Chiqaq.<br>
-Forma basada en / Shape based on <a href="https://sketchfab.com/3d-models/quipu-b7be24a001f4425bb9d13d53b41c528f">“Quipu” (Sketchfab)</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.</sub></p>
+Forma basada en / Shape based on <a href="https://sketchfab.com/3d-models/quipu-b7be24a001f4425bb9d13d53b41c528f">“Quipu” de / by Daganibulo</a> (Sketchfab), <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.<br>
+Cambios: cuerdas, colores y nudos regenerados con datos de Chiqaq · Changes: cords, colors and knots regenerated from Chiqaq data.</sub></p>
 
 <h1 align="center">Chiqaq</h1>
 
@@ -72,7 +73,9 @@ La fuente de cada cifra está en la versión en inglés, en [Result](#result).
 **Lectura.** Con esta regla, tal como se preregistró, no hay evidencia de la firma en el corpus; los
 controles muestran que la regla es demasiado permisiva para separar señal de azar. El resultado 0/605
 es descriptivo y no una prueba calibrada (PREREGISTRO.md, Enmienda 1 y Fe de erratas 1). El texto
-original del preregistro no se edita: los cambios son enmiendas con fecha.
+original del preregistro no se edita: los cambios son enmiendas con fecha. Los p por registro tampoco
+marcarían el control positivo (p ≈ 0,3), y la promoción a primario de la Enmienda 1 se decidió después
+de conocer el resultado de la compuerta.
 
 ### Límites
 
@@ -91,7 +94,7 @@ original del preregistro no se edita: los cambios son enmiendas con fecha.
 
 - **Web:** <https://chiqaq.pages.dev> (estática, en Cloudflare Pages).
 - **Validación en Colab:** el notebook [`notebooks/validacion.ipynb`](notebooks/validacion.ipynb)
-  vuelve a calcular las cifras de validación, sin instalar nada.
+  vuelve a calcular las cifras de validación en Colab, sin instalar nada en local.
 - **En local:** Python 3.12 y Node 22; los comandos están en [How to run](#how-to-run).
 
 ### Uso de IA
@@ -227,7 +230,7 @@ sh scripts/check_public.sh            # fails if the tree or the commit log is u
 cd web && npm ci && npm run build     # type-check and build the explorer into web/dist
 ```
 
-`notebooks/validacion.ipynb` is the Level III validation notebook (original order against shuffled cords, same pipeline code, data downloaded and hash-checked, not included); it runs locally after `pip install -r requirements-dev.txt` and in Colab once the repository is public. `python scripts/check_notebook.py` executes it in a temporary venv and compares its figures with `corpus.json` (about 10-12 minutes on a laptop; longer on Colab).
+`notebooks/validacion.ipynb` is the Level III validation notebook (original order against shuffled cords, same pipeline code, data downloaded and hash-checked, not included); it runs locally after `pip install -r requirements-dev.txt` and in Colab. `python scripts/check_notebook.py` executes it in a temporary venv and compares its figures with `corpus.json` (about 10-12 minutes on a laptop; longer on Colab).
 
 `python -m pipeline sensitivity` runs the Amendment 2 sensitivity analysis. The scripts and outputs
 of Amendment 3 are in `docs/amendment-3/`.
