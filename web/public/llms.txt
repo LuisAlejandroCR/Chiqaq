@@ -32,6 +32,18 @@
 - Ascher, M. and Ascher, R. (1978). Code of the Quipu Databook. University of Michigan Press: Ascher colour codes.
 - [Locke, L. L. (1912). The Ancient Quipu, a Peruvian Knot Record. American Anthropologist 14(2): 325-332](https://doi.org/10.1525/aa.1912.14.2.02a00070): decimal reading of knots.
 - [Benjamini, Y. and Hochberg, Y. (1995). Controlling the False Discovery Rate. JRSS B 57(1): 289-300](https://doi.org/10.1111/j.2517-6161.1995.tb02031.x): multiple-testing correction.
+- [Rojas, A. (2026). Modelo Huánuco [Video]. YouTube](https://youtu.be/lzOsmjBCZ-4): oral source of the Huánuco model; at 01:27 it names Pärssinen's published version of the 1549 text as the one the model uses.
+- Mori, J. and Malpartida, H. (1967 [1549]). La visitación de los pueblos de los indios chupachos. In J. V. Murra (ed.), Visita de la provincia de León de Huánuco en 1562, pp. 289-310. Universidad Nacional Hermilio Valdizán: the 1549 inspection behind the model (no DOI; data from Ordóñez 2019).
+- [Pärssinen, M. and Kiviharju, J. (2004). Textos andinos, Tomo I. ISBN 952-5481-02-6](https://researchportal.helsinki.fi/en/publications/textos-andinos-corpus-de-textos-khipu-icaicos-y-coloniales-tomo-i/): the talk (Rojas 2026, 01:27) names Pärssinen's published version of the 1549 text as the one the model uses; document number and pages not yet checked in the volume.
+- [Pärssinen, M. and Kiviharju, J. (2010). Textos andinos, Tomo II. ISBN 978-952-5481-13-6](https://researchportal.helsinki.fi/en/publications/textos-andinos-corpus-de-textos-khipu-incaicos-y-coloniales-tomo-/): document 36 (Canta, 1549), a parallel case, not the source of the model.
+- [Medrano, M. (2021). Khipu Transcription Typologies: A Corpus-Based Study of the Textos Andinos. Ethnohistory 68(2): 311-341](https://doi.org/10.1215/00141801-8801912).
+- [Ordóñez, C. J. (2019). Mit'a para el inca. Estudios Atacameños 62: 5-41](https://doi.org/10.22199/issn.0718-1043-2019-0001).
+- [Julien, C. J. (1988). How Inca Decimal Administration Worked. Ethnohistory 35(3): 257-279](https://doi.org/10.2307/481802).
+- [Urton, G. (2014). From Middle Horizon cord-keeping to the rise of Inka khipus in the central Andes. Antiquity 88(339): 205-221](https://doi.org/10.1017/S0003598X00050316).
+- [Urton, G. and Brezine, C. J. (2005). Khipu Accounting in Ancient Peru. Science 309(5737): 1065-1067](https://doi.org/10.1126/science.1113426).
+- [Brokaw, G. (2013). La recepción del quipu en el siglo XVI. In El quipu colonial: estudios y materiales, pp. 119-144. PUCP](https://doi.org/10.18800/9786124146275.004).
+- [Ascher, M. and Ascher, R. (1981). Code of the Quipu: A Study in Media, Mathematics, and Culture. University of Michigan Press](https://lccn.loc.gov/80025409).
+- [Hackatón Quipu 2026, event rules](https://hackatonquipu.com/bases): the Huánuco model challenge.
 - Method references for the preregistration, amendments and errata are listed in PREREGISTRO.md.
 
 ## How to cite

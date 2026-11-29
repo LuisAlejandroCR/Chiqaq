@@ -83,3 +83,161 @@ references:
     year: 1995
     doi: "10.1111/j.2517-6161.1995.tb02031.x"
     notes: "Benjamini-Hochberg correction across evaluable records. The other method references are listed in PREREGISTRO.md."
+  - type: video
+    title: "Modelo Huánuco"
+    authors:
+      - family-names: "Rojas"
+        given-names: "Alejo"
+    date-published: 2026-11-28
+    year: 2026
+    medium: "YouTube"
+    url: "https://youtu.be/lzOsmjBCZ-4"
+    notes: "Talk at the Hackatón Quipu 2026 (54:10). Oral source of the Huánuco model; at 01:27 it names the published version of the 1549 text that the model uses. Uploaded to the event organizers' YouTube channel."
+  - type: generic
+    title: "La visitación de los pueblos de los indios chupachos"
+    authors:
+      - family-names: "Mori"
+        given-names: "J."
+      - family-names: "Malpartida"
+        given-names: "H."
+    collection-title: "Visita de la provincia de León de Huánuco en 1562"
+    editors:
+      - family-names: "Murra"
+        given-names: "John V."
+    start: 289
+    end: 310
+    year: 1967
+    publisher:
+      name: "Universidad Nacional Hermilio Valdizán"
+      city: "Huánuco"
+    notes: "The 1549 inspection behind the Huánuco model. No DOI; bibliographic data taken from Ordóñez (2019)."
+  - type: book
+    title: "Textos andinos: Corpus de textos khipu incaicos y coloniales. Tomo I"
+    authors:
+      - family-names: "Pärssinen"
+        given-names: "Martti"
+      - family-names: "Kiviharju"
+        given-names: "Jukka"
+    year: 2004
+    collection-title: "Acta Ibero-americana Fennica, Series Hispano-americana 6"
+    publisher:
+      name: "Instituto Iberoamericano de Finlandia; Universidad Complutense de Madrid"
+    isbn: "9525481026"
+    url: "https://researchportal.helsinki.fi/en/publications/textos-andinos-corpus-de-textos-khipu-icaicos-y-coloniales-tomo-i/"
+    notes: "The talk above (01:27) names Pärssinen's published version of the 1549 text as the one the model uses. Document number and pages not yet checked in the volume."
+  - type: book
+    title: "Textos andinos: Corpus de textos khipu incaicos y coloniales. Tomo II"
+    authors:
+      - family-names: "Pärssinen"
+        given-names: "Martti"
+      - family-names: "Kiviharju"
+        given-names: "Jukka"
+    year: 2010
+    publisher:
+      name: "Instituto Iberoamericano de Finlandia; Universidad Complutense de Madrid"
+    isbn: "9789525481136"
+    url: "https://researchportal.helsinki.fi/en/publications/textos-andinos-corpus-de-textos-khipu-incaicos-y-coloniales-tomo-/"
+    notes: "Document 36 (Canta, 1549), pp. 293-300: a parallel case of a 1549 inspection transcribed from khipus. Not the source of the model."
+  - type: article
+    title: "Khipu Transcription Typologies: A Corpus-Based Study of the Textos Andinos"
+    authors:
+      - family-names: "Medrano"
+        given-names: "Manuel"
+    journal: "Ethnohistory"
+    volume: 68
+    issue: 2
+    start: 311
+    end: 341
+    year: 2021
+    doi: "10.1215/00141801-8801912"
+    notes: "Corpus study of the colonial transcriptions of khipu readings."
+  - type: article
+    title: "Mit'a para el inca: conexiones entre la construcción del palacio de Huánuco Pampa y la contribución de los grupos étnicos locales"
+    authors:
+      - family-names: "Ordóñez"
+        given-names: "Carlo José"
+    journal: "Estudios Atacameños"
+    issue: 62
+    start: 5
+    end: 41
+    year: 2019
+    doi: "10.22199/issn.0718-1043-2019-0001"
+    notes: "Historical context of the Chupaychu contribution; source of the bibliographic data of the 1549 inspection."
+  - type: article
+    title: "How Inca Decimal Administration Worked"
+    authors:
+      - family-names: "Julien"
+        given-names: "Catherine J."
+    journal: "Ethnohistory"
+    volume: 35
+    issue: 3
+    start: 257
+    end: 279
+    year: 1988
+    doi: "10.2307/481802"
+    notes: "Inka decimal administration, cited in the web timeline."
+  - type: article
+    title: "From Middle Horizon cord-keeping to the rise of Inka khipus in the central Andes"
+    authors:
+      - family-names: "Urton"
+        given-names: "Gary"
+    journal: "Antiquity"
+    volume: 88
+    issue: 339
+    start: 205
+    end: 221
+    year: 2014
+    doi: "10.1017/S0003598X00050316"
+    notes: "Wari and Inka khipus, cited in the web timeline."
+  - type: article
+    title: "Khipu Accounting in Ancient Peru"
+    authors:
+      - family-names: "Urton"
+        given-names: "Gary"
+      - family-names: "Brezine"
+        given-names: "Carrie J."
+    journal: "Science"
+    volume: 309
+    issue: 5737
+    start: 1065
+    end: 1067
+    year: 2005
+    doi: "10.1126/science.1113426"
+    notes: "Hierarchical sums across khipus, cited in the web timeline."
+  - type: generic
+    title: "La recepción del quipu en el siglo XVI"
+    authors:
+      - family-names: "Brokaw"
+        given-names: "Galen"
+    collection-title: "El quipu colonial: estudios y materiales"
+    editors:
+      - family-names: "Curatola"
+        given-names: "Marco"
+      - family-names: "de la Puente Luna"
+        given-names: "José Carlos"
+    start: 119
+    end: 144
+    year: 2013
+    publisher:
+      name: "Pontificia Universidad Católica del Perú"
+    doi: "10.18800/9786124146275.004"
+    notes: "Colonial reception and regulation of khipus, cited in the web timeline."
+  - type: book
+    title: "Code of the Quipu: A Study in Media, Mathematics, and Culture"
+    authors:
+      - family-names: "Ascher"
+        given-names: "Marcia"
+      - family-names: "Ascher"
+        given-names: "Robert"
+    year: 1981
+    publisher:
+      name: "University of Michigan Press"
+      city: "Ann Arbor"
+    url: "https://lccn.loc.gov/80025409"
+    notes: "Khipu structure and arithmetic, cited in the web timeline."
+  - type: website
+    title: "Global Quipu Hackathon 2026: bases (Huánuco model in two blocks)"
+    authors:
+      - name: "Hackatón Quipu 2026"
+    url: "https://hackatonquipu.com/bases"
+    notes: "Event rules and the Huánuco model challenge."
