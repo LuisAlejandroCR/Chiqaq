@@ -24,6 +24,10 @@
 #   [data-story-knot="25|11"][data-dir="+|-"] - knot steppers of step 2; .story-verify + .story-sum - step 3 sum lines
 #   [data-story-timeline] li (>= 5)  - level 2 "history" of scene 1, each item with a source link and an inline
 #                                      svg[aria-hidden] drawing of its own (approved 29-nov; no raster images)
+#   probe.labelPx                    - smallest font size (CSS px) of any text drawn on the canvas at this width
+# Hardened 29-nov after the independent validation: sentences (>= 3 words) hidden in .sr-only count; the three game steps are written
+# on screen; canvas labels >= 14 px; old chapters keep their explanation layers visible; no CSP filter while playing;
+# knot steppers sit next to their cords; the skip link goes to scene 1; the rail guide is not cut at 1440x900.
 #   header: two button.flagbtn with svg.flag, button.theme-btn; no progress cord (button.stop), no global explanation
 #           toggle and no Real/Mezclado switch
 from __future__ import annotations
@@ -86,7 +90,7 @@ def load(page, url: str, lang: str) -> None:
 def probe(page):
     return page.evaluate("""() => { const s = window.__chiqaqStage; if (!s) return null;
       return {level: s.level, yaw: s.yaw, pitch: s.pitch, selected: s.selected, cords: s.cords(),
-              zoom: s.zoom, step: s.step}; }""")
+              zoom: s.zoom, step: s.step, labelPx: s.labelPx}; }""")
 
 
 def visible_cords(p) -> list[dict]:
@@ -125,8 +129,18 @@ def visible_words(page, sel: str) -> int:
     return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return 9999;
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n = 0, node;
       while ((node = w.nextNode())) { const e = node.parentElement; if (!e) continue;
-        if (e.closest('canvas,[hidden],[aria-hidden="true"],.sr-only')) continue;
+        if (e.closest('canvas,[hidden],[aria-hidden="true"]')) continue;
         const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+        const srEl = e.closest('.sr-only, .visually-hidden');
+        if (srEl) {
+          // a hidden sentence (>= 3 words) still counts when its container is on screen; short readings of symbols
+          // (e.g. "más" for "+") are an accessibility aid and do not count.
+          const host = srEl.parentElement; const hr = host ? host.getBoundingClientRect() : {width: 0, height: 0};
+          const hcs = host ? getComputedStyle(host) : null;
+          const k = node.textContent.trim().split(/\\s+/).filter(Boolean).length;
+          if (k >= 3 && hcs && hcs.display !== 'none' && hcs.visibility !== 'hidden' && hr.width > 0 && hr.height > 0) n += k;
+          continue;
+        }
         if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width === 0 || r.height === 0) continue;
         n += node.textContent.split(/\\s+/).filter(Boolean).length; }
       return n; }""", sel)
@@ -272,6 +286,9 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     steps = page.locator(f"{SCENE} ol.story-steps > li")
     check(f"{tag} S5 three steps", steps.count() == 3)
     if steps.count() == 3:
+        shown = [steps.nth(i).evaluate("e => { const r = e.getBoundingClientRect(); const t = [...e.childNodes].map(n => n.textContent).join(' '); return {w: r.width, h: r.height, words: t.trim().split(/\\s+/).length, sr: !!e.querySelector('.sr-only, .visually-hidden')}; }") for i in range(3)]
+        check(f"{tag} S5 the three steps are written on screen (not only for screen readers)",
+              all(x["w"] > 40 and x["h"] >= 20 and x["words"] >= 3 and not x["sr"] for x in shown), str(shown))
         cur = steps.nth(0).get_attribute("aria-current")
         check(f"{tag} S5 step 1 is current", cur == "step")
         sb2, gb = box(page, f"{SCENE} ol.story-steps"), box(page, f"{SCENE} .story-go")
@@ -326,6 +343,8 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     words = visible_words(page, SCENE)
     check(f"{tag} S9 visible words in scene 1 <= {MAX_WORDS}", words <= MAX_WORDS, f"words={words}")
     check(f"{tag} S9 no text below 16 px (14 mono)", small_text(page, SCENE) == [], str(small_text(page, SCENE)))
+    lp = (probe(page) or {}).get("labelPx")
+    check(f"{tag} S9 canvas labels >= 14 px", isinstance(lp, (int, float)) and lp >= 14, f"labelPx={lp}")
     check(f"{tag} S9 targets >= 44 px", small_targets(page, SCENE) == [], str(small_targets(page, SCENE)))
 
     # S12 - zoom like a map: buttons, reset, plain wheel keeps scrolling the story, Ctrl+wheel zooms.
@@ -386,6 +405,22 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     check(f"{tag} S18 each milestone has its own drawn illustration (inline SVG, no raster image)",
           n_tl >= 5 and pics >= n_tl and raster == 0, f"svg={pics} img={raster} items={n_tl}")
 
+    # S19 - old chapters keep their explanation layers (until their scenes replace them).
+    layers = page.evaluate("""() => { const sel = '#ch1 .lede, #ch3 .lede, #ch4 .lede, #ch5 .lede, #ch5 .refs, #method .lede, [data-extra]';
+      const all = [...document.querySelectorAll(sel)].filter(e => !e.closest('details:not([open])'));
+      const hidden = all.filter(e => { const cs = getComputedStyle(e); return cs.display === 'none' || cs.visibility === 'hidden'; });
+      return {n: all.length, hidden: hidden.length}; }""")
+    check(f"{tag} S19 explanation layers of the old chapters are not hidden for good", layers["n"] > 0 and layers["hidden"] == 0, str(layers))
+    skip = page.evaluate("""() => { const a = [...document.querySelectorAll('a[href^="#"]')].find(x => /saltar|skip/i.test(x.textContent));
+      return a ? a.getAttribute('href') : null; }""")
+    check(f"{tag} S19 skip link goes to scene 1", skip == "#scene-1", f"href={skip}")
+    if w >= 1024:
+        page.evaluate("scrollTo(0,0)")
+        page.wait_for_timeout(300)
+        gb = box(page, "aside[data-story-orient] .story-guide img")
+        check(f"{tag} S19 rail guide fully visible in the first screen", bool(gb) and gb["y"] + gb["height"] <= h + 1,
+              f"bottom={gb and round(gb['y'] + gb['height'])} vh={h}")
+
     # S11 - clean page.
     sw = page.evaluate("document.documentElement.scrollWidth")
     check(f"{tag} S11 no horizontal scroll", sw <= w, f"scrollWidth={sw}")
@@ -437,6 +472,10 @@ def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
         plus = page.locator(f"[data-story-knot='{cord}'][data-dir='+']").first
         ok = bool(plus.count()) and plus.is_visible()
         bb = plus.bounding_box() if ok else None
+        cp = page.evaluate(f"() => window.__chiqaqStage.screen({cord})")
+        near = bool(bb and cp and sb) and abs(bb["x"] + bb["width"] / 2 - cp["x"]) <= 120 and sb["y"] - 10 <= bb["y"] <= sb["y"] + sb["height"] + 60
+        check(f"{tag} S14 knot stepper for cord {cord} sits next to its cord", near,
+              f"btn={bb and round(bb['x'] + bb['width'] / 2)} cord={cp and round(cp['x'])}")
         check(f"{tag} S14 knot + for cord {cord} visible, >= 44 px", bool(bb) and bb["width"] >= 44 and bb["height"] >= 44)
         if ok:
             for _ in range(n):
@@ -457,8 +496,7 @@ def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
               bool(re.search(r"=\s*2000", sums)) and bool(re.search(r"=\s*1880", sums)) and probe(page)["step"] == 3, sums[:120])
     else:
         check(f"{tag} S15 verify button visible after step 2", False)
-    errs = [m for m in logs if "Refused to apply a stylesheet" not in m]
-    check(f"{tag} S15 console errors = 0 while playing", errs == [], "; ".join(errs[:3]))
+    check(f"{tag} S15 console errors = 0 while playing", logs == [], "; ".join(logs[:3]))
     page.context.close()
 
 
