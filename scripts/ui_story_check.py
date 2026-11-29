@@ -15,6 +15,16 @@
 #   .story-path > li (5)             - challenge path, first aria-current="step"
 #   a.story-results / button.story-results - "Ver resultados" / "See results", jumps to [data-story-results]
 #   .story-credit                    - inspiration credit with the Sketchfab link
+# v2 (approved 28-nov: the challenge rail of the original design becomes the scene index; direct manipulation game):
+#   .story-path > li (5)             - lives in the rail (aside[data-story-orient] on desktop, inside the folded "i" on phones)
+#   .story-guide img / .story-bubble - the guide may live in the rail (desktop) or in the scene (phone); always visible
+#   button.story-hint + .story-hints - "ask a hint" inside the guide bubble; each press adds one hint (aria-live)
+#   [data-story-zoom="in|out|reset"] - zoom buttons over the stage; probe.zoom; plain wheel scrolls the page, Ctrl+wheel zooms
+#   window.__chiqaqStage.screen(order) -> {x, y} viewport CSS px of the middle of a cord; probe.step = game step (0..3)
+#   [data-story-knot="25|11"][data-dir="+|-"] - knot steppers of step 2; .story-verify + .story-sum - step 3 sum lines
+#   [data-story-timeline] li (>= 5)  - level 2 "history" of scene 1, each item with a source link
+#   header: two button.flagbtn with svg.flag, button.theme-btn; no progress cord (button.stop), no global explanation
+#           toggle and no Real/Mezclado switch
 from __future__ import annotations
 
 import argparse
@@ -186,18 +196,23 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
         check(f"{tag} S2 'i' toggles aria-expanded", before in ("true", "false") and after != before, f"{before}->{after}")
         page.locator("[data-story-orient] .story-i").first.click()
 
-    # S3 - the guide is there and stays there.
-    check(f"{tag} S3 guide visible", bool(box(page, f"{SCENE} .story-guide img")) and
-          len(text(page, f"{SCENE} .story-guide .story-bubble").strip()) > 10)
+    # S3 - the guide is there and stays there (rail on desktop, scene on phones), and it gives hints.
+    check(f"{tag} S3 guide visible", bool(box(page, ".story-guide img")) and
+          len(text(page, ".story-guide .story-bubble").strip()) > 10)
+    hint = page.locator(".story-guide button.story-hint").first
+    if hint.count() and hint.is_visible():
+        hb = hint.bounding_box()
+        n0 = page.locator(".story-guide .story-hints > *").count()
+        hint.click()
+        page.wait_for_timeout(300)
+        n1 = page.locator(".story-guide .story-hints > *").count()
+        live = page.locator(".story-guide .story-hints").first.get_attribute("aria-live")
+        check(f"{tag} S3 hint button >= 44 px adds one hint (aria-live)",
+              hb["height"] >= 44 and n1 == n0 + 1 and live in ("polite", "assertive"), f"{n0}->{n1} live={live}")
+    else:
+        check(f"{tag} S3 hint button visible in the guide", False)
     toggles = page.locator("button[aria-pressed]").filter(has_text=re.compile(r"explicaci|explanation", re.I))
-    if toggles.count():
-        toggles.first.click()
-        page.wait_for_timeout(300)
-        g1 = bool(box(page, f"{SCENE} .story-guide img"))
-        toggles.first.click()
-        page.wait_for_timeout(300)
-        g2 = bool(box(page, f"{SCENE} .story-guide img"))
-        check(f"{tag} S3 guide survives the explanation toggle both ways", g1 and g2)
+    check(f"{tag} S3/S16 no global explanation toggle", toggles.count() == 0)
 
     # S4 - 3D stage by levels, 360 rotation, cords never leave their lane.
     p = probe(page)
@@ -270,8 +285,13 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     # S6 - the challenge panel.
     ctext = page.locator(f"{SCENE} .story-panel--challenge").first.inner_text() if chal else ""
     check(f"{tag} S6 challenge names Level III", bool(LEVEL3_RE[lang].search(ctext)))
-    path = page.locator(f"{SCENE} .story-path > li")
-    check(f"{tag} S6 five-step path, first current", path.count() == 5 and path.nth(0).get_attribute("aria-current") == "step")
+    path = page.locator(".story-path > li")
+    check(f"{tag} S6 five-step path (rail), first current",
+          path.count() == 5 and path.nth(0).get_attribute("aria-current") == "step")
+    if w >= 1024:
+        rail = box(page, "aside[data-story-orient]")
+        check(f"{tag} S6 rail visible at the left on desktop",
+              bool(rail) and rail["x"] < 60 and bool(box(page, "aside[data-story-orient] .story-path")))
 
     # S7 - see results, outside the panels.
     rb = box(page, ".story-results")
@@ -306,6 +326,60 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     check(f"{tag} S9 no text below 16 px (14 mono)", small_text(page, SCENE) == [], str(small_text(page, SCENE)))
     check(f"{tag} S9 targets >= 44 px", small_targets(page, SCENE) == [], str(small_targets(page, SCENE)))
 
+    # S12 - zoom like a map: buttons, reset, plain wheel keeps scrolling the story, Ctrl+wheel zooms.
+    zb = {k: box(page, f"[data-story-zoom='{k}']") for k in ("in", "out", "reset")}
+    check(f"{tag} S12 zoom buttons +/-/reset >= 44 px",
+          all(v and v["width"] >= 44 and v["height"] >= 44 for v in zb.values()), str({k: bool(v) for k, v in zb.items()}))
+    pz = probe(page)
+    if all(zb.values()) and pz is not None and "zoom" in pz:
+        z0 = pz["zoom"]
+        page.locator("[data-story-zoom='in']").first.click()
+        page.wait_for_timeout(300)
+        z1 = probe(page)["zoom"]
+        page.locator("[data-story-zoom='reset']").first.click()
+        page.wait_for_timeout(400)
+        z2 = probe(page)["zoom"]
+        check(f"{tag} S12 + zooms in and reset returns", z1 > z0 and abs(z2 - z0) < 1e-6, f"{z0}->{z1}->{z2}")
+        sb3 = box(page, STAGE)
+        if sb3:
+            page.mouse.move(sb3["x"] + sb3["width"] / 2, sb3["y"] + sb3["height"] / 2)
+            y0, zz = page.evaluate("scrollY"), probe(page)["zoom"]
+            page.mouse.wheel(0, 300)
+            page.wait_for_timeout(500)
+            check(f"{tag} S12 plain wheel scrolls the page, not the zoom",
+                  page.evaluate("scrollY") != y0 and probe(page)["zoom"] == zz)
+            page.evaluate("scrollTo(0,0)")
+            page.wait_for_timeout(400)
+            sb3 = box(page, STAGE)
+            if sb3:
+                page.mouse.move(sb3["x"] + sb3["width"] / 2, sb3["y"] + sb3["height"] / 2)
+                page.keyboard.down("Control")
+                page.mouse.wheel(0, -300)
+                page.keyboard.up("Control")
+                page.wait_for_timeout(400)
+                check(f"{tag} S12 Ctrl+wheel zooms", probe(page)["zoom"] != zz)
+            page.locator("[data-story-zoom='reset']").first.click()
+            page.wait_for_timeout(300)
+    else:
+        check(f"{tag} S12 probe exposes zoom", False)
+
+    # S16 - header kept from the original design, without the removed controls.
+    flags = page.locator("header button.flagbtn svg.flag").count()
+    check(f"{tag} S16 two flag buttons and the theme button",
+          flags == 2 and page.locator("header button.theme-btn").count() == 1, f"flags={flags}")
+    gone = page.evaluate("""() => ({stop: document.querySelectorAll('header button.stop').length,
+      mix: [...document.querySelectorAll('header button')].filter(b => /mezclado|shuffled/i.test(b.textContent)).length})""")
+    check(f"{tag} S16 no progress cord and no Real/Mezclado in the header", gone["stop"] == 0 and gone["mix"] == 0, str(gone))
+    if w < 768:
+        hb2 = box(page, "header")
+        check(f"{tag} S16 phone header <= 112 px tall", bool(hb2) and hb2["height"] <= 112, f"h={hb2 and round(hb2['height'])}")
+
+    # S18 - history timeline at level 2 of scene 1.
+    n_tl = page.locator("[data-story-timeline] li").count()
+    srcs = page.locator("[data-story-timeline] li a[href^='http']").count()
+    check(f"{tag} S18 timeline with >= 5 milestones, each with a source link", n_tl >= 5 and srcs >= n_tl,
+          f"items={n_tl} links={srcs}")
+
     # S11 - clean page.
     sw = page.evaluate("document.documentElement.scrollWidth")
     check(f"{tag} S11 no horizontal scroll", sw <= w, f"scrollWidth={sw}")
@@ -321,6 +395,82 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     errs = logs[:mark] + [m for m in logs[mark:] if "Refused to apply a stylesheet" not in m]
     check(f"{tag} S11 console errors = 0", errs == [], "; ".join(errs[:3]))
     page.context.close()
+
+
+def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
+    """S13-S15: the game is played by hand: drag cord 13 across, knot 25 and 11 with the steppers, verify the sums."""
+    logs: list[str] = []
+    page = new_page(browser, lang, w, h, logs=logs)
+    load(page, url, lang)
+    p = probe(page)
+    if p is None or "step" not in p:
+        check(f"{tag} S13 probe exposes step and screen()", False)
+        page.context.close()
+        return
+    page.locator(STAGE).first.scroll_into_view_if_needed()
+    page.wait_for_timeout(400)
+    p = probe(page)
+    pt = page.evaluate("() => window.__chiqaqStage.screen(13)")
+    sb = box(page, STAGE)
+    check(f"{tag} S13 screen(13) inside the stage",
+          bool(pt and sb) and sb["x"] <= pt["x"] <= sb["x"] + sb["width"] and sb["y"] <= pt["y"] <= sb["y"] + sb["height"], str(pt))
+    if pt and sb:
+        page.mouse.move(pt["x"], pt["y"])
+        page.mouse.down()
+        page.mouse.move(pt["x"] + sb["width"] * 0.35, pt["y"], steps=12)
+        mid = probe(page)
+        page.mouse.up()
+        page.wait_for_timeout(800)
+        q = probe(page)
+        c13 = {c["order"]: c for c in q["cords"]}.get(13, {})
+        check(f"{tag} S13 dragging cord 13 does not rotate the khipu", abs(mid["yaw"] - p["yaw"]) < 1e-6,
+              f"yaw {p['yaw']:.3f}->{mid['yaw']:.3f}")
+        check(f"{tag} S13 cord 13 lands in the right block and step 2 starts", q["step"] == 1 and c13.get("lane", -1) > 0,
+              f"step={q['step']} lane={c13.get('lane')}")
+    for cord, n in (("25", 5), ("11", 4)):
+        plus = page.locator(f"[data-story-knot='{cord}'][data-dir='+']").first
+        ok = bool(plus.count()) and plus.is_visible()
+        bb = plus.bounding_box() if ok else None
+        check(f"{tag} S14 knot + for cord {cord} visible, >= 44 px", bool(bb) and bb["width"] >= 44 and bb["height"] >= 44)
+        if ok:
+            for _ in range(n):
+                plus.click()
+                page.wait_for_timeout(120)
+    page.wait_for_timeout(500)
+    left = re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='left']"))
+    right = re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='right']"))
+    st = probe(page)["step"]
+    check(f"{tag} S14 knotting by hand reaches 2000 / 1880 and step 3", left == "2000" and right == "1880" and st == 2,
+          f"{left}/{right} step={st}")
+    ver = page.locator(f"{SCENE} .story-verify").first
+    if ver.count() and ver.is_visible():
+        ver.click()
+        page.wait_for_timeout(3000)
+        sums = text(page, f"{SCENE} .story-sum")
+        check(f"{tag} S15 verify shows the sums line by line",
+              bool(re.search(r"=\s*2000", sums)) and bool(re.search(r"=\s*1880", sums)) and probe(page)["step"] == 3, sums[:120])
+    else:
+        check(f"{tag} S15 verify button visible after step 2", False)
+    errs = [m for m in logs if "Refused to apply a stylesheet" not in m]
+    check(f"{tag} S15 console errors = 0 while playing", errs == [], "; ".join(errs[:3]))
+    page.context.close()
+
+
+def run_dark(browser, url: str) -> None:
+    logs: list[str] = []
+    ctx = browser.new_context(locale="es-PE", viewport={"width": 1440, "height": 900}, color_scheme="dark")
+    page = ctx.new_page()
+    page.on("console", lambda m: logs.append(m.text) if m.type == "error" else None)
+    load(page, url, "es")
+    lum = page.evaluate("""() => { const c = getComputedStyle(document.body).backgroundColor.match(/[0-9.]+/g).map(Number);
+      return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; }""")
+    check("dark S17 page turns dark and scene 1 + guide stay visible",
+          lum < 0.35 and bool(box(page, SCENE)) and bool(box(page, ".story-guide img")), f"lum={lum:.2f}")
+    check("dark S17 small text and targets still pass", small_text(page, SCENE) == [] and small_targets(page, SCENE) == [])
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    page.screenshot(path=str(SHOTS / "dark-es-1440.png"))
+    check("dark S17 console errors = 0", logs == [], "; ".join(logs[:3]))
+    ctx.close()
 
 
 def run_reduced(browser, url: str) -> None:
@@ -348,6 +498,8 @@ def main() -> int:
         for lang in ("es", "en"):
             for w, h in BREAKPOINTS:
                 run_case(browser, a.url, lang, w, h, f"{a.browser}-{lang}-{w}")
+                run_game(browser, a.url, lang, w, h, f"{a.browser}-{lang}-{w}-game")
+        run_dark(browser, a.url)
         run_reduced(browser, a.url)
         browser.close()
     failed = [r for r in results if not r[1]]
