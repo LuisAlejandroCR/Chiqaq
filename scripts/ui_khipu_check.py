@@ -169,6 +169,10 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     page.keyboard.press("Enter")
     page.wait_for_timeout(300)
     label = page.locator("#ch0 .khipu-tag")
+    try:
+        label.first.wait_for(state="visible", timeout=3000)  # a loaded machine can delay the frame that shows the chip
+    except Exception:
+        pass
     ok_label = label.count() >= 1 and label.first.is_visible() and label.first.inner_text().strip() != ""
     check(f"U2 {tag}: the selected cord carries a value label", ok_label, label.first.inner_text() if label.count() else "none")
     errs = real_errors(logs, mark)
