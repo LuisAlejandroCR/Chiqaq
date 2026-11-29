@@ -1,5 +1,6 @@
 // story3.ts: scene 3 ("Solve", the sealed rule and the result) of the storytelling: the play panel (three baskets that fill with one
-// little cord per khipu of corpus.json S1, level 2 with the four reasons of the not-evaluable ones, "See data") and the meaning panel
+// little cord per khipu of corpus.json S1, each basket a button that says what it holds and jumps to the benchmark table of scene 4
+// filtered by its status, level 2 with the four reasons of the not-evaluable ones, "See data") and the meaning panel
 // (the sealed-rule card with the commit and date of PREREGISTRO.md from the build stamp, the approved reading). Every figure carries
 // its source "i". It also keeps the shared rail on step 3 (the guide's own line and hints) while the scene is in view.
 import type { Corpus, KhipuView, Rgb } from './types';
@@ -9,13 +10,15 @@ import type { Key } from './i18n';
 import { hintGuide, panel } from './story';
 import { activeScene } from './story2Model';
 import { BASKETS, basketCounts, reasons, scene3Active, sealWhen } from './story3Model';
-import type { Level3 } from './story3Model';
+import type { BasketKey, Level3 } from './story3Model';
 import { mountStage3 } from './story3Stage';
 import type { Stage3 } from './story3Stage';
 import { dataBars, dataToggle } from './storyData';
 
 const k = (s: string): Key => s as Key;
 const BASE = import.meta.env.BASE_URL;
+/** The status of the compare index behind each basket (the jump to the table of scene 4 filters by it). */
+const STATUS_OF: Record<BasketKey, string> = { compatible: 'compatible', not: 'not_compatible', ne: 'not_evaluable' };
 
 function link(text: string, href: string): HTMLAnchorElement {
   const a = el('a', undefined, text);
@@ -96,17 +99,36 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
     const baskets = el('div', 'story3-baskets');
     const notes: HTMLElement[] = [];
     const nums: HTMLElement[] = [];
+    const picks: HTMLButtonElement[] = [];
     BASKETS.forEach((b, i) => {
       const card = el('div', `story3-basket story3-basket--${b}`);
-      card.dataset.basket = b;
+      // the card is a button (one pressed at a time) beside its source "i"
+      const pick = el('button', 'story3-pick');
+      pick.type = 'button';
+      pick.dataset.basket = b;
+      pick.setAttribute('aria-pressed', 'false');
+      pick.setAttribute('aria-controls', 'story3-info');
       const note = fill('story-src-note', t(k(`story3.note.${b}`)), { link: link('corpus.json', `${BASE}data/corpus.json`) });
       note.id = `story3-note-${b}`;
       const nb = el('b', 'story3-count', String(counts[i]));
       nums.push(nb);
-      card.append(nb, el('span', 'story3-lab', t(k(`story3.b.${b}`))), sourceI(note, t(k('story3.src.aria'))));
+      pick.append(nb, el('span', 'story3-lab', t(k(`story3.b.${b}`))));
+      card.append(pick, sourceI(note, t(k('story3.src.aria'))));
       baskets.append(card);
       notes.push(note);
+      picks.push(pick);
     });
+    // what the pressed basket holds, and the way to its rows in the table of scene 4
+    const info = el('p', 'story3-info');
+    info.id = 'story3-info';
+    info.dataset.basketInfo = '';
+    info.setAttribute('aria-live', 'polite');
+    info.hidden = true;
+    const jump = el('button', 'story3-jump', t(k('story3.jump')));
+    jump.type = 'button';
+    jump.dataset.basketJump = '';
+    jump.hidden = true;
+    let open: BasketKey | null = null;
     const why = el('ul', 'story3-why');
     why.setAttribute('aria-label', t(k('story3.reasons.aria')));
     why.hidden = true;
@@ -138,7 +160,22 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
     });
     const dataRow = el('div', 'story2-datarow');
     dataRow.append(dataToggle(t(k('story3.data')), bars));
-    play.append(levels, canvas, baskets, ...notes, why, dataRow, bars);
+    const showWhy = (): void => {
+      why.hidden = level !== 2 && open !== 'ne';
+    };
+    const press = (b: BasketKey | null): void => {
+      open = b;
+      for (const x of picks) x.setAttribute('aria-pressed', String(x.dataset.basket === b));
+      info.hidden = b === null;
+      jump.hidden = b === null;
+      if (b) info.textContent = t(k(`story3.info.${b}`));
+      showWhy();
+    };
+    for (const x of picks) x.addEventListener('click', () => press(open === x.dataset.basket ? null : (x.dataset.basket as BasketKey)));
+    jump.addEventListener('click', () => {
+      if (open) document.dispatchEvent(new CustomEvent('story4table', { detail: { status: STATUS_OF[open] } }));
+    });
+    play.append(levels, canvas, baskets, ...notes, info, why, jump, dataRow, bars);
     const cords = model ? model.cords.map((c) => firstRgb(c.rgb)) : [];
     mount = () => {
       // the card figures follow the cords drawn in their basket; with reduced motion the stage draws them full at once
@@ -153,7 +190,7 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
       b.addEventListener('click', () => {
         level = Number(b.dataset.story3Level) as Level3;
         for (const x of lvBtns) x.setAttribute('aria-pressed', String(x === b));
-        why.hidden = level !== 2;
+        showWhy();
         stage?.setLevel(level);
       });
     }

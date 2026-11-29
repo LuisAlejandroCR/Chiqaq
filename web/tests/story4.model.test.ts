@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  DROP_MS, NBINS, PER_BEAD, applying, atOrAbove, band, beads, corpus, dec, dropOrder, droppedBins, evaluable, findKey, oneIn, partsOf, rankByP,
+  BENCH_PAGE, DROP_MS, NBINS, PER_BEAD, applying, benchCounts, benchFilter, benchPage, benchRows, vsModel, atOrAbove, band, beads, corpus, dec, dropOrder, droppedBins, evaluable, findKey, oneIn, partsOf, rankByP,
   scene4Active, scoreBins, shownAt, topByP, travelScroll,
 } from '../src/story4Model';
 import type { IndexEntry, KhipuDoc } from '../src/compareLogic';
@@ -119,5 +119,39 @@ describe('strings', () => {
       const rest = s.replace(/S2|S1|QU1001|[Ee]scena 4|Scene 4|de 0 a 1|from 0 to 1|como 0|as 0/g, '');
       expect(rest).not.toMatch(/\d/);
     }
+  });
+});
+
+describe('the benchmark table (level 4)', () => {
+  const rows = benchRows(entries, 'QU1001');
+  it('lists every corpus khipu but the model, highest S2 score first, the not evaluable ones last', () => {
+    expect(rows).toHaveLength(entries.length - 1);
+    expect(rows.some((e) => keyOf(e) === 'QU1001')).toBe(false);
+    const sc = rows.map((e) => (typeof e.S2.observed === 'number' ? e.S2.observed : -1));
+    for (let i = 1; i < sc.length; i++) expect(sc[i]).toBeLessThanOrEqual(sc[i - 1]);
+  });
+  it('counts each status as the index does (0 / 455 / 150 today, read from the data)', () => {
+    const c = benchCounts(rows);
+    expect(c.all).toBe(rows.length);
+    expect(c.compatible + c.not_compatible + c.not_evaluable).toBe(rows.length);
+    expect(c.not_compatible).toBe(corpus(ev, 'QU1001').filter((e) => e.S2.status === 'not_compatible').length);
+  });
+  it('filters by status and finds codes as typed', () => {
+    expect(benchFilter(rows, 'not_evaluable', '').every((e) => e.S2.status === 'not_evaluable')).toBe(true);
+    expect(benchFilter(rows, 'all', 'qu 0504').map(keyOf)).toContain('QU0504-KH0519');
+    expect(benchFilter(rows, 'all', '0504-kh').map(keyOf)).toContain('QU0504-KH0519');
+    expect(benchFilter(rows, 'all', 'zzz')).toHaveLength(0);
+  });
+  it('pages ten at a time and clamps the page', () => {
+    const p = benchPage(rows, 99);
+    expect(p.page).toBe(p.pages - 1);
+    expect(benchPage(rows, 0).rows).toHaveLength(BENCH_PAGE);
+    expect(benchPage([], 0)).toMatchObject({ from: 0, to: 0, pages: 1 });
+  });
+  it('signs the difference to the model from the rounded figure, with the decimal mark of the language', () => {
+    expect(vsModel(0.83, 0.75, 'es')).toBe('+0,08');
+    expect(vsModel(0.5, 0.75, 'en')).toBe('−0.25');
+    expect(vsModel(0.751, 0.75, 'es')).toBe('0,00');
+    expect(vsModel(null, 0.75, 'es')).toBeNull();
   });
 });

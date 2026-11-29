@@ -1,12 +1,13 @@
 // story4Model.ts: pure logic of story scene 4 ("Compare": the model against chance, and a khipu against the corpus): the S2 score
 // histogram of the evaluable khipus of compare/index.json other than the model, the top five by p, the count at or above the model, the 5 %-95 % band of
 // a khipu's own null bins, the order in which the 1000 published shuffles drop, beads per bin, the travel from scene 3 and the
-// decimal mark of each language. No DOM, so vitest runs it in node.
-import type { IndexEntry, Score } from './compareLogic';
-import { keyOf } from './compareLogic';
+// decimal mark of each language, and the rows, chips, search and pages of the benchmark table (level 4). No DOM, so vitest runs it
+// in node.
+import type { IndexEntry, Score, Status } from './compareLogic';
+import { codesOf, keyOf } from './compareLogic';
 
 export type Mode4 = 'chance' | 'bench';
-export type Level4 = 1 | 2 | 3;
+export type Level4 = 1 | 2 | 3 | 4;
 export const NBINS = 20;
 /** One bead stands for up to this many shuffles (chance) or khipus (bench). */
 export const PER_BEAD = { chance: 20, bench: 5 } as const;
@@ -126,4 +127,49 @@ export function findKey(ev: IndexEntry[], q: string): string | null {
   if (!s) return null;
   const hit = ev.find((e) => keyOf(e) === s) ?? ev.find((e) => e.id === s) ?? ev.find((e) => keyOf(e).startsWith(s));
   return hit ? keyOf(hit) : null;
+}
+
+/** A status chip of the benchmark table: every khipu, or one status of the compare index. */
+export type BenchFilter = 'all' | Status;
+export const BENCH_FILTERS: BenchFilter[] = ['all', 'compatible', 'not_compatible', 'not_evaluable'];
+export const BENCH_PAGE = 10;
+
+/** The rows of the benchmark table: the corpus khipus (never the model), highest S2 score first, the not evaluable ones (no score)
+ *  last, ties by code. */
+export function benchRows(entries: IndexEntry[], modelKey: string): IndexEntry[] {
+  const sc = (e: IndexEntry): number => (typeof e.S2.observed === 'number' ? e.S2.observed : -1);
+  return entries.filter((e) => keyOf(e) !== modelKey).sort((a, b) => sc(b) - sc(a) || keyOf(a).localeCompare(keyOf(b)));
+}
+
+/** Count of each chip. */
+export function benchCounts(rows: IndexEntry[]): Record<BenchFilter, number> {
+  const c: Record<BenchFilter, number> = { all: rows.length, compatible: 0, not_compatible: 0, not_evaluable: 0 };
+  for (const e of rows) c[e.S2.status]++;
+  return c;
+}
+
+/** The rows of a chip whose code matches the query: QU/KH codes as typed ("qu 0504", "KH05") are prefixes, as in the search of
+ *  the old page; any other text is looked for inside the code (letters and digits only). An empty query keeps every row. */
+export function benchFilter(rows: IndexEntry[], f: BenchFilter, query: string): IndexEntry[] {
+  const byStatus = f === 'all' ? rows : rows.filter((e) => e.S2.status === f);
+  const codes = codesOf(query);
+  if (codes.length) return byStatus.filter((e) => codes.every((c) => (c.startsWith('QU') ? e.id.startsWith(c) : (e.kh ?? '').startsWith(c))));
+  const s = query.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return s ? byStatus.filter((e) => keyOf(e).replace(/[^A-Z0-9]/g, '').includes(s)) : byStatus;
+}
+
+/** Page p (0-based, clamped) of the rows, and its first and last place (1-based; 0 and 0 when there are none). */
+export function benchPage(rows: IndexEntry[], p: number, size = BENCH_PAGE): { rows: IndexEntry[]; page: number; pages: number; from: number; to: number } {
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const page = Math.max(0, Math.min(pages - 1, p));
+  const out = rows.slice(page * size, page * size + size);
+  return { rows: out, page, pages, from: out.length ? page * size + 1 : 0, to: page * size + out.length };
+}
+
+/** The score against the model, signed from the rounded figure: "+0,08", "−0,12", "0,00"; null when the khipu has no score. */
+export function vsModel(obs: number | null | undefined, modelObs: number, lang: 'es' | 'en', nd = 2): string | null {
+  if (typeof obs !== 'number') return null;
+  const d = obs - modelObs;
+  const s = dec(Math.abs(d), lang, nd);
+  return s === dec(0, lang, nd) ? s : `${d < 0 ? '−' : '+'}${s}`;
 }
