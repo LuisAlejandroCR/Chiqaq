@@ -36,6 +36,10 @@
 # Hardened 29-nov after the independent validation: sentences (>= 3 words) hidden in .sr-only count; the three game steps are written
 # on screen; canvas labels >= 14 px; old chapters keep their explanation layers visible; no CSP filter while playing;
 # knot steppers sit next to their cords; the skip link goes to scene 1; the rail guide is not cut at 1440x900.
+# Round 2 (29-nov, approved mock-ups):
+#   [data-story-turn]                - one short visible line next to the stage saying it is a 3D model that turns (drag / arrows)
+#   [data-reveal]                    - cards and images of the five scenes that appear when they enter the screen; with reduced
+#                                      motion, or when the observer never fires, they are visible anyway (never left invisible)
 #   header: two button.flagbtn with svg.flag, button.theme-btn; no progress cord (button.stop), no global explanation
 #           toggle and no Real/Mezclado switch
 from __future__ import annotations
@@ -57,6 +61,8 @@ ORIENT_RE = {"es": re.compile(r"Paso\s*1\s*de\s*5", re.I), "en": re.compile(r"St
 RESULTS_LABEL = {"es": re.compile(r"Ver resultados", re.I), "en": re.compile(r"See results", re.I)}
 SKIP_ASK = {"es": re.compile(r"Ya sabes qu[eé] es un khipu", re.I), "en": re.compile(r"already know what a khipu is", re.I)}
 LEVEL3_RE = {"es": re.compile(r"Nivel III", re.I), "en": re.compile(r"Level III", re.I)}
+TURN_RE = {"es": (re.compile(r"3D"), re.compile(r"g[ií]r", re.I), re.compile(r"arrastr", re.I), re.compile(r"flechas|←|→", re.I)),
+           "en": (re.compile(r"3D"), re.compile(r"turn|rotat", re.I), re.compile(r"drag", re.I), re.compile(r"arrow|←|→", re.I))}
 INSPIRED_RE = {"es": re.compile(r"inspirad", re.I), "en": re.compile(r"inspired", re.I)}
 ALLOWED_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
 MAX_WORDS = 90
@@ -347,6 +353,16 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     check(f"{tag} S8 credit names Daganibulo, Sketchfab, CC BY-NC 4.0 and inspiration",
           all(s in ctxt for s in ("Daganibulo", "Sketchfab", "CC BY-NC 4.0")) and bool(INSPIRED_RE[lang].search(ctxt)) and links == 1,
           ctxt[:90])
+
+    # S23 - round 2: the scene says on screen, next to the khipu, that it is a 3D model that turns (dragging or arrow keys).
+    turn = page.locator(f"{SCENE} .story-panel--play [data-story-turn]").first
+    ttxt = turn.inner_text() if turn.count() and turn.is_visible() else ""
+    sr = turn.evaluate("e => !!e.closest('.sr-only, .visually-hidden, [aria-hidden=\"true\"]')") if turn.count() else True
+    tb, sb = (turn.bounding_box() if turn.count() and turn.is_visible() else None), box(page, f"{SCENE} .story-stagebox")
+    near = bool(tb and sb) and (abs(tb["y"] - (sb["y"] + sb["height"])) <= 90 or abs(sb["y"] - (tb["y"] + tb["height"])) <= 90)
+    turn_re = TURN_RE[lang]
+    check(f"{tag} S23 a visible line next to the khipu says it is a 3D model that turns (drag / arrows)",
+          not sr and near and all(r.search(ttxt) for r in turn_re), f"text={ascii(ttxt)} near={near}")
 
     # S9 - minimal and legible.
     words = visible_words(page, SCENE)
@@ -704,6 +720,85 @@ def run_reduced(browser, url: str) -> None:
     page.context.close()
 
 
+REVEAL_OPACITY = """(sel) => [...document.querySelectorAll(sel)].map(e => {
+  const r = e.getBoundingClientRect();
+  return {op: +getComputedStyle(e).opacity, tf: getComputedStyle(e).transform, top: r.top, bottom: r.bottom,
+          scene: (e.closest('section[data-scene]') || {}).id || ''}; })"""
+NOOP_IO = """window.IntersectionObserver = class { constructor() {} observe() {} unobserve() {} disconnect() {}
+  takeRecords() { return []; } };"""
+
+
+def jump(page, scene_id: str) -> None:
+    page.evaluate(f"""() => {{ const s = document.getElementById('{scene_id}'); if (s)
+      window.scrollTo({{top: s.getBoundingClientRect().top + scrollY, behavior: 'instant'}}); }}""")
+
+
+def reveal_state(page, scene_id: str | None = None):
+    sel = f"section#{scene_id} [data-reveal]" if scene_id else "section[data-scene] [data-reveal]"
+    return page.evaluate(REVEAL_OPACITY, sel)
+
+
+def in_view_hidden(page) -> list[str]:
+    """[data-reveal] elements on screen or above it (already passed) that are still not fully visible."""
+    vh = page.evaluate("innerHeight")
+    return [f"{e['scene']}:{e['op']:.2f}" for e in reveal_state(page) if e["top"] < vh - 60 and e["op"] < 0.99]
+
+
+def run_reveal(browser, url: str) -> None:
+    """R1-R4 - round 2: cards and images of the five scenes appear when they enter the screen; reduced motion and a
+    silent observer never leave them invisible."""
+    page = new_page(browser, "es", 1440, 900)
+    load(page, url, "es")
+    page.wait_for_timeout(600)
+    per = {f"scene-{i}": len(reveal_state(page, f"scene-{i}")) for i in range(1, 6)}
+    check("reveal R1 every scene (1-5) has elements that appear on scroll", all(n >= 1 for n in per.values()), str(per))
+    s1 = reveal_state(page, "scene-1")
+    below = [e for e in reveal_state(page, "scene-3") if e["top"] > page.evaluate("innerHeight") + 50]
+    check("reveal R2 scene 1 is visible at load and scene 3 waits below the screen (hidden until it enters)",
+          bool(s1) and all(e["op"] >= 0.99 for e in s1) and bool(below) and all(e["op"] <= 0.05 for e in below),
+          f"s1={[round(e['op'], 2) for e in s1]} s3={[round(e['op'], 2) for e in below]}")
+    ok_scenes = []
+    for sid in ("scene-2", "scene-3", "scene-4", "scene-5"):
+        jump(page, sid)
+        page.wait_for_timeout(1300)
+        st = reveal_state(page, sid)
+        vh = page.evaluate("innerHeight")
+        ok_scenes.append(all(e["op"] >= 0.99 for e in st if e["top"] < vh - 60))
+    left = in_view_hidden(page)
+    check("reveal R2 each scene appears when it enters the screen; nothing above the screen stays hidden",
+          all(ok_scenes) and left == [], f"scenes={ok_scenes} hidden={left}")
+    page.evaluate("scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})")
+    page.wait_for_timeout(1300)
+    left = in_view_hidden(page)
+    check("reveal R2 a jump to the end leaves nothing hidden on or above the screen", left == [], str(left))
+    page.context.close()
+
+    page = new_page(browser, "es", 1440, 900, reduced=True)
+    load(page, url, "es")
+    allr = reveal_state(page)
+    check("reveal R3 reduced motion: every card and image is visible at once, without moving",
+          bool(allr) and all(e["op"] >= 0.99 and e["tf"] in ("none", "") for e in allr),
+          str([(e["scene"], e["op"], e["tf"]) for e in allr if e["op"] < 0.99 or e["tf"] not in ("none", "")][:4]))
+    page.context.close()
+
+    for w, h in ((1440, 900), (375, 812)):
+        page = new_page(browser, "es", w, h)
+        page.add_init_script(NOOP_IO)
+        page.goto(url, wait_until="load")
+        page.wait_for_timeout(1800)
+        first = in_view_hidden(page)
+        jump(page, "scene-3")
+        page.wait_for_timeout(1500)
+        mid = in_view_hidden(page)
+        page.evaluate("scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})")
+        page.wait_for_timeout(1500)
+        end = in_view_hidden(page)
+        n = len(reveal_state(page))
+        check(f"reveal R4-{w} fallback: with an observer that never fires, nothing on or above the screen stays hidden",
+              n > 0 and first == [] and mid == [] and end == [], f"n={n} load={first} scene3={mid} end={end}")
+        page.context.close()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
@@ -722,6 +817,7 @@ def main() -> int:
         run_dark(browser, a.url)
         run_dark_labels(browser, a.url)
         run_reduced(browser, a.url)
+        run_reveal(browser, a.url)
         browser.close()
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")

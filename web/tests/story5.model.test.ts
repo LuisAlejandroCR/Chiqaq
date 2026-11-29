@@ -1,9 +1,11 @@
 // story5.model.test.ts: unit tests of the pure logic of story scene 5 ("Go on"): the data path and its records read from the published
 // corpus.json, the four equal weights, the A-Z glossary, where "Explore" leads, the active threshold, the word rule, and the
-// strings' ES/EN parity with every figure arriving as a placeholder and a word budget under the cap of each mode.
+// strings' ES/EN parity with every figure arriving as a placeholder and a word budget under the cap of each mode; since round 2 also the
+// glossary topics and search, and the bibliography (its new sources, and nothing from the do-not-cite list).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MODES, WEIGHTS, exploreHref, glossaryAZ, letterWords, pipeline, scene5Active, sourceHash, weightPct } from '../src/story5Model';
+import { GL_TOPICS, GL_TOPIC_KEYS, MODES, WEIGHTS, exploreHref, glMatch, glossaryAZ, letterWords, pipeline, scene5Active, sourceHash, topicOf, weightPct } from '../src/story5Model';
+import { BIBLIO, citeOf } from '../src/bibliography';
 import * as S5 from '../src/strings/story5';
 import { GLOSSARY } from '../src/glossary';
 import type { Corpus } from '../src/types';
@@ -93,5 +95,46 @@ describe('strings of scene 5', () => {
   it('the 3D cost is said with no figure', () => {
     expect(S5.ES['story5.todo.data.note']).toMatch(/lento y costoso/);
     expect(S5.ES['story5.todo.data.note']).not.toMatch(/\d+\s*(año|mes|USD|\$|soles)/i);
+  });
+});
+
+describe('glossary by topics (round 2)', () => {
+  it('the four topics hold the 27 keys of glossary.ts, each once, in the order of the tour', () => {
+    expect([...GL_TOPICS]).toEqual(['khipu', 'rule', 'chance', 'sources']);
+    const all = GL_TOPICS.flatMap((tp) => GL_TOPIC_KEYS[tp]);
+    expect(all.length).toBe(27);
+    expect([...all].sort()).toEqual(GLOSSARY.map((g) => g.key).sort());
+    expect(GL_TOPICS.map((tp) => GL_TOPIC_KEYS[tp].length)).toEqual([7, 8, 9, 3]);
+    expect(topicOf('bh')).toBe('chance');
+    expect(topicOf('nope')).toBeUndefined();
+  });
+  it('the search folds accents and case and looks in the name and the definition', () => {
+    const perm = GLOSSARY.find((g) => g.key === 'permutacion')!;
+    expect(glMatch(perm, 'PERMUTACION', 'es')).toBe(true);
+    expect(glMatch(perm, ' barajar ', 'es')).toBe(false);
+    expect(glMatch(perm, 'shuffle', 'en')).toBe(true);
+    expect(glMatch(perm, '', 'es')).toBe(true);
+    expect(GLOSSARY.filter((g) => glMatch(g, 'zzqqxx', 'es'))).toHaveLength(0);
+  });
+});
+
+describe('bibliography (round 2)', () => {
+  it('has at least 18 entries, each with an https link, ids unique, and nothing from the do-not-cite list', () => {
+    expect(BIBLIO.length).toBeGreaterThanOrEqual(18);
+    expect(new Set(BIBLIO.map((b) => b.key)).size).toBe(BIBLIO.length);
+    for (const b of BIBLIO) {
+      expect(b.href, b.key).toMatch(/^https:\/\//);
+      for (const l of ['es', 'en'] as const) expect(citeOf(b, l)).not.toMatch(/Tawa Pukllay|Huaycán|Ortiz de Zúñiga|Santa Valley|00141801-4260638|destru|waranqa/i);
+    }
+  });
+  it('carries the new sources: Rojas 2026 at 01:27, Textos andinos t. II doc. 36 as a parallel case, Medrano 2021a and 2021b, Pärssinen 2003', () => {
+    const by = (k: string) => BIBLIO.find((b) => b.key === k)!;
+    expect(by('rojas-2026').note.es).toContain('01:27');
+    expect(by('textos-ii').note.es).toMatch(/36.*Canta.*no es fuente del modelo/);
+    expect(by('textos-ii').note.en).toMatch(/not a source of the model/);
+    expect(by('medrano-2021a').href).toBe('https://doi.org/10.1215/00141801-8801912');
+    expect(by('medrano-2021b').cite).toContain('Quipus: Mil años');
+    expect(by('parssinen-2003').href).toBe('https://doi.org/10.4000/books.ifea.861');
+    expect(by('textos-i').cite).not.toContain('pp.');
   });
 });

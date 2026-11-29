@@ -16,6 +16,13 @@
 #   button[data-story-data]           - "Ver datos" toggle (aria-pressed, off by default); [data-story-sum] labels
 #   [data-story-zoom] inside scene 2  - zoom buttons; .story-next in scene 2 - "¿hay otros así?" button
 #   probe.labelPx                     - smallest font size (CSS px) of any text drawn on the canvas at this width
+# Round 2 (29-nov, approved mock-ups): "Ver datos" is the data layer of the stage too: off (default) the khipu shows only its
+# image (no group bars, sums or names under it: [data-story2-labels] hidden), on it shows them; E15 and the labelPx part of
+# E11 are therefore measured with "Ver datos" on (the sums must still be all on screen then, nothing weaker). Touching or
+# focusing a group of the khipu (pointer or keyboard) lights it and writes its sum in the hint line:
+#   probe.group                       - the lit group {level, from, to, sum} or null; cords() items carry lit
+#   probe.screen(order) -> {x, y}     - viewport CSS px of a point on that cord
+#   .story2-card-def                  - one line per block card saying what the block is (state / local), sourced by the card's "i"
 # Words: text moved to .sr-only still counts (hiding words from sight to pass the cap is not allowed).
 # Hardened 29-nov after the independent validation: the 1->2 transition must happen on screen (a stage canvas at least
 # half visible while the count changes), with the exact stages 3/9/23/26, at 1440 and at 375; the meaning panel keeps the
@@ -101,6 +108,26 @@ def box(page, sel):
 def text(page, sel):
     loc = page.locator(sel).first
     return loc.inner_text(timeout=3000) if loc.count() else ""
+
+
+def set_data(page, on):
+    """Turns the scene's "Ver datos" switch on or off (no-op when it is already there)."""
+    tg = page.locator(f"{SCENE} button[data-story-data]").first
+    if tg.count() and (tg.get_attribute("aria-pressed") == "true") != on:
+        tg.click()
+        page.wait_for_timeout(500)
+
+
+def stage_labels(page):
+    """Visible group labels under the khipu: sums ([data-story-sum] inside the stage box) and the label layers."""
+    return page.evaluate("""(sel) => { const box = document.querySelector(sel + ' .story2-stagebox'); if (!box) return null;
+      const shown = (e) => { const r = e.getBoundingClientRect();
+        for (let a = e; a && a !== box; a = a.parentElement) { const c = getComputedStyle(a);
+          if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05 || a.hidden) return false; }
+        return r.width > 0 && r.height > 0; };
+      return {sums: [...box.querySelectorAll('[data-story-sum]')].filter(shown).length,
+              layers: [...box.querySelectorAll('[data-story2-labels]')].filter(shown).length,
+              total: box.querySelectorAll('[data-story2-labels]').length}; }""", SCENE)
 
 
 def model_sums(page, url):
@@ -243,6 +270,7 @@ def run_case(browser, url, lang, w, h, tag):
         groups = json.loads(page.request.get(urljoin(url, "fixtures/QU1001.json")).text())["groups"]
     except Exception:  # noqa: BLE001
         groups = []
+    set_data(page, True)  # round 2: the labels under the khipu are the data layer ("Ver datos" on)
     for lv, seg in (("1", "S1"), ("2", "S2")):
         b = page.locator(f"{SCENE} [data-story2-level='{lv}']").first
         if not b.count():
@@ -257,6 +285,91 @@ def run_case(browser, url, lang, w, h, tag):
         check(f"{tag} E15 level {lv} labels each {seg} group with its sum under the khipu", ok, f"want={want} shown={shown[:8]}")
     page.locator(f"{SCENE} [data-story2-level='1']").first.click()
     page.wait_for_timeout(400)
+    set_data(page, False)
+
+    # E16 - round 2: with "Ver datos" off the khipu is only its image (no bars, sums or names stacked under it); on, they show.
+    for lv in ("1", "2"):
+        page.locator(f"{SCENE} [data-story2-level='{lv}']").first.click()
+        page.wait_for_timeout(700)
+        off = stage_labels(page)
+        set_data(page, True)
+        on = stage_labels(page)
+        set_data(page, False)
+        check(f"{tag} E16 level {lv}: 'Ver datos' off hides the labels under the khipu, on shows them",
+              bool(off and on) and off["total"] > 0 and off["sums"] == 0 and off["layers"] == 0 and on["sums"] > 0
+              and on["layers"] == on["total"], f"off={off} on={on}")
+    page.locator(f"{SCENE} [data-story2-level='1']").first.click()
+    page.wait_for_timeout(500)
+
+    # E17 - round 2: touching a group of the khipu (and focusing it from the keyboard) lights it and writes its sum.
+    def group_of(seg, order):
+        return next((g for g in groups if g["seg"] == seg and g["from"] <= order <= g["to"]), None)
+
+    def lit_ok(q, g):
+        if not q or not q.get("group") or not g:
+            return False
+        lit = {c["order"] for c in q["cords"] if c.get("lit")}
+        return q["group"]["sum"] == g["sum"] and lit == set(range(g["from"], g["to"] + 1))
+
+    def stage_state():
+        return page.evaluate("() => ({group: window.__chiqaqStage2.group, cords: window.__chiqaqStage2.cords()})")
+
+    has_screen = page.evaluate("() => !!(window.__chiqaqStage2 && window.__chiqaqStage2.screen)")
+    if not has_screen or not groups:
+        check(f"{tag} E17 probe exposes screen() and group", False, f"screen={has_screen} groups={len(groups)}")
+    else:
+        for lv, seg, order in (("1", "S1", 8), ("2", "S2", 13)):
+            page.locator(f"{SCENE} [data-story2-level='{lv}']").first.click()
+            page.wait_for_timeout(700)
+            page.locator(STAGE).first.scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            pt = page.evaluate(f"() => window.__chiqaqStage2.screen({order})")
+            page.mouse.click(pt["x"], pt["y"])
+            page.wait_for_timeout(400)
+            q = stage_state()
+            g = group_of(seg, order)
+            hint = text(page, f"{SCENE} .story2-hint")
+            got = bool(g) and bool(re.search(r"(?<!\d)" + str(g["sum"]) + r"(?!\d)", hint))
+            check(f"{tag} E17 level {lv}: touching cord {order} lights its {seg} group and the hint gives its sum ({g and g['sum']})",
+                  lit_ok(q, g) and got, f"group={q.get('group')} hint={hint[:60]}")
+        page.locator(f"{SCENE} [data-story2-level='1']").first.click()
+        page.wait_for_timeout(600)
+        page.locator(STAGE).first.focus()
+        page.wait_for_timeout(200)
+        page.keyboard.press("End")
+        page.wait_for_timeout(300)
+        q_end, hint_end = stage_state(), text(page, f"{SCENE} .story2-hint")
+        page.keyboard.press("Home")
+        page.wait_for_timeout(300)
+        q_home, hint_home = stage_state(), text(page, f"{SCENE} .story2-hint")
+        g_end, g_home = group_of("S1", 26), group_of("S1", 1)
+        check(f"{tag} E17 keyboard: End / Home on the khipu light the last / first group and the hint gives each sum",
+              lit_ok(q_end, g_end) and lit_ok(q_home, g_home) and str(g_end["sum"]) in hint_end and str(g_home["sum"]) in hint_home,
+              f"end={q_end.get('group')} home={q_home.get('group')}")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+        page.locator(f"{SCENE} [data-story2-level='1']").first.click()
+        page.wait_for_timeout(400)
+
+    # E18 - round 2: each block card says in one line what the block is (state / local), and its "i" gives the source.
+    defs = {"es": {"st": re.compile(r"Estado inca", re.I), "lo": re.compile(r"comunidad", re.I)},
+            "en": {"st": re.compile(r"Inca state", re.I), "lo": re.compile(r"community", re.I)}}
+    for key in ("st", "lo"):
+        d = page.locator(f"{SCENE} button[data-block='{key}'] .story2-card-def").first
+        dtext = d.inner_text() if d.count() and d.is_visible() else ""
+        ib = page.locator(f"{SCENE} .story2-cardwrap--{key} .story-src-i").first
+        src_ok = False
+        if ib.count():
+            ib.click()
+            page.wait_for_timeout(300)
+            note = page.locator(f"{SCENE} #story2-note-{key}").first
+            ntext = note.inner_text() if note.count() and note.is_visible() else ""
+            src_ok = ("1549" in ntext and note.locator("a[href*='#g-bloques']").count() > 0
+                      and note.locator("a[href*='PREREGISTRO']").count() > 0)
+            ib.click()
+            page.wait_for_timeout(200)
+        check(f"{tag} E18 card {key} says what the block is in one line; its 'i' cites the glossary, 1549 and PREREGISTRO",
+              bool(defs[lang][key].search(dtext)) and len(dtext.split()) <= 6 and src_ok, f"def={dtext!r} src={src_ok}")
 
     # E5 - source "i" on each card.
     srcs = page.locator(f"{SCENE} .story-src-i")
@@ -339,7 +452,9 @@ def run_case(browser, url, lang, w, h, tag):
     # E11 - minimal, legible, clean.
     n = words(page, SCENE)
     check(f"{tag} E11 visible words in scene 2 <= {MAX_WORDS}", n <= MAX_WORDS, f"words={n}")
+    set_data(page, True)  # round 2: the canvas labels are the data layer; they are measured while shown
     lp = page.evaluate("() => window.__chiqaqStage2 ? window.__chiqaqStage2.labelPx : null")
+    set_data(page, False)
     check(f"{tag} E11 canvas labels >= 14 px", isinstance(lp, (int, float)) and lp >= 14, f"labelPx={lp}")
     st_ = small_text(page, SCENE)
     check(f"{tag} E11 no text below 16 px (14 mono)", st_ == [], str(st_))

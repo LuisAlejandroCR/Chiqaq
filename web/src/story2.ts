@@ -1,6 +1,7 @@
 // story2.ts: scene 2 ("Explore", the Huánuco model) of the storytelling: the play panel (3D khipu QU1001 by levels, zoom, the
 // "See data" bars) and the meaning panel (the 1549 inspection, the two block cards with their sums, the difference, the sources, each
-// figure with its source "i"). Every number is computed from the QU1001 cords. It also keeps the shared rail in step with the story
+// figure with its source "i"; each card says in one line what its block is). Touching or focusing a group of the khipu lights it
+// and writes its sum in the hint line; "See data" off leaves the khipu as an image. Every number is computed from the QU1001 cords. It also keeps the shared rail in step with the story
 // (step 2 of 5, the guide's own line and hints) and ties the travel of the cords from scene 1 to the scroll.
 import type { KhipuView } from './types';
 import { el } from './util';
@@ -10,13 +11,14 @@ import { hintGuide, panel } from './story';
 import { TIMELINE } from './timeline';
 import { ZOOM_STEP, sumLine } from './storyModel';
 import { mountStage2 } from './story2Stage';
-import type { Stage2 } from './story2Stage';
-import { BLOCK_LO, BLOCK_ST, RESIDUAL, activeScene, blockSums, pctText, rangeText, travelProgress, travelWindow } from './story2Model';
+import type { Group2, Stage2 } from './story2Stage';
+import { BLOCK_LO, BLOCK_ST, RESIDUAL, activeScene, blockOf, blockSums, pctText, rangeText, travelProgress, travelWindow } from './story2Model';
 import type { Block, Level2 } from './story2Model';
 import { dataBars, dataToggle } from './storyData';
 
 const k = (s: string): Key => s as Key;
 const PREREG = (): string => `${import.meta.env.BASE_URL}PREREGISTRO.html#section-2`;
+const GLOSS = '#g-bloques'; // the term in scene 5's glossary
 
 /** A link that opens in a new tab. */
 function link(text: string, href: string): HTMLAnchorElement {
@@ -103,6 +105,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   const zOut = zoomBtn('out', '−');
   const zReset = zoomBtn('reset', '⊕');
   const hint = el('p', 'story2-hint');
+  hint.id = 'story2-hint';
   hint.setAttribute('aria-live', 'polite');
   const bars = dataBars(
     'story2-data',
@@ -113,7 +116,8 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
     t(k('story2.data.aria')),
   );
   const dataRow = el('div', 'story2-datarow');
-  dataRow.append(dataToggle(t(k('story2.data')), bars), hint);
+  const dataBtn = dataToggle(t(k('story2.data')), bars);
+  dataRow.append(dataBtn, hint);
   play.append(el('h2', 'story-tag', t(k('story2.play'))), levels, box, dataRow, bars);
 
   // ---- meaning panel ----
@@ -126,13 +130,24 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   const notes: HTMLElement[] = [];
   for (const b of ['st', 'lo'] as const) {
     const wrap = el('div', `story2-cardwrap story2-cardwrap--${b}`);
+    wrap.dataset.reveal = ''; // the two cards appear after their panel (storyReveal.ts)
     const card = el('button', `story2-card story2-card--${b}`);
     card.type = 'button';
     card.dataset.block = b;
     card.setAttribute('aria-pressed', 'false');
-    card.append(el('span', 'story2-card-name', blockName(b)), el('b', 'story2-card-sum', String(sums[b])), el('span', 'story2-card-cords', t(k('story2.cords'), { r: ranges[b] })));
+    // the third line says what the block is (glossary "bloques"); its cords are named by the hint when the card is picked
+    card.append(el('span', 'story2-card-name', blockName(b)), el('b', 'story2-card-sum', String(sums[b])), el('span', 'story2-card-def', t(k(`story2.def.${b}`))));
     const line = sumLine(b === 'st' ? BLOCK_ST : BLOCK_LO, cords);
-    const note = fill('story-src-note', 'p', t(k('story2.note.sum')), { terms: line.terms.join(' + '), n: String(line.total), link: link('PREREGISTRO.md §2', PREREG()) });
+    const gl = el('a', undefined, t(k('story2.gloss')));
+    gl.href = GLOSS;
+    const note = fill('story-src-note', 'p', t(k('story2.note.sum')), {
+      terms: line.terms.join(' + '),
+      n: String(line.total),
+      link: link('PREREGISTRO.md §2', PREREG()),
+      gl,
+      y: visit?.year[lang] ?? '1549',
+      ord: ordRef?.href ? link('Ordóñez (2019)', ordRef.href) : 'Ordóñez (2019)',
+    });
     note.id = `story2-note-${b}`;
     wrap.append(card, sourceI(note));
     cards.append(wrap);
@@ -171,8 +186,16 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   let stage: Stage2 | null = null;
   let level: Level2 = 1;
   let picked: Block | null = null;
+  let lit: Group2 | null = null;
+  const groupText = (g: Group2): string => {
+    const first = model?.cords[g.from - 1];
+    const num = (g.level === 1 ? first?.group_s1 : first?.group_s2) ?? 0;
+    const orders = cords.filter((c) => c.order >= g.from && c.order <= g.to).map((c) => c.order);
+    return t(k('story2.group'), { g: num, r: rangeText(orders, and), n: g.sum === null ? t('na') : g.sum });
+  };
   const say = (): void => {
-    if (picked === 'st' || picked === 'lo') {
+    if (lit) hint.textContent = groupText(lit);
+    else if (picked === 'st' || picked === 'lo') {
       const name = blockName(picked);
       hint.textContent = t(k('story2.pick'), { b: lang === 'es' ? name.toLowerCase() : name, r: ranges[picked], n: sums[picked] });
     } else hint.textContent = t(k(`story2.hint.${level}`), { r: ranges.re, n: sums.re });
@@ -183,6 +206,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
     box.append(zoomBar); // the zoom buttons sit over the khipu frame
   }
   const canvas = stage?.canvas ?? null;
+  dataBtn.addEventListener('click', () => stage?.setData(dataBtn.getAttribute('aria-pressed') === 'true'));
   const lvBtns = ([1, 2, 3] as Level2[]).map((l) => {
     const b = el('button', 'story-level');
     b.type = 'button';
@@ -193,6 +217,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
     b.append(num, document.createTextNode(t(k(`sig.stage${l}`)).replace(/^\d\s*·\s*/, '')));
     b.addEventListener('click', () => {
       level = l;
+      lit = null;
       for (const x of lvBtns) x.setAttribute('aria-pressed', String(x === b));
       stage?.setLevel(l);
       say();
@@ -200,13 +225,49 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
     levels.append(b);
     return b;
   });
+  const pickBlock = (b: Block | null): void => {
+    picked = b;
+    lit = null;
+    for (const x of cardBtns) x.setAttribute('aria-pressed', String(x.dataset.block === picked));
+    stage?.pickBlock(picked);
+    say();
+  };
   for (const card of cardBtns) {
     card.addEventListener('click', () => {
       const b = card.dataset.block as Block;
-      picked = picked === b ? null : b;
-      for (const x of cardBtns) x.setAttribute('aria-pressed', String(x.dataset.block === picked));
-      stage?.pickBlock(picked);
-      say();
+      pickBlock(picked === b ? null : b);
+    });
+  }
+  // a group of the khipu: touched (pointer) or focused (keyboard: the canvas's arrows, Home and End move cord by cord); level 3
+  // picks the block of the touched cord, like its card
+  const light = (g: Group2 | null): void => {
+    if (g && picked) pickBlock(null);
+    lit = g;
+    stage?.setGroup(g);
+    say();
+  };
+  if (stage && canvas) {
+    const st = stage;
+    canvas.setAttribute('aria-describedby', hint.id);
+    canvas.addEventListener('click', (e) => {
+      const i = st.cordAt(e.clientX);
+      if (level !== 3) {
+        light(i >= 0 ? st.groupOf(i) : null);
+        return;
+      }
+      const b = i >= 0 ? blockOf(cords[i].order) : null;
+      pickBlock(b === 'st' || b === 'lo' ? b : null);
+    });
+    const fromFocus = (): void => {
+      const i = Number(canvas.dataset.selectedIndex ?? -1);
+      if (level !== 3 && i >= 0) light(st.groupOf(i));
+    };
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') light(null);
+      else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) fromFocus();
+    });
+    canvas.addEventListener('focus', () => {
+      if (!lit) fromFocus();
     });
   }
   zIn.addEventListener('click', () => stage?.zoomBy(ZOOM_STEP));

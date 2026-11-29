@@ -2,8 +2,9 @@
 // shuffles drop, or the chosen khipu in the benchmark) and the score histogram (0-1, 20 bins of 0.05): the QU1001 null beads with
 // its red knot, or the same beads regrouped as the S2 scores of the evaluable khipus with the model line, the chosen red point and
 // the grey 5 %-95 % band of its own shuffles. Before the scene is reached, the beads travel in from the top of the stage (the basket
-// of scene 3), tied to the scroll; with reduced motion nothing travels and the 1000 shuffles land at once.
-// Publishes window.__chiqaqStage4 = {mode, shown, bins, marker, chosen, band, labelPx, done} from what the last frame drew.
+// of scene 3), tied to the scroll; with reduced motion nothing travels and the 1000 shuffles land at once. The shuffles by hand
+// (story4Shuffle.ts) stack in gold on top of the published beads, and the khipu shows the order of the last one.
+// Publishes window.__chiqaqStage4 = {mode, shown, bins, marker, chosen, band, labelPx, done, mine} from what the last frame drew.
 import type { Cord, KhipuView } from './types';
 import { KhipuCanvas } from './khipuCanvas';
 import { DROP_MS, NBINS, PER_BEAD, beads, dec, droppedBins, shownAt } from './story4Model';
@@ -26,9 +27,19 @@ export interface Stage4Data {
   labels: () => { real: string; model: string; axis: string };
 }
 
+/** The shuffles by hand: how many, how many at or above the model, their bins, and the last ones (order and statistic). */
+export interface Mine {
+  n: number;
+  ge: number;
+  bins: number[];
+  perms: number[][];
+  scores: number[];
+}
+
 export interface Stage4 {
   setMode(m: Mode4): void;
-  setChosen(c: Chosen): void;
+  setChosen(c: Chosen | null): void;
+  setMine(m: Mine): void;
   shuffle(onDone: () => void): void;
   onScroll(p: number): void;
   redraw(): void;
@@ -43,6 +54,7 @@ interface Probe {
   band: [number, number] | null;
   labelPx: number | null;
   done: boolean;
+  mine: (Mine & { beads: number }) | null;
 }
 
 declare global {
@@ -117,7 +129,10 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
   let raf = 0;
   let onDone: (() => void) | null = null;
   const perm = new Map<number, number[]>(); // a seeded permutation of the cords per swap step
-  const probe: Probe = { mode, shown: 0, bins: new Array<number>(NBINS).fill(0), marker: null, chosen: null, band: null, labelPx: null, done: false };
+  let mine: Mine | null = null;
+  let handFrom: number[] | null = null; // the cord order before the last shuffle by hand, and when it happened
+  let handAt = -Infinity;
+  const probe: Probe = { mode, shown: 0, bins: new Array<number>(NBINS).fill(0), marker: null, chosen: null, band: null, labelPx: null, done: false, mine: null };
   window.__chiqaqStage4 = probe;
   const css = (name: string, fb: string): string => getComputedStyle(hist).getPropertyValue(name).trim() || fb;
 
@@ -132,15 +147,15 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
   };
 
   /** Bead centres of a histogram, bin by bin, bottom up. */
-  const beadPts = (bins: number[], per: number, w: number, h: number): { pts: Pt[]; r: number } => {
+  const beadPts = (bins: number[], per: number, w: number, h: number, extra: number[] | null = null): { pts: Pt[]; r: number; pitch: number } => {
     const g = geom(w, h);
-    const maxB = Math.max(1, ...bins.map((n) => beads(n, per)), per === PER_BEAD.chance ? 18 : 32);
+    const maxB = Math.max(1, ...bins.map((n, i) => beads(n, per) + (extra ? beads(extra[i], per) : 0)), per === PER_BEAD.chance ? 18 : 32);
     const pitch = Math.min(g.bw * 0.9, g.ph / maxB);
     const pts: Pt[] = [];
     bins.forEach((n, i) => {
       for (let k = 0; k < beads(n, per); k++) pts.push({ x: g.left + (i + 0.5) * g.bw, y: g.base - pitch * (k + 0.5) });
     });
-    return { pts, r: Math.max(1.5, pitch * 0.42) };
+    return { pts, r: Math.max(1.5, pitch * 0.42), pitch };
   };
 
   function drawHist(now: number): void {
@@ -196,7 +211,8 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
     });
 
     // the beads: regrouped from the previous mode, or travelling in from the top (the scene 3 basket)
-    const target = beadPts(bins, per, w, h);
+    const handBins = mode === 'chance' && mine && mine.n ? mine.bins : null;
+    const target = beadPts(bins, per, w, h, handBins);
     const u = reduced ? 1 : ease((now - regroupAt) / REGROUP_MS);
     const pts = target.pts.map((p, i) => {
       if (travel < 1 && mode === 'chance' && started === null) return p;
@@ -224,6 +240,20 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
       hx.globalAlpha = 1;
     }
     if (u >= 1) prevBeads = pts;
+    // the shuffles by hand: gold beads stacked on top of each bin's published ones
+    let handBeads = 0;
+    if (handBins) {
+      hx.fillStyle = gold;
+      handBins.forEach((n, i) => {
+        const base = beads(bins[i], per);
+        for (let k = 0; k < beads(n, per); k++) {
+          hx.beginPath();
+          hx.arc(g.left + (i + 0.5) * g.bw, g.base - target.pitch * (base + k + 0.5), target.r, 0, Math.PI * 2);
+          hx.fill();
+          handBeads++;
+        }
+      });
+    }
 
     let marker: number | null = null;
     if (mode === 'chance' && done) {
@@ -279,6 +309,7 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
     probe.band = mode === 'bench' && chosen?.band ? [chosen.band[0], chosen.band[1]] : null;
     probe.labelPx = LABEL_PX;
     probe.done = done && u >= 1;
+    probe.mine = mine ? { n: mine.n, ge: mine.ge, bins: mine.bins.slice(), perms: mine.perms.map((o) => o.slice()), scores: mine.scores.slice(), beads: handBeads } : null;
   }
 
   function drawKhipu(now: number): void {
@@ -323,6 +354,16 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
       from = step === 0 ? cords.map((_, i) => i) : permOf(step - 1);
       to = permOf(step);
       u = ease(((now - started) % SWAP_MS) / (SWAP_MS * 0.8));
+    } else if (mode === 'chance' && mine?.perms.length) {
+      // the last shuffle by hand: position i holds the cord order[i], so cord j sits in the slot where it landed
+      const slotsOf = (order: number[]): number[] => {
+        const s = new Array<number>(order.length);
+        order.forEach((j, i) => (s[j] = i));
+        return s;
+      };
+      to = slotsOf(mine.perms[mine.perms.length - 1]);
+      from = handFrom ? slotsOf(handFrom) : cords.map((_, i) => i);
+      u = reduced ? 1 : ease((now - handAt) / (SWAP_MS * 0.8));
     }
     const lw = Math.max(2, Math.min(4, gap * 0.4));
     const painter = painterFor(mode === 'bench' && chosen ? chosen.id : 'QU1001', cords);
@@ -355,7 +396,7 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
     drawHist(now);
     drawKhipu(now);
     const dropping = mode === 'chance' && started !== null && started !== -Infinity && now - started <= DROP_MS + 40;
-    const regrouping = !reduced && now - regroupAt <= REGROUP_MS + 40;
+    const regrouping = !reduced && (now - regroupAt <= REGROUP_MS + 40 || now - handAt <= SWAP_MS + 40);
     if (dropping || regrouping) raf = requestAnimationFrame(frame);
     else if (probe.done && onDone) {
       const f = onDone;
@@ -383,6 +424,13 @@ export function mountStage4(khipu: HTMLCanvasElement, hist: HTMLCanvasElement, d
       chosen = c;
       if (reduced) frame(now());
       else kick();
+    },
+    setMine(m) {
+      handFrom = mine?.perms.length ? mine.perms[mine.perms.length - 1] : null;
+      handAt = now();
+      mine = m;
+      frame(now());
+      if (!reduced) kick();
     },
     shuffle(done) {
       onDone = done;

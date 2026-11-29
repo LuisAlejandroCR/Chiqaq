@@ -1,8 +1,9 @@
 // story4.ts: scene 4 ("Compare") of the storytelling: one switch between "the model against chance" (QU1001 shuffled 1000 times,
 // the published null beads and its red knot with its p) and "your khipu against the corpus" (the same beads regrouped as the S2
 // scores of the evaluable khipus other than QU1001, the model line, the chosen khipu with its own chance band, its place, BH and "not a finding"),
-// three levels (where it lands, the ranking, part by part), source "i" notes, the Colab chip, "See data" and the way on. Every figure
-// is read from data/compare/*.json. It keeps the shared rail on step 4 while the scene is in view, and its links to other scenes
+// the shuffles by hand (once or 100 times, each scored with the pipeline's S2 statistic, story4Shuffle.ts, and stacked on the
+// histogram), four levels (where it lands, the ranking, part by part, the benchmark table of story4Bench.ts), source "i" notes, the
+// Colab chip, "See data" and the way on. Every figure is read from data/compare/*.json or computed from it. It keeps the shared rail on step 4 while the scene is in view, and its links to other scenes
 // (way on, Colab chip, rail) check the position when a smooth scroll stops and jump the rest of the way.
 import { COLAB_ENABLED, COLAB_URL } from './colab';
 import { el } from './util';
@@ -17,7 +18,10 @@ import {
 } from './story4Model';
 import type { Level4, Mode4 } from './story4Model';
 import { mountStage4 } from './story4Stage';
-import type { Stage4 } from './story4Stage';
+import type { Mine, Stage4 } from './story4Stage';
+import { buildBench } from './story4Bench';
+import type { BenchFilter } from './story4Model';
+import { permute, randomOrder, scordsOf, statisticS2 } from './story4Shuffle';
 import { dataBars, dataToggle } from './storyData';
 import { scene3Active } from './story3Model';
 
@@ -156,7 +160,19 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   const shuffle = el('button', 'story-shuffle');
   shuffle.type = 'button';
   shuffle.textContent = t(k('story4.shuffle'), { n: nl.n });
-  chanceBox.append(shuffle);
+  // the shuffles by hand: the same N0 shuffle as the published null, scored here with the same rule
+  const hand1 = el('button', 'story4-hand', t(k('story4.hand.one')));
+  hand1.type = 'button';
+  hand1.dataset.story4Hand = '1';
+  const hand100 = el('button', 'story4-hand', t(k('story4.hand.many'), { n: 100 }));
+  hand100.type = 'button';
+  hand100.dataset.story4Hand = '100';
+  const mineSay = el('p', 'story4-say story4-mine');
+  mineSay.dataset.story4Mine = '';
+  mineSay.setAttribute('aria-live', 'polite');
+  const handRow = el('div', 'story4-handrow');
+  handRow.append(hand1, hand100);
+  chanceBox.append(shuffle, handRow, mineSay);
   const benchBox = el('form', 'story4-pick');
   benchBox.hidden = true;
   const pickId = 'story4-pick';
@@ -184,7 +200,7 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   levels.setAttribute('aria-label', t(k('story4.lv.aria')));
   levels.hidden = true;
   let level: Level4 = 1;
-  const lvBtns = ([1, 2, 3] as Level4[]).map((l) => {
+  const lvBtns = ([1, 2, 3, 4] as Level4[]).map((l) => {
     const b = el('button', 'story-level');
     b.type = 'button';
     b.dataset.story4Level = String(l);
@@ -258,7 +274,9 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   const parts = el('ul', 'story4-parts');
   parts.setAttribute('aria-label', t(k('story4.part.aria')));
   const partsBox = el('div', 'story4-partsbox');
-  partsBox.append(parts, el('p', 'story4-fact', t(k('story4.part.note'))));
+  const neLine = el('p', 'story4-fact');
+  neLine.hidden = true;
+  partsBox.append(parts, neLine, el('p', 'story4-fact', t(k('story4.part.note'))));
   partsBox.hidden = true;
 
   const dataHost = el('div', 'story4-datahost');
@@ -266,7 +284,13 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   dataLayer.id = 'story4-data';
   dataHost.append(dataToggle(t(k('story4.data')), dataLayer), dataLayer);
 
-  mean.append(levels, histWrap, histNote, chanceText, where, rankBox, partsBox, dataHost);
+  // bench, level 4: the table (a row opens level 3 for that khipu)
+  const bench = buildBench(entries, MODEL_KEY, nl.observed, lang, (e) => openEntry(e));
+  const benchTable = bench.box;
+  benchTable.hidden = true;
+
+  // "See data" sits under the image, as in the other scenes
+  mean.append(levels, histWrap, histNote, dataHost, chanceText, where, rankBox, partsBox, benchTable);
   where.hidden = true;
 
   // ---- foot: the Colab chip and the way on ----
@@ -320,7 +344,9 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     if (mode === 'chance') {
       hCanvas.setAttribute('aria-label', t(k('story4.hist.chance'), { n: nl.n, obs: d2(nl.observed), p: d2(nl.p) }));
       kCanvas.setAttribute('aria-label', t(k('story4.khipu.aria'), { n: model.cords.length, id: MODEL_KEY }));
-    } else if (chosen?.S2.null) {
+    } else if (!chosen) {
+      hCanvas.setAttribute('aria-label', t(k('story4.hist.bench0'), { n: ev.length, m: d2(nl.observed) }));
+    } else if (chosen.S2.null) {
       const b = band(chosen.S2.null.bins);
       hCanvas.setAttribute(
         'aria-label',
@@ -334,6 +360,7 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     const cn = doc.S2.null;
     if (!cn) return;
     chosen = doc;
+    neLine.hidden = true;
     const key = keyOf(doc);
     const r = rankByP(ev, key, MODEL_KEY);
     scoreText.textContent = t(k('story4.card.score'), { a: d2(cn.observed), b: d2(nl.observed) });
@@ -369,6 +396,7 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     where.hidden = !bench || l !== 1;
     rankBox.hidden = !bench || l !== 2;
     partsBox.hidden = !bench || l !== 3;
+    benchTable.hidden = !bench || l !== 4;
   };
   const closeNotes = (): void => {
     for (const b of host.querySelectorAll<HTMLButtonElement>('.story-src-i[aria-expanded="true"]')) b.click();
@@ -409,11 +437,7 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     });
   });
   let asked = 0;
-  benchBox.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const key = findKey(ev, input.value);
-    miss.hidden = !!key;
-    if (!key) return;
+  const choose = (key: string): void => {
     // the red point moves at once from the index; the band, the cords and the parts follow with the khipu's own file
     const entry = ev.find((x) => keyOf(x) === key);
     if (entry && entry.S2.observed !== null) stage.setChosen({ id: key, score: entry.S2.observed, band: null, cords: [] });
@@ -425,7 +449,89 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
         showChosen(doc);
       } else miss.hidden = false;
     });
+  };
+  benchBox.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const key = findKey(ev, input.value);
+    miss.hidden = !!key;
+    if (key) choose(key);
   });
+
+  // a row of the table: an evaluable khipu becomes the chosen one; a not evaluable one has no score, so only its parts (none
+  // applies) and its reason are shown, and the red point leaves the histogram
+  const reasonText = (r: string | null): string => (r && t(k(`story3.r.${r}`)) !== `story3.r.${r}` ? t(k(`story3.r.${r}`)) : (r ?? '').replace(/_/g, ' '));
+  const openEntry = (e: IndexEntry): void => {
+    const key = keyOf(e);
+    miss.hidden = true;
+    input.value = key;
+    if (e.S2.status !== 'not_evaluable' && typeof e.S2.observed === 'number') choose(key);
+    else {
+      asked++;
+      chosen = null;
+      stage.setChosen(null);
+      scoreText.textContent = t(k('story4.card.none'));
+      rankText.textContent = '—';
+      bhText.textContent = '—';
+      scoreNote.replaceChildren(document.createTextNode(t(k('story4.note.none'), { id: key })));
+      verdict.textContent = t(k('story4.ne'), { r: reasonText(e.S2.reason) });
+      neLine.textContent = verdict.textContent;
+      neLine.hidden = false;
+      const na = t(k('story4.part.na'));
+      parts.replaceChildren(
+        ...PARTS.map((p, i) => {
+          const li = el('li');
+          li.dataset.part = p;
+          const a = partsOf(e.S2.score)[i];
+          const b = partsOf(model.S2.score)[i];
+          li.append(el('b', undefined, t(k(`story4.part.${p}`))), el('span', undefined, t(k('story4.part.row'), { id: e.id, a: a === null ? na : d2(a), b: b === null ? na : d2(b) })));
+          return li;
+        }),
+      );
+      setAria();
+    }
+    closeNotes();
+    setLevel(3);
+    arrive(levels, reduced);
+  };
+  // a basket of scene 3 opens the table filtered by its status
+  document.addEventListener('story4table', (ev) => {
+    const st = (ev as CustomEvent<{ status?: string }>).detail?.status ?? '';
+    setMode('bench');
+    setLevel(4);
+    bench.setFilter((['compatible', 'not_compatible', 'not_evaluable'].includes(st) ? st : 'all') as BenchFilter);
+    if (location.hash !== '#scene-4') history.pushState(null, '', '#scene-4');
+    arrive(levels, reduced);
+  });
+
+  // ---- the shuffles by hand ----
+  const handCords = scordsOf(model.cords);
+  const mine: Mine = { n: 0, ge: 0, bins: new Array<number>(nl.bins.length).fill(0), perms: [], scores: [] };
+  const sayMine = (): void => {
+    mineSay.textContent = t(k('story4.hand.say'), { n: mine.n, m: mine.ge });
+  };
+  const handShuffle = (times: number): void => {
+    if (!handCords) return;
+    for (let i = 0; i < times; i++) {
+      const order = randomOrder(handCords.length);
+      const x = statisticS2(permute(handCords, order));
+      mine.n++;
+      if (x >= nl.observed) mine.ge++;
+      mine.bins[Math.min(mine.bins.length - 1, Math.floor(x * mine.bins.length + 1e-9))]++;
+      mine.perms.push(order);
+      mine.scores.push(x);
+      if (mine.perms.length > 200) {
+        mine.perms.shift();
+        mine.scores.shift();
+      }
+    }
+    sayMine();
+    stage.setMine(mine);
+  };
+  if (handCords) {
+    hand1.addEventListener('click', () => handShuffle(1));
+    hand100.addEventListener('click', () => handShuffle(100));
+    sayMine();
+  } else handRow.hidden = mineSay.hidden = true;
   for (const e of top) void loadDoc(BASE, keyOf(e));
   setData();
   setAria();

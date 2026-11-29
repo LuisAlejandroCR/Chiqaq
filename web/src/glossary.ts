@@ -1,6 +1,6 @@
 // glossary.ts: the 27 technical terms of the page with a short ES/EN definition and "go deeper" links; the single source of truth
 // for the popovers on the first appearance of each term and for the A-Z list of scene 5. Every external link was checked on
-// 2026-11-28 with `curl -sI -L` (HTTP 200); internal links ("#scene-N") point to the scene where the term is shown (the old
+// 2026-11-28 with `curl -sI -L` (HTTP 200; the Pärssinen 2003 DOI of the "locke" term, added on 29-nov, too); internal links ("#scene-N") point to the scene where the term is shown (the old
 // "#chN" chapters were retired on 29-nov). Figures come
 // from README.md and docs/guion-pitch.md; none is new. Decimals follow the language (ES 0,30; EN 0.30).
 import type { Lang } from './i18n';
@@ -41,9 +41,9 @@ export const GLOSSARY: Term[] = [
   {
     key: 'locke',
     name: { es: 'Sistema decimal de Locke', en: "Locke's decimal system" },
-    es: 'Sistema decimal de Locke: lectura de los nudos descrita por L. Leland Locke en 1912; cada nivel de la cuerda es una potencia de 10.',
-    en: "Locke's decimal system: the reading of knots described by L. Leland Locke in 1912; each level of the cord is a power of 10.",
-    links: [`${W}en.wikipedia.org/wiki/Leslie_Leland_Locke`, `${W}en.wikipedia.org/wiki/Quipu`],
+    es: 'Sistema decimal de Locke: lectura de los nudos descrita por L. Leland Locke en 1912; cada nivel de la cuerda es una potencia de 10. La administración inca usaba además una jerarquía decimal de 10 a 10 000 unidades domésticas (Pärssinen 2003).',
+    en: "Locke's decimal system: the reading of knots described by L. Leland Locke in 1912; each level of the cord is a power of 10. Inca administration also used a decimal hierarchy of 10 to 10,000 households (Pärssinen 2003).",
+    links: [`${W}en.wikipedia.org/wiki/Leslie_Leland_Locke`, `${W}en.wikipedia.org/wiki/Quipu`, `${W}doi.org/10.4000/books.ifea.861`],
   },
   {
     key: 'nudo-largo',

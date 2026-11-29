@@ -44,7 +44,7 @@
 .story2-card--lo { border-color: var(--s2-lo); }
 .story2-card[aria-pressed='true'] { background: color-mix(in srgb, var(--gold) 12%, var(--surface)); box-shadow: inset 0 0 0 2px currentColor; }
 .story2-card--lo[aria-pressed='true'] { background: color-mix(in srgb, var(--s2-lo) 12%, var(--surface)); }
-.story2-card-name, .story2-card-cords { display: block; color: var(--ink-muted); }
+.story2-card-name, .story2-card-cords, .story2-card-def { display: block; color: var(--ink-muted); }
 .story2-card-sum { display: block; font: 500 2rem/1.15 var(--font-display); }
 .story2-card--st .story2-card-sum { color: var(--gold); }
 .story2-card--lo .story2-card-sum { color: var(--s2-lo); }
