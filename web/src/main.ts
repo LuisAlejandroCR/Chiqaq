@@ -1,4 +1,4 @@
-// main.ts: boots the explorer: theme, loading cord, data, header (brand, search, theme, flags), scene 1 with its rail, the chapters and their entrance choreography.
+// main.ts: boots the explorer: theme, loading cord, data, header (brand, search, theme, flags), scenes 1 and 2 with their rail, the chapters and their entrance choreography.
 import './style.css';
 import './v3.css';
 import './reto.css';
@@ -8,6 +8,7 @@ import './method.css';
 import './khipu3d.css';
 import './levels.css';
 import './story.css';
+import './story2.css';
 import { loadCorpus, loadViews } from './data';
 import { buildHeader, initTheme } from './header';
 import { buildHero } from './hero';
@@ -26,6 +27,7 @@ import { t } from './i18n';
 import type { Key } from './i18n';
 import { buildSearch } from './searchView';
 import { buildScene1 } from './story1';
+import { buildScene2 } from './story2';
 import { buildGlossary, initTerms } from './terms';
 import { el } from './util';
 import { buildCompare } from './compare';
@@ -58,6 +60,7 @@ async function build(): Promise<void> {
   const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
   buildHeader(get('top'), views);
   buildScene1(get('scene-1'), model, corpus);
+  buildScene2(get('scene-2'), model);
   buildHero(get('ch0'), model);
   buildSignature(get('ch1'), model);
   buildPrereg(get('ch2'));
