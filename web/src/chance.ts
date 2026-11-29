@@ -5,7 +5,7 @@ import { anchors } from './anchors';
 import { isModel } from './model';
 import { dec, easeOut, el, fmt, fmt4, fmtP, mulberry32, reduced, shuffled, svg } from './util';
 import './khipu.css';
-import { getLang, t } from './i18n';
+import { t } from './i18n';
 
 const VISIBLE = 200;
 const VB_W = 560;
@@ -16,11 +16,6 @@ const BASE_Y = 250;
 const BEAD_PITCH = 11.5;
 const ROWS = 17;
 const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
-
-/** 1000 -> "1.000" (ES) / "1,000" (EN): the shuffle count as the page's copy writes it. */
-function groupThousands(n: number): string {
-  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, getLang() === 'es' ? '.' : ',');
-}
 
 export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   host.append(el('p', 'eyebrow', t('eyebrow', { n: 4 })));
@@ -50,7 +45,7 @@ export function buildChance(host: HTMLElement, views: KhipuView[]): void {
   shuffleBtn.type = 'button';
   shuffleBtn.setAttribute('data-shuffle-btn', '');
   shuffleBtn.setAttribute('aria-pressed', 'false');
-  shuffleBox.append(shuffleBtn, el('p', 'note', t('chance.shuffleNote', { n: groupThousands(nl.n) })));
+  shuffleBox.append(shuffleBtn, el('p', 'note', t('chance.shuffleNote', { n: fmt(nl.n) })));
   left.append(shuffleBox);
   const canvas = new KhipuCanvas(left, view, {
     height: 260,

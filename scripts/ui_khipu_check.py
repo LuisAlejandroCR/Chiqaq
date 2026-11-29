@@ -22,7 +22,7 @@ NO_TAP_ES = re.compile(r"\b(toca|tocar|tocan|toque|pulsa|pulsar|pulse|pasa el cu
 NO_TAP_EN = re.compile(r"\b(tap|touch|click|press|hover)\b", re.I)
 SHUFFLE_LABEL = {"es": "Barajar las cuerdas", "en": "Shuffle the cords"}
 SHUFFLE_PHRASE = {
-    "es": re.compile(r"cuerdas barajadas.{0,60}1\.000 veces", re.I | re.S),
+    "es": re.compile(r"cuerdas barajadas.{0,60}1\.?000 veces", re.I | re.S),
     "en": re.compile(r"cords shuffled.{0,60}1,000 times", re.I | re.S),
 }
 OLD_HEADER_LABEL = {"es": "Orden de las cuerdas", "en": "Cord order"}
