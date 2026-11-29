@@ -292,6 +292,12 @@ def run_case(browser, url, lang, w, h, tag):
     check(f"{tag} G6 source 'i' buttons (>= 2) each open a linked note", len(oks) >= 2 and all(oks), str(oks))
     colab = box(page, f"{SCENE} [data-story-colab]")
     check(f"{tag} G6 Colab chip visible, >= 44 px", bool(colab) and colab["height"] >= 44)
+    ca = page.locator(f"{SCENE} a[data-story-colab]").first
+    href = ca.get_attribute("href") if ca.count() else None
+    check(f"{tag} G6b Colab chip opens the public notebook in a new tab",
+          href == "https://colab.research.google.com/github/LuisAlejandroCR/Chiqaq/blob/main/notebooks/validacion.ipynb" and ca.get_attribute("target") == "_blank", f"href={href}")
+    off = page.locator(f"{SCENE}").first.inner_text()
+    check(f"{tag} G6c no 'available when the repository is public' text", "sea público" not in off and "is public" not in off)
     nb = box(page, f"{SCENE} .story-next")
     check(f"{tag} G6 'next' button >= 44 px", bool(nb) and nb["height"] >= 44)
 

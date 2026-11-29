@@ -4,6 +4,7 @@
 // three levels (where it lands, the ranking, part by part), source "i" notes, the Colab chip, "See data" and the way on. Every figure
 // is read from data/compare/*.json. It keeps the shared rail on step 4 while the scene is in view, and its links to other scenes
 // (way on, Colab chip, rail) check the position when a smooth scroll stops and jump the rest of the way.
+import { COLAB_ENABLED, COLAB_URL } from './colab';
 import { el } from './util';
 import { getLang, t } from './i18n';
 import type { Key } from './i18n';
@@ -271,9 +272,13 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   // ---- foot: the Colab chip and the way on ----
   const foot = el('div', 'story2-foot story4-foot');
   const colab = el('a', 'story4-colab');
-  colab.href = '#story5-math';
   colab.dataset.storyColab = '';
-  colab.append(el('b', undefined, t(k('story4.colab'))), el('span', undefined, t(k('story4.colab.off'))));
+  if (COLAB_ENABLED) {
+    colab.href = COLAB_URL;
+    colab.target = '_blank';
+    colab.rel = 'noopener noreferrer';
+  } else colab.href = '#story5-math';
+  colab.append(el('b', undefined, t(k('story4.colab'))), el('span', undefined, t(k(COLAB_ENABLED ? 'story4.colab.on' : 'story4.colab.off'))));
   const next = el('button', 'story-next');
   next.type = 'button';
   next.textContent = t(k('story4.next'));
@@ -281,7 +286,7 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     const to = document.getElementById('scene-5');
     if (to) arrive(to, reduced);
   });
-  colab.addEventListener('click', (ev) => followHash(ev, colab, reduced));
+  if (!COLAB_ENABLED) colab.addEventListener('click', (ev) => followHash(ev, colab, reduced));
   foot.append(colab, next);
   host.append(panels, foot);
 
