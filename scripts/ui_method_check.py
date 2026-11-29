@@ -107,7 +107,7 @@ def read_json(url):
 
 
 SCAN = """() => {
-  const out = { small: [], tiny: [], low: [], overflow: document.documentElement.scrollWidth > innerWidth };
+  const out = { small: [], tiny: [], low: [], overflow: false, wide: [] };
   const parse = (s) => { const m = s.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[,\\s/]+/).map(Number); return { c: p.slice(0, 3), a: p.length > 3 ? p[3] : 1 }; };
   const bgOf = (e) => { while (e) { const p = parse(getComputedStyle(e).backgroundColor); if (p && p.a > 0.95) return p.c; e = e.parentElement; } return null; };
   for (const id of ['method', 'digitize', 'closing']) {
@@ -133,18 +133,39 @@ SCAN = """() => {
       if (r.width === 0 && r.height === 0) return;
       if (r.height < 43.5 || r.width < 43.5) out.tiny.push(id + ':' + c.tagName + ':' + (c.textContent || '').trim().slice(0, 24) + ':' + Math.round(r.width) + 'x' + Math.round(r.height));
     });
+    sec.querySelectorAll('*').forEach((c) => {
+      const r = c.getBoundingClientRect();
+      if (r.width > 0 && r.right > innerWidth + 0.5) out.wide.push(id + ':' + c.tagName + '.' + c.className + ':' + Math.round(r.right));
+    });
   }
+  // measured AFTER every <details> of the three sections is open: a table inside a closed one must not hide an overflow
+  out.overflow = document.documentElement.scrollWidth > innerWidth;
+  out.scrollWidth = document.documentElement.scrollWidth;
   return out;
 }"""
 
 
 def scan(page, tag):
     data = page.evaluate(SCAN)
-    check(f"{tag} no horizontal scroll", not data["overflow"])
+    check(f"{tag} no horizontal scroll with every details open", not data["overflow"] and not data["wide"],
+          f"scrollWidth={data['scrollWidth']} wide={data['wide'][:3]}")
     check(f"{tag} text >= 16 px (mono >= 14)", not data["small"], str(data["small"][:4]))
     check(f"{tag} links, summaries and buttons >= 44x44", not data["tiny"], str(data["tiny"][:4]))
     bad = [x["where"] for x in data["low"] if contrast(x["fg"], x["bg"]) < 4.5]
     check(f"{tag} text contrast >= 4.5:1", not bad, str(sorted(set(bad))[:4]))
+
+
+def shot(page, sec_id, path):
+    """Screenshot of a section after scrolling through it, so the reveal animations have run (a blind capture comes out empty)."""
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    page.evaluate("id => document.getElementById(id).scrollIntoView()", sec_id)
+    height = page.evaluate("id => document.getElementById(id).offsetHeight", sec_id)
+    for _ in range(max(1, height // 500 + 1)):
+        page.mouse.wheel(0, 500)
+        page.wait_for_timeout(150)
+    page.evaluate("id => document.getElementById(id).scrollIntoView()", sec_id)
+    page.wait_for_timeout(700)
+    page.locator(f"#{sec_id}").screenshot(path=str(path))
 
 
 def anchors_of(base, cache: dict[str, set[str]], href: str) -> tuple[bool, str]:
@@ -194,7 +215,8 @@ def u8(browser, url, corpus, qu):
                 "!!document.querySelector('#method [data-extra]')"
             ))
             pcs = ["10.7 %", "10.8 %", "6.1 %", "4.7–7.8 %", "10.2 %", "8.4–12.2 %", "1 %"]
-            miss = [p for p in pcs if dec(lang, p) not in sec]
+            # "1 %" is also the tail of "6,1 %" and "10,1 %": it must stand alone, not preceded by a digit, a comma or a dot
+            miss = [p for p in pcs if (re.search(r"(?<![\d,.])1 %", sec) is None if p == "1 %" else dec(lang, p) not in sec)]
             check(f"{tag} control figures in the language format", not miss, str(miss))
             cp = [("0.317 %", "Jeffreys"), ("0.494 %", "Clopper")]
             miss = [p for p, k in cp if dec(lang, p) not in sec or k not in sec]
@@ -260,16 +282,19 @@ def u8(browser, url, corpus, qu):
                 commas = COMMA_DECIMAL.findall(sec)
                 check(f"{tag} no comma decimals in English", not commas, str(commas[:3]))
             scan(page, tag)
-            SHOTS.mkdir(parents=True, exist_ok=True)
-            page.evaluate("document.getElementById('method').scrollIntoView()")
-            page.wait_for_timeout(300)
-            page.locator("#method").screenshot(path=str(SHOTS / f"method-{lang}-{w}.png"))
+            shot(page, "method", SHOTS / f"method-{lang}-{w}.png")
             close_ctx(ctx)
 
 
 # ---------------------------------------------------------------- U10
 def u10(browser, url, prio):
-    top = sorted(prio["estratos"], key=lambda e: -e["eig_bits"])[:5]
+    # levels of priority: collections grouped by equal eig_bits (ties are one level), the census placeholder is not a collection
+    real = [e for e in prio["estratos"] if not e["estrato"].startswith("Colección del censo")]
+    levels: dict[float, list[dict]] = {}
+    for e in real:
+        levels.setdefault(e["eig_bits"], []).append(e)
+    groups = [levels[k] for k in sorted(levels, reverse=True)][:5]
+    absent = sorted((e["estrato"] for e in groups[0]), key=lambda s: s.casefold())
     for lang in ("es", "en"):
         for w, h in BREAKPOINTS:
             tag = f"U10 {lang} {w}"
@@ -282,14 +307,27 @@ def u10(browser, url, prio):
             rows = page.evaluate(
                 "[...document.querySelectorAll('#digitize table tbody tr')].map(tr => [...tr.children].map(c => c.textContent.trim()))"
             )
-            ok = len(rows) == 5
-            for r, e in zip(rows, top):
-                cells = " | ".join(norm(c) for c in r)
-                ok = ok and e["estrato"] in cells
-                ok = ok and str(e["n_corpus"]) in [norm(c) for c in r]
-                ok = ok and dec(lang, f"{e['eig_bits']:.4f}") in cells
-                ok = ok and dec(lang, f"{e['eig_relativo_al_global']:.1f}") in cells
-            check(f"{tag} table of 5 collections equals prioridad_digitalizacion_out.json", ok, str(rows[:1]))
+            ok = len(rows) == 5 and all(e["n_corpus"] == 0 for e in groups[0])
+            for i, (r, g) in enumerate(zip(rows, groups)):
+                e = g[0]
+                cells = [norm(c) for c in r]
+                head = cells[0]
+                if i == 0:  # the aggregated tie of the absent collections: its size, not the names
+                    ok = ok and re.search(rf"(?<!\d){len(g)}(?!\d)", head) is not None and ("empatad" in head if lang == "es" else "tied" in head)
+                else:
+                    ok = ok and all(x["estrato"] in head for x in g) and (len(g) == 1 or ("empatad" in head if lang == "es" else "tied" in head))
+                ok = ok and str(e["n_corpus"]) in cells[1:]
+                ok = ok and dec(lang, f"{e['eig_bits']:.4f}") in " | ".join(cells)
+                ok = ok and dec(lang, f"{e['eig_relativo_al_global']:.1f}") in " | ".join(cells)
+            check(f"{tag} table = first 5 levels of priority (ties grouped by eig_bits) of the JSON", ok, str(rows[:2]))
+            listed = page.evaluate("[...document.querySelectorAll('#digitize .dg-absent li')].map(li => li.textContent.trim())")
+            check(f"{tag} the tied absent collections are listed once, alphabetically, without the census placeholder",
+                  sorted(listed) == sorted(absent) and len(listed) == len(absent)
+                  and listed == page.evaluate("l => l.slice().sort((a, b) => a.localeCompare(b, 'en'))", listed)
+                  and not any("censo" in x.lower() or "census" in x.lower() for x in listed), f"n={len(listed)}")
+            check(f"{tag} the census placeholder is named apart, not in the table",
+                  ("colecciones del censo aún sin lista pública" if lang == "es" else "census collections without a public list yet") in sec
+                  and not any("Colección del censo" in " ".join(r) for r in rows))
             ratio = round(max(e["eig_relativo_al_global"] for e in prio["estratos"] if e["n_corpus"] == 0))
             check(f"{tag} 'absent collection is worth about {ratio} times a khipu of the global stratum'", re.search(rf"{ratio}\s*(veces|times)", sec) is not None)
             check(f"{tag} cost cited as personal communication at the event, 28-nov-2026",
@@ -327,9 +365,7 @@ def u10(browser, url, prio):
             else:
                 check(f"{tag} no comma decimals in English", not COMMA_DECIMAL.findall(sec), str(COMMA_DECIMAL.findall(sec)[:3]))
             scan(page, tag)
-            page.evaluate("document.getElementById('digitize').scrollIntoView()")
-            page.wait_for_timeout(300)
-            page.locator("#digitize").screenshot(path=str(SHOTS / f"digitize-{lang}-{w}.png"))
+            shot(page, "digitize", SHOTS / f"digitize-{lang}-{w}.png")
             close_ctx(ctx)
 
 
@@ -365,9 +401,7 @@ def u11(browser, url, corpus):
             page.keyboard.press("Enter")
             page.wait_for_timeout(500)
             check(f"{tag} Enter on the first call to action moves the hash", page.evaluate("location.hash") != "")
-            page.evaluate("document.getElementById('closing').scrollIntoView()")
-            page.wait_for_timeout(300)
-            page.locator("#closing").screenshot(path=str(SHOTS / f"closing-{lang}-{w}.png"))
+            shot(page, "closing", SHOTS / f"closing-{lang}-{w}.png")
             close_ctx(ctx)
 
 
