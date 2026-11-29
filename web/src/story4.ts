@@ -356,6 +356,20 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     }
   };
 
+  /** Part by part: the four parts of a khipu's S2 score beside the model's ("not applicable" when null). */
+  const fillParts = (id: string, sc: KhipuDoc['S2']['score']): void => {
+    const na = t(k('story4.part.na'));
+    parts.replaceChildren(
+      ...PARTS.map((p, i) => {
+        const li = el('li');
+        li.dataset.part = p;
+        const a = partsOf(sc)[i];
+        const b = partsOf(model.S2.score)[i];
+        li.append(el('b', undefined, t(k(`story4.part.${p}`))), el('span', undefined, t(k('story4.part.row'), { id, a: a === null ? na : d2(a), b: b === null ? na : d2(b) })));
+        return li;
+      }),
+    );
+  };
   const showChosen = (doc: KhipuDoc): void => {
     const cn = doc.S2.null;
     if (!cn) return;
@@ -373,17 +387,7 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     scoreNote.replaceChildren(...fresh.childNodes);
     verdict.textContent = r === 1 ? t(k('story4.closest')) : t(k('story4.other'), { bh: dec(cn.p_bh, L, 1) });
     // part by part
-    parts.replaceChildren(
-      ...PARTS.map((p, i) => {
-        const li = el('li');
-        li.dataset.part = p;
-        const a = partsOf(sc)[i];
-        const b = partsOf(model.S2.score)[i];
-        const na = t(k('story4.part.na'));
-        li.append(el('b', undefined, t(k(`story4.part.${p}`))), el('span', undefined, t(k('story4.part.row'), { id: doc.id, a: a === null ? na : d2(a), b: b === null ? na : d2(b) })));
-        return li;
-      }),
-    );
+    fillParts(doc.id, sc);
     stage.setChosen({ id: key, score: cn.observed, band: band(cn.bins), cords: doc.cords });
     setAria();
   };
@@ -464,6 +468,9 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
     const key = keyOf(e);
     miss.hidden = true;
     input.value = key;
+    // the parts are in the index row: shown at once, before the khipu's own file arrives
+    neLine.hidden = true;
+    fillParts(e.id, e.S2.score);
     if (e.S2.status !== 'not_evaluable' && typeof e.S2.observed === 'number') choose(key);
     else {
       asked++;
@@ -476,17 +483,6 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
       verdict.textContent = t(k('story4.ne'), { r: reasonText(e.S2.reason) });
       neLine.textContent = verdict.textContent;
       neLine.hidden = false;
-      const na = t(k('story4.part.na'));
-      parts.replaceChildren(
-        ...PARTS.map((p, i) => {
-          const li = el('li');
-          li.dataset.part = p;
-          const a = partsOf(e.S2.score)[i];
-          const b = partsOf(model.S2.score)[i];
-          li.append(el('b', undefined, t(k(`story4.part.${p}`))), el('span', undefined, t(k('story4.part.row'), { id: e.id, a: a === null ? na : d2(a), b: b === null ? na : d2(b) })));
-          return li;
-        }),
-      );
       setAria();
     }
     closeNotes();
