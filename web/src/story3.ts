@@ -116,7 +116,7 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
       'story3-data',
       [
         ...BASKETS.map((b, i) => ({ label: t(k(`story3.b.${b}`)), value: counts[i], color: ['var(--signal)', 'var(--s3-brown)', 'var(--s3-not)'][i] })),
-        ...rs.map((r) => ({ label: reasonText(r.key), value: r.n, color: 'var(--s3-not)' })),
+        ...rs.map((r) => ({ label: reasonText(r.key), value: r.n, color: 'var(--gold)' })),
       ],
       t(k('story3.data.aria')),
     );

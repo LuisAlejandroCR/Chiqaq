@@ -4,7 +4,7 @@
 // fill clock stops when it leaves). The canvas draws no text: the counts live in the cards under it. Reduced motion: full at once.
 // Publishes window.__chiqaqStage3 = {filled, labelPx: null, done, fall}, counted from the very strokes of the last frame drawn.
 import type { Rgb } from './types';
-import { FILL_MS, basketBoxes, cordBasket, fallProgress, fallScroll, fallingCord, gridStep, reasonOf, slot } from './story3Model';
+import { FILL_MS, basketBoxes, cordBasket, fallProgress, fallScroll, fallingCord, gridStep, slot } from './story3Model';
 import type { Level3 } from './story3Model';
 
 export interface Stage3 {
@@ -31,7 +31,7 @@ declare global {
 export function mountStage3(
   canvas: HTMLCanvasElement,
   counts: [number, number, number],
-  rs: { key: string; n: number }[],
+  _rs: { key: string; n: number }[], // the reasons share one color now; kept so the call stays the same
   cords: (Rgb | null)[],
   reduced: boolean,
 ): Stage3 {
@@ -70,7 +70,8 @@ export function mountStage3(
     // as in the approved mockup: the compatible basket edged in red, the others in gold; the 455 cords brown, the 150 slate
     const edges = [css('--signal', '#a3203a'), gold, gold];
     const colors = [css('--signal', '#a3203a'), css('--s3-brown', '#98764f'), css('--s3-not', '#4f6070')];
-    const reasonColors = [css('--gold', '#7f5a0f'), css('--s3-r2', '#9a6b1e'), css('--s3-r3', '#b9893a'), css('--s3-r4', '#6b4a12')];
+    // level 2: the 150 not evaluable in one color, the same as their reasons in the list and in "See data"
+    const reasonColor = gold;
     const boxes = basketBoxes(w, h, 14);
     const g = gridStep(boxes[0].w, boxes[0].h, Math.max(...counts));
     const ms = started === null ? -1 : started === -Infinity ? Infinity : started;
@@ -100,7 +101,7 @@ export function mountStage3(
           if (f <= 0) continue;
           const s = slot(i, boxes[k], g);
           const y = f >= 1 ? s.y : -cordH + (s.y + cordH) * (1 - (1 - f) ** 3);
-          ctx.strokeStyle = k === 2 && level === 2 ? reasonColors[reasonOf(i, rs) % reasonColors.length] : colors[k];
+          ctx.strokeStyle = k === 2 && level === 2 ? reasonColor : colors[k];
           ctx.beginPath();
           ctx.moveTo(s.x, y);
           ctx.lineTo(s.x, y + cordH);
