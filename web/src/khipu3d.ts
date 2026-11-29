@@ -90,7 +90,7 @@ export function buildKhipu3d(host: HTMLElement | null): void {
   right.setAttribute('aria-label', t('k3.right' as Key));
   controls.append(label, left, right);
 
-  const credit = el('div', 'k3-credit');
+  const credit = el('div', 'k3-credit ref');
   credit.append(creditLine(), el('p', undefined, t('k3.changes' as Key)));
   host.append(h2, why, wrap, controls, credit);
 
