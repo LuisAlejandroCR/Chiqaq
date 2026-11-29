@@ -32,6 +32,8 @@ GRAPHIC_SELECTORS = {
     "figure": "figure with its chart; the caption is outside the data and counted separately via figcaption",
     "table": "data table (numbers, not prose)",
     "[data-graphic]": "region a role marks as a graphic",
+    ".reto-panel": "interactive exercise 'complete the khipu': its text is control labels and counters of the drawing, not prose",
+    "a.ask": "cover shortcut links (navigation controls fixed by the closing check); their size, contrast and target are still checked",
 }
 # Excluded from the size/contrast scan only: SVG chart marks. Their sizes follow the drawing scale, so they are listed
 # in the report (count) instead of failing the page.
@@ -98,7 +100,13 @@ SCAN_JS = r"""
       if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     }
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
+    if (!(r.width > 0 && r.height > 0)) return false;
+    // Visually hidden text for screen readers (a clipped box of 1 px or less) is not read on screen: declared, not counted.
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      const b = e.getBoundingClientRect(), o = getComputedStyle(e).overflow;
+      if ((b.width <= 1 || b.height <= 1) && o !== 'visible') return false;
+    }
+    return true;
   };
   const inGraphic = (el, list) => !!el.closest(list.join(','));
   const out = { sizes: [], contrasts: [], controls: [], words: {}, skipped: { svgText: 0 }, sectionsMissing: [] };
