@@ -1,4 +1,4 @@
-// main.ts: boots the explorer: theme, loading cord, data, header (brand, search, theme, flags), scenes 1 to 3 with their rail, the chapters and their entrance choreography.
+// main.ts: boots the explorer: theme, loading cord, data, header (brand, search, theme, flags), scenes 1 to 4 with their rail, the chapters and their entrance choreography.
 import './style.css';
 import './v3.css';
 import './reto.css';
@@ -10,6 +10,7 @@ import './levels.css';
 import './story.css';
 import './story2.css';
 import './story3.css';
+import './story4.css';
 import { loadCorpus, loadViews } from './data';
 import { buildHeader, initTheme } from './header';
 import { buildHero } from './hero';
@@ -30,6 +31,7 @@ import { buildSearch } from './searchView';
 import { buildScene1 } from './story1';
 import { buildScene2 } from './story2';
 import { buildScene3 } from './story3';
+import { buildScene4, loadScene4 } from './story4';
 import { buildGlossary, initTerms } from './terms';
 import { el } from './util';
 import { buildCompare } from './compare';
@@ -57,13 +59,14 @@ async function boot(): Promise<void> {
 }
 
 async function build(): Promise<void> {
-  const [views, corpus] = await Promise.all([loadViews(), loadCorpus()]);
+  const [views, corpus, scene4] = await Promise.all([loadViews(), loadCorpus(), loadScene4()]);
   const model = views.find((v) => v.id === 'QU1001') ?? views.find((v) => !v.placeholder) ?? null;
   const get = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
   buildHeader(get('top'), views);
   buildScene1(get('scene-1'), model, corpus);
   buildScene2(get('scene-2'), model);
   buildScene3(get('scene-3'), corpus, model);
+  buildScene4(scene4);
   buildHero(get('ch0'), model);
   buildSignature(get('ch1'), model);
   buildPrereg(get('ch2'));
