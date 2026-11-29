@@ -16,6 +16,7 @@
 # DOM) while scene 5 is in view, in both modes; each source "i" opens its own note (aria-controls) holding a link; each
 # call to action reaches its destination; the 3D-cost item carries no figure; the device line says it is on its way.
 # The check jumps to the scene and confirms it is in view before measuring (same as scene 4).
+# 29-nov (old page retired): the digitization table is inside scene 5 ([data-story-digitize]).
 # Word rule approved on 29-nov: only tokens with a letter count; zero-width characters are word breaks; none may appear.
 from __future__ import annotations
 
@@ -290,6 +291,12 @@ def run_cta(browser, url):
             landed = page.evaluate("""(id) => { const t = id && document.getElementById(id); if (!t) return null;
               const r = t.getBoundingClientRect(); return r.top < innerHeight * 0.6 && r.bottom > 0; }""", target)
             check(f"H9-{w} CTA {k} reaches #{target}", landed is True, f"href={href} landed={landed}")
+            if k == "digitize":
+                # 29-nov: with the old page retired, the digitization priority table lives inside scene 5.
+                inside = page.evaluate("""(id) => { const t = id && document.getElementById(id); if (!t || !t.closest('section#scene-5')) return 0;
+                  const box = t.matches('[data-story-digitize]') ? t : t.querySelector('[data-story-digitize]');
+                  return box ? box.querySelectorAll('tr, li').length : 0; }""", target)
+                check(f"H9-{w} the digitization table opens inside scene 5 with its rows", inside >= 3, f"rows={inside}")
             page.context.close()
 
 

@@ -414,12 +414,20 @@ def run_case(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     check(f"{tag} S18 each milestone has its own drawn illustration (inline SVG, no raster image)",
           n_tl >= 5 and pics >= n_tl and raster == 0, f"svg={pics} img={raster} items={n_tl}")
 
-    # S19 - old chapters keep their explanation layers (until their scenes replace them).
-    layers = page.evaluate("""() => { const sel = '#ch1 .lede, #ch3 .lede, #ch4 .lede, #ch5 .lede, #ch5 .refs, #method .lede, [data-extra]';
-      const all = [...document.querySelectorAll(sel)].filter(e => !e.closest('details:not([open])'));
-      const hidden = all.filter(e => { const cs = getComputedStyle(e); return cs.display === 'none' || cs.visibility === 'hidden'; });
-      return {n: all.length, hidden: hidden.length}; }""")
-    check(f"{tag} S19 explanation layers of the old chapters are not hidden for good", layers["n"] > 0 and layers["hidden"] == 0, str(layers))
+    # S19 - decision of the project lead (29-nov): with the five scenes built, the old page below them is retired.
+    # Before, this check required the old chapters' explanation layers to be visible; now it requires them gone and
+    # the story to end with scene 5 (only the footer may follow).
+    old = page.evaluate("""() => ['#ch0', '#ch1', '#ch2', '#ch3', '#ch4', '#ch5', '#search', '#method', '#khipu3d', '#digitize',
+        '#closing', '#glosario', '#nivel-i', '#nivel-ii', '#nivel-iii'].filter(s => { const e = document.querySelector(s);
+        if (!e) return false; const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.height > 0; })""")
+    check(f"{tag} S19 the old page below the scenes is retired", old == [], f"still visible: {old}")
+    tail = page.evaluate("""() => { const s5 = document.querySelector('section#scene-5'); if (!s5) return 'no scene-5';
+      const b5 = s5.getBoundingClientRect().bottom + scrollY; const below = [...document.querySelectorAll('main section, main > div')]
+        .filter(e => !e.closest('section[data-scene]') && !e.querySelector('section[data-scene]') && e.getBoundingClientRect().top + scrollY >= b5 - 1
+          && e.getBoundingClientRect().height > 40 && getComputedStyle(e).display !== 'none');
+      return below.map(e => e.id || e.className).slice(0, 4); }""")
+    check(f"{tag} S19 nothing but the footer follows scene 5", tail == [], str(tail))
     skip = page.evaluate("""() => { const a = [...document.querySelectorAll('a[href^="#"]')].find(x => /saltar|skip/i.test(x.textContent));
       return a ? a.getAttribute('href') : null; }""")
     check(f"{tag} S19 skip link goes to scene 1", skip == "#scene-1", f"href={skip}")
