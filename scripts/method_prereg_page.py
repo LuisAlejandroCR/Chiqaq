@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # method_prereg_page.py: writes web/public/PREREGISTRO.html (a verbatim copy of PREREGISTRO.md with stable anchors) and the
 # other public copies the method section links to (LICENSE.txt, the digitization priority JSON). The repository is private,
-# so the page cannot link to GitHub; web/tests/method-copies.test.ts fails when any copy drifts from its source.
+# so the page cannot link to GitHub; web/tests/method.test.ts fails when any copy drifts from its source.
 # Run: python scripts/method_prereg_page.py
 from __future__ import annotations
 
+import argparse
 import html
 import re
 import shutil
@@ -86,6 +87,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(
+        description="Regenerate the copies the method section links to: web/public/PREREGISTRO.html (anchors added), "
+        "prereg-copy.css, LICENSE.txt and amendment-3/prioridad_digitalizacion_out.json. Without --help it rewrites those files."
+    )
+    ap.parse_args()
     PUB.mkdir(parents=True, exist_ok=True)
     (PUB / "PREREGISTRO.html").write_text(build(), encoding="utf-8", newline="\n")
     (PUB / "prereg-copy.css").write_text(CSS, encoding="utf-8", newline="\n")
