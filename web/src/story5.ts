@@ -1,10 +1,11 @@
 // story5.ts: scene 5 ("Go on", what it means and how it was computed), the last scene of the storytelling. A switch with two modes:
 // "What it means" (the whole approved reading, the closest khipu that is not a finding, four open problems with their source "i",
 // three calls to action and the open-code line) and "How it was computed" (the data path with its records, the four equal weights,
-// the findings, the Colab chip and the A-Z glossary, folded). Figures come from corpus.json, methodCore.ts and the PREREGISTRO.md
+// the findings, the Colab chip, the glossary by topics and the bibliography, both folded). Figures come from corpus.json, methodCore.ts and the PREREGISTRO.md
 // stamp. It also keeps the shared rail on step 5 (the guide's own line and hints) while the scene is in view. Since the old page was
-// retired (29-nov) it holds the folded digitization priority table (#story5-digitize) and the A-Z glossary (#story5-glossary);
-// links to #story5-math, #story5-digitize and #story5-glossary switch to their mode and open their block before scrolling.
+// retired (29-nov) it holds the folded digitization priority table (#story5-digitize) and the glossary (#story5-glossary): four
+// topics with a search over the 27 terms (round 2); #g-<key> opens its topic and marks the card for 2 s. Links to #story5-math,
+// #story5-digitize and #story5-glossary switch to their mode and open their block before scrolling.
 import type { Corpus, KhipuView } from './types';
 import { el } from './util';
 import { fixed, fmtInt, getLang, t } from './i18n';
@@ -13,10 +14,12 @@ import { hintGuide, panel } from './story';
 import { BOUNDS, CONTROL, DOI, OKR_MISSING, closestParts, doiUrl, pct, preregUrl } from './methodCore';
 import { getJson } from './methodDom';
 import { COLAB_ENABLED, COLAB_URL, IPYNB_URL } from './colab';
-import { GLOSSARY } from './glossary';
+import { GLOSSARY, linksFor } from './glossary';
+import type { Term } from './glossary';
+import { BIBLIO, BIB_GROUPS, citeOf } from './bibliography';
 import { buildDigitizeBlock } from './digitize';
-import { MODES, WEIGHTS, exploreHref, glossaryAZ, pipeline, scene5Active, weightPct } from './story5Model';
-import type { Mode5 } from './story5Model';
+import { GL_TOPICS, GL_TOPIC_KEYS, MODES, WEIGHTS, exploreHref, glMatch, pipeline, scene5Active, topicOf, weightPct } from './story5Model';
+import type { GlTopic, Mode5 } from './story5Model';
 
 const k = (s: string): Key => s as Key;
 const BASE = import.meta.env.BASE_URL;
@@ -267,20 +270,9 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
   }
   m2mean.append(finds);
 
-  const gl = el('details', 'story5-gloss');
-  gl.id = 'story5-glossary';
-  gl.dataset.storyGlossary = '';
-  gl.append(el('summary', undefined, t(k('story5.gloss'))));
-  const lang = getLang();
-  const dl = el('dl', 'story5-gloss-list');
-  for (const term of glossaryAZ(GLOSSARY, lang)) {
-    const item = el('div');
-    item.id = `g-${term.key}`;
-    item.append(el('dt', undefined, term.name[lang]), el('dd', undefined, term[lang]));
-    dl.append(item);
-  }
-  gl.append(dl);
-  m2mean.append(gl);
+  const glossary = buildGlossary();
+  const gl = glossary.box;
+  m2mean.append(gl, buildBibliography());
 
   // ---- switching ----
   const setMode = (m: Mode5): void => {
@@ -305,7 +297,15 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
     const [mode, box] = hit[1];
     setMode(mode);
     if (box) box.open = true;
+    // a term opens its own topic (and clears the search); the glossary itself opens on every topic
+    if (id.startsWith('g-')) glossary.show(topicOf(id.slice(2)) ?? 'all');
+    else if (id === 'story5-glossary') glossary.show('all');
     return document.getElementById(id);
+  };
+  const goTo = (id: string, to: HTMLElement): void => {
+    const card = id.startsWith('g-');
+    to.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: card ? 'center' : 'start' });
+    if (card) glossary.mark(to);
   };
   document.addEventListener(
     'click',
@@ -318,13 +318,18 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
       if (a.closest('#scene-4')) return;
       ev.preventDefault();
       if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
-      to.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      goTo(id, to);
     },
     true,
   );
-  if (location.hash) reveal(location.hash.slice(1));
 
   host.append(sw, panels);
+  // a hash in the address (#g-<key>, #story5-glossary…): opened once the scene is on the page, so the card can be scrolled to
+  if (location.hash) {
+    const id = location.hash.slice(1);
+    const to = reveal(id);
+    if (to) requestAnimationFrame(() => goTo(id, to));
+  }
 
   // ---- the rail follows the story ----
   const sync = scene5Rail(corpus);
@@ -340,6 +345,166 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   onScroll();
+}
+
+type GlShow = GlTopic | 'all';
+
+/** A link of a glossary card: a scene of this page ("See in scene N") or an external source (its host, new tab). */
+function glLink(href: string): HTMLAnchorElement {
+  if (href.startsWith('#scene-')) {
+    const a = el('a', 'story5-gl-link', t(k('story5.gl.scene'), { n: href.slice(7) }));
+    a.href = href;
+    return a;
+  }
+  const host = new URL(href).hostname.replace(/^www\./, '');
+  const a = link(`${host.endsWith('wikipedia.org') ? 'Wikipedia' : host} ↗`, href);
+  a.className = 'story5-gl-link';
+  return a;
+}
+
+/** The glossary by topics (round 2): chips "All" + the four topics of the tour with their counters (aria-pressed), a search that
+ *  looks in the 27 terms whatever the topic, "N of 27 terms" (polite), the cards (name, glossary.ts definition, links) grouped by
+ *  topic, and "Back to the tour" under them. Folded and closed by default; `show` picks a topic, `mark` outlines a card for 2 s. */
+function buildGlossary(): { box: HTMLDetailsElement; show: (tp: GlShow) => void; mark: (card: HTMLElement) => void } {
+  const lang = getLang();
+  const total = GLOSSARY.length;
+  const box = el('details', 'story5-gloss') as HTMLDetailsElement;
+  box.id = 'story5-glossary';
+  box.dataset.storyGlossary = '';
+  box.append(el('summary', undefined, t(k('story5.gloss'))));
+  const body = el('div', 'story5-gl');
+
+  const search = el('input', 'story5-gl-search') as HTMLInputElement;
+  search.type = 'search';
+  search.id = 'story5-gl-q';
+  search.autocomplete = 'off';
+  const label = el('label', 'story5-gl-label', t(k('story5.gl.search')));
+  label.htmlFor = search.id;
+  const chips = el('div', 'story5-gl-chips');
+  chips.setAttribute('role', 'group');
+  chips.setAttribute('aria-label', t(k('story5.gl.topics')));
+  const chipBtns = (['all', ...GL_TOPICS] as GlShow[]).map((tp) => {
+    const b = el('button', 'story-level story5-gl-chip');
+    b.type = 'button';
+    b.dataset.glChip = tp;
+    const n = tp === 'all' ? total : GL_TOPIC_KEYS[tp].length;
+    b.append(document.createTextNode(t(k(tp === 'all' ? 'story5.gl.all' : `story5.gl.t.${tp}`))), el('span', 'story5-gl-n mono', ` ${n}`));
+    chips.append(b);
+    return b;
+  });
+  const count = el('p', 'story5-gl-count');
+  count.dataset.glCount = '';
+  count.setAttribute('aria-live', 'polite');
+  const none = el('p', 'story5-gl-none', t(k('story5.gl.none')));
+  none.hidden = true;
+
+  const groups = el('div', 'story5-gl-groups');
+  groups.id = 'story5-gl-groups';
+  search.setAttribute('aria-controls', groups.id);
+  const cards: { term: Term; card: HTMLElement; topic: GlTopic }[] = [];
+  const sections = GL_TOPICS.map((tp) => {
+    const sec = el('section', 'story5-gl-group');
+    sec.dataset.glTopic = tp;
+    sec.append(el('h3', 'story5-gl-h', t(k(`story5.gl.t.${tp}`))));
+    const dl = el('dl', 'story5-gl-cards');
+    for (const key of GL_TOPIC_KEYS[tp]) {
+      const term = GLOSSARY.find((g) => g.key === key);
+      if (!term) continue;
+      const card = el('div', 'story5-gl-card');
+      card.id = `g-${key}`;
+      const links = el('dd', 'story5-gl-links');
+      for (const href of linksFor(term, lang)) links.append(glLink(href));
+      card.append(el('dt', undefined, term.name[lang]), el('dd', 'story5-gl-def', term[lang]), links);
+      dl.append(card);
+      cards.push({ term, card, topic: tp });
+    }
+    sec.append(dl);
+    groups.append(sec);
+    return sec;
+  });
+
+  const back = el('button', 'story5-go story5-go--ghost story5-back', t(k('story5.back')));
+  back.type = 'button';
+  back.dataset.story5Back = '';
+  back.addEventListener('click', () => {
+    const rail = document.getElementById('story-rail');
+    if (!rail) return;
+    const frame = rail.closest('.story-frame') ?? rail;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: frame.getBoundingClientRect().top + window.scrollY, behavior: reduced ? 'auto' : 'smooth' });
+    if (!rail.hasAttribute('tabindex')) rail.tabIndex = -1;
+    rail.focus({ preventScroll: true });
+  });
+
+  let topic: GlShow = 'all';
+  const apply = (): void => {
+    const q = search.value;
+    let n = 0;
+    for (const c of cards) {
+      // a query looks in the 27; without one, the chosen topic decides
+      const on = q.trim() ? glMatch(c.term, q, lang) : topic === 'all' || c.topic === topic;
+      c.card.hidden = !on;
+      if (on) n++;
+    }
+    for (const sec of sections) sec.hidden = ![...sec.querySelectorAll<HTMLElement>('.story5-gl-card')].some((c) => !c.hidden);
+    for (const b of chipBtns) b.setAttribute('aria-pressed', String(b.dataset.glChip === topic));
+    count.textContent = t(k('story5.gl.count'), { n: String(n), total: String(total) });
+    none.hidden = n > 0;
+  };
+  const show = (tp: GlShow): void => {
+    topic = tp;
+    search.value = '';
+    apply();
+  };
+  for (const b of chipBtns) b.addEventListener('click', () => show(b.dataset.glChip as GlShow));
+  search.addEventListener('input', apply);
+  apply();
+
+  let timer = 0;
+  const mark = (card: HTMLElement): void => {
+    for (const c of cards) c.card.removeAttribute('data-gl-hit');
+    card.setAttribute('data-gl-hit', '');
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => card.removeAttribute('data-gl-hit'), 2000);
+  };
+
+  const tools = el('div', 'story5-gl-tools');
+  tools.append(label, search);
+  body.append(tools, chips, count, none, groups, back);
+  box.append(body);
+  return { box, show, mark };
+}
+
+/** The folded bibliography (round 2): every source the page names, grouped (model, history, data, method), each with its copied
+ *  citation, one line on what the page takes from it, and its link. */
+function buildBibliography(): HTMLDetailsElement {
+  const lang = getLang();
+  const box = el('details', 'story5-gloss story5-bib') as HTMLDetailsElement;
+  box.id = 'story5-biblio';
+  box.dataset.storyBiblio = '';
+  box.append(el('summary', undefined, t(k('story5.bib'))));
+  for (const g of BIB_GROUPS) {
+    const list = BIBLIO.filter((b) => b.group === g);
+    if (!list.length) continue;
+    const ol = el('ol', 'story5-bib-list');
+    for (const b of list) {
+      const li = el('li', 'story5-bib-item');
+      li.dataset.ref = b.key;
+      // the citation as copied; a trailing URL equal to the link is left to the link itself, *x* is a title in italics
+      const cite = citeOf(b, lang).replace(new RegExp(`\\s*${b.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.,]?$`), '');
+      const p = el('p', 'story5-bib-cite');
+      cite.split(/(\*[^*]+\*)/).forEach((part) => {
+        if (/^\*[^*]+\*$/.test(part)) p.append(el('i', undefined, part.slice(1, -1)));
+        else if (part) p.append(document.createTextNode(part));
+      });
+      const a = link(`${b.href.replace(/^https:\/\//, '')} ↗`, b.href);
+      a.className = 'story5-bib-link mono';
+      li.append(p, el('p', 'story5-bib-note', b.note[lang]), a);
+      ol.append(li);
+    }
+    box.append(el('h3', 'story5-gl-h', t(k(`story5.bib.g.${g}`))), ol);
+  }
+  return box;
 }
 
 /** Keeps the shared rail on step 5 while scene 5 is the active one: the step, "Step 5 of 5", the name, the guide's bubble and its
