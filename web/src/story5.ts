@@ -143,7 +143,8 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
     cta.append(a);
     return a;
   };
-  const explore = go('explore', exploreHref(false), false);
+  // scene 4 (Compare) is built before this one: when it is on the page the link names it, so the href says where the click goes
+  const explore = go('explore', exploreHref(!!document.getElementById('scene-4')), false);
   explore.addEventListener('click', (ev) => {
     const s4 = document.getElementById('scene-4');
     if (!s4) return;
