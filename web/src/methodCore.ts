@@ -46,19 +46,33 @@ export interface Priority {
   estratos: Stratum[];
 }
 
-/** The first n collections by expected information gain; the sort is stable, so ties keep the order of the JSON. */
-export function topStrata(p: Priority, n = 5): Stratum[] {
-  return p.estratos
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => b.e.eig_bits - a.e.eig_bits || a.i - b.i)
-    .slice(0, n)
-    .map((x) => x.e);
+/** The census placeholder ("collections of the census with no KH, list pending") is in the JSON as a stratum but is not a collection. */
+export const CENSUS_PREFIX = 'Colección del censo';
+export const isCollection = (e: Stratum): boolean => !e.estrato.startsWith(CENSUS_PREFIX);
+
+export interface Level {
+  /** Collections of the level, alphabetical (English collation, so accents do not reorder them). */
+  names: string[];
+  n_corpus: number;
+  eig_bits: number;
+  ratio: number;
 }
 
-/** How many collections share the highest information gain (all of them absent from the corpus): the top 5 is a pick among ties. */
-export function tiedAtTop(p: Priority): number {
-  const max = Math.max(...p.estratos.map((e) => e.eig_bits));
-  return p.estratos.filter((e) => e.eig_bits === max).length;
+/** Levels of priority: the real collections grouped by equal expected information gain, highest first. A tie is one level, not a ranking. */
+export function priorityLevels(p: Priority): Level[] {
+  const by = new Map<number, Stratum[]>();
+  for (const e of p.estratos.filter(isCollection)) by.set(e.eig_bits, [...(by.get(e.eig_bits) ?? []), e]);
+  return [...by.keys()]
+    .sort((a, b) => b - a)
+    .map((k) => {
+      const g = by.get(k) as Stratum[];
+      return {
+        names: g.map((e) => e.estrato).sort((a, b) => a.localeCompare(b, 'en')),
+        n_corpus: g[0].n_corpus,
+        eig_bits: k,
+        ratio: g[0].eig_relativo_al_global,
+      };
+    });
 }
 
 /** How many times a collection absent from the corpus is worth one more khipu of the global stratum (null when none is absent). */

@@ -2,39 +2,69 @@
 // (code license, OKR data license, preregistration and scripts).
 import { el } from './util';
 import { fixed, fmtInt, t } from './i18n';
-import { absentRatio, asset, doiUrl, DOI, preregUrl, tiedAtTop, topStrata } from './methodCore';
-import type { Priority } from './methodCore';
+import { absentRatio, asset, doiUrl, DOI, isCollection, preregUrl, priorityLevels } from './methodCore';
+import type { Level, Priority } from './methodCore';
 import { det, getJson, heading, srcLink, whyLine } from './methodDom';
 
 const PRIORITY_PATH = 'amendment-3/prioridad_digitalizacion_out.json';
+const LEVELS_SHOWN = 5;
 
-function rankTable(p: Priority): HTMLTableElement {
+/** A collection name is a proper noun; an English one is marked lang="en" so a Spanish page does not read it as Spanish. */
+function nameNode(name: string): Node {
+  if (!/\b(of|the|and)\b/i.test(name)) return document.createTextNode(name);
+  const i = el('i', 'raw', name);
+  i.lang = 'en';
+  return i;
+}
+
+/** Label of a level: the 20 tied absent collections are one aggregated row; any other tie lists its names and says so. */
+function levelLabel(l: Level): Node[] {
+  if (l.n_corpus === 0 && l.names.length > 1) return [document.createTextNode(t('d.groupAbsent', { k: fmtInt(l.names.length) }))];
+  const out: Node[] = [];
+  l.names.forEach((n, i) => out.push(...(i ? [document.createTextNode(' · ')] : []), nameNode(n)));
+  if (l.names.length > 1) out.push(document.createTextNode(` (${t('d.tied')})`));
+  return out;
+}
+
+function rankTable(levels: Level[], collections: number): HTMLTableElement {
   const table = el('table', 'm-table dg-table');
-  table.append(el('caption', undefined, t('d.cap', { n: 5, m: p.estratos.length })));
+  table.append(el('caption', undefined, t('d.cap', { n: LEVELS_SHOWN, m: fmtInt(collections) })));
   const head = el('thead');
   const hr = el('tr');
-  for (const h of [t('d.col'), t('d.in'), t('d.bits'), t('d.x')]) {
+  const cols = [t('d.col'), t('d.in'), t('d.bits'), t('d.x')];
+  for (const h of cols) {
     const th = el('th', undefined, h);
     th.scope = 'col';
     hr.append(th);
   }
   head.append(hr);
   const body = el('tbody');
-  for (const s of topStrata(p, 5)) {
+  for (const l of levels.slice(0, LEVELS_SHOWN)) {
     const tr = el('tr');
     const name = el('th');
     name.scope = 'row';
-    // collection names are proper nouns; an English one is marked lang="en" so a Spanish page does not read it as Spanish
-    if (/\b(of|the|and)\b/i.test(s.estrato)) {
-      const i = el('i', 'raw', s.estrato);
-      i.lang = 'en';
-      name.append(i);
-    } else name.textContent = s.estrato;
-    tr.append(name, el('td', 'num', fmtInt(s.n_corpus)), el('td', 'num', fixed(s.eig_bits, 4)), el('td', 'num', fixed(s.eig_relativo_al_global, 1)));
+    name.append(...levelLabel(l));
+    const cell = (label: string, v: string): HTMLTableCellElement => {
+      const td = el('td', 'num', v);
+      td.dataset.label = label; // on a phone each row is a stacked card and this names the value
+      return td;
+    };
+    tr.append(name, cell(cols[1], fmtInt(l.n_corpus)), cell(cols[2], fixed(l.eig_bits, 4)), cell(cols[3], fixed(l.ratio, 1)));
     body.append(tr);
   }
   table.append(head, body);
   return table;
+}
+
+/** The tied collections of the top level, alphabetical, one per line. */
+function absentList(l: Level): HTMLElement {
+  const ul = el('ul', 'dg-absent');
+  for (const n of l.names) {
+    const li = el('li');
+    li.append(nameNode(n));
+    ul.append(li);
+  }
+  return det(t('d.absentList', { k: fmtInt(l.names.length) }), ul);
 }
 
 function openList(): HTMLElement {
@@ -62,8 +92,12 @@ export function buildDigitize(host: HTMLElement | null): void {
     }
     const x = absentRatio(p);
     lede.textContent = `${t('d.lede')} ${x === null ? t('d.ledeNo') : t('d.ledeRatio', { x: fmtInt(x) })}`;
+    const levels = priorityLevels(p);
     const links = el('p', 'm-refs');
     links.append(srcLink(t('m.src.a3d'), preregUrl('amendment-3-d')), srcLink(t('d.json'), asset(PRIORITY_PATH)));
-    rank.append(det(t('d.rank'), rankTable(p), el('p', undefined, t('d.tie', { k: fmtInt(tiedAtTop(p)) })), links));
+    const parts: Node[] = [rankTable(levels, p.estratos.filter(isCollection).length), el('p', 'dg-note', t('d.note'))];
+    if (levels[0] && levels[0].names.length > 1) parts.push(absentList(levels[0]));
+    if (p.estratos.some((e) => !isCollection(e))) parts.push(el('p', 'dg-note', t('d.census')));
+    rank.append(det(t('d.rank'), ...parts, links));
   });
 }
