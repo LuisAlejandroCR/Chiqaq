@@ -60,3 +60,4 @@
   .cmp-table th, .cmp-table td { padding: 8px 4px; }
   .cmp-table tbody th[scope='row'] { width: 42%; }
 }
+.cmp-mode[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
