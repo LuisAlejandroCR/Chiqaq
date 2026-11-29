@@ -460,7 +460,7 @@ details[open]:not(.card-src):not(.tl-details):not(.levels-more):not(.pz-about) >
 /* ---- Legibility: with "More explanation" off, each chapter keeps only its answer, figures and controls (<= 60 words).
    The hidden layers return with html.extra-on, exactly like [data-extra]. Nothing is deleted from the DOM. ---- */
 html:not(.extra-on) :is(
-  .levels-more, .jt small, .rail-place,
+  .jt small, .rail-place,
   #ch0 .viewer-hint, #ch1 .viewer-hint, #ch1 .lede, #ch3 .lede, .rs-why,
   #ch4 .lede, #ch4 .note.mono, #ch4 .rng-note,
   #ch5 .lede, #ch5 .note.mono, .refs,
