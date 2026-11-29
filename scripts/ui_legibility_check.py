@@ -131,7 +131,8 @@ SCAN_JS = r"""
         if (px + 0.01 < need) out.sizes.push({ where: label, px, need });
         const fg = parse(cs.color);
         const { bg, grad } = bgOf(el);
-        if (fg) {
+        // Disabled controls are inactive components: exempt from the contrast minimum by WCAG 1.4.3 (declared). Size still applies.
+        if (fg && !el.closest('button:disabled, [aria-disabled="true"], input:disabled, select:disabled')) {
           const op = parseFloat(cs.opacity) || 1;
           let eo = 1; for (let e = el; e; e = e.parentElement) eo *= parseFloat(getComputedStyle(e).opacity);
           const fgc = over({ ...fg, a: fg.a * eo }, bg);
