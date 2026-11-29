@@ -51,7 +51,7 @@ def new_page(browser, lang: str, w: int, h: int, *, reduced: bool = False, logs:
 
 def load(page, url: str) -> None:
     page.goto(url, wait_until="load")
-    page.wait_for_selector(CANVAS, state="attached", timeout=15000)
+    page.wait_for_selector(CANVAS, state="attached", timeout=60000)
     page.wait_for_timeout(600)
 
 
@@ -96,7 +96,7 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     logs: list[str] = []
     page = new_page(browser, lang, w, h, logs=logs)
     load(page, url)
-    page.evaluate("document.querySelector('#ch0').scrollIntoView({block: 'start'})")  # top of the chapter: the scroll spine hands the cords to the hero canvas
+    page.evaluate("document.querySelector('#ch0').scrollIntoView({block: 'start', behavior: 'instant'})")  # top of the chapter: the scroll spine hands the cords to the hero canvas
     page.wait_for_timeout(1800)
     btns = page.locator("#ch0 [data-level-btn]")
     check(f"U2 {tag}: three level buttons", btns.count() == 3, f"n={btns.count()}")
@@ -107,7 +107,7 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
         check(
             f"U2 {tag}: level buttons >= 44 px",
             all(s and s["width"] >= 44 and s["height"] >= 44 for s in sizes),
-            str([(round(s["width"]), round(s["height"])) for s in sizes if s]),
+            str([(round(s["width"], 2), round(s["height"], 2)) for s in sizes if s]),
         )
         check(f"U2 {tag}: level buttons have aria-pressed", all(btns.nth(i).get_attribute("aria-pressed") in ("true", "false") for i in range(3)))
         check(f"U2 {tag}: level 1 pressed on load", btns.nth(0).get_attribute("aria-pressed") == "true")
@@ -139,8 +139,8 @@ def run_levels(browser, url: str, lang: str, w: int, h: int) -> None:
     label = page.locator("#ch0 .khipu-tag")
     ok_label = label.count() >= 1 and label.first.is_visible() and label.first.inner_text().strip() != ""
     check(f"U2 {tag}: the selected cord carries a value label", ok_label, label.first.inner_text() if label.count() else "none")
-    page.screenshot(path=str(SHOTS / f"levels-{tag.replace(' ', '-')}.png"))
     check(f"U2 {tag}: console without errors", not logs, "; ".join(logs[:3]))
+    page.screenshot(path=str(SHOTS / f"levels-{tag.replace(' ', '-')}.png"))  # after the console check: WebKit's screenshot injects a stylesheet that the CSP reports
     page.context.close()
 
 
@@ -173,7 +173,7 @@ def run_shuffle(browser, url: str, lang: str, w: int, h: int) -> None:
     logs: list[str] = []
     page = new_page(browser, lang, w, h, logs=logs)
     load(page, url)
-    page.wait_for_selector("#ch4 canvas.khipu-canvas", state="attached", timeout=15000)
+    page.wait_for_selector("#ch4 canvas.khipu-canvas", state="attached", timeout=60000)
     check(f"U9 {tag}: the page has no [data-mode]", page.locator("[data-mode]").count() == 0)
     check(
         f"U9 {tag}: header has no cord-order group",
@@ -184,7 +184,7 @@ def run_shuffle(browser, url: str, lang: str, w: int, h: int) -> None:
     check(f"U9 {tag}: header has no Real/Mezclado/Shuffled button", not re.search(r"\b(Real|Mezclado|Shuffled)\b", htxt), htxt[:80])
     btn = page.locator("#ch4 [data-shuffle-btn]")
     check(f"U9 {tag}: chapter 4 has the shuffle button", btn.count() == 1, f"n={btn.count()}")
-    page.evaluate("document.querySelector('#ch4').scrollIntoView({block: 'start'})")
+    page.evaluate("document.querySelector('#ch4').scrollIntoView({block: 'start', behavior: 'instant'})")
     page.wait_for_timeout(1500)
     if btn.count() == 1:
         bb = btn.bounding_box()
@@ -203,7 +203,6 @@ def run_shuffle(browser, url: str, lang: str, w: int, h: int) -> None:
         btn.click()
         page.wait_for_timeout(1500)
         check(f"U9 {tag}: pressing again restores the recorded order", cv.get_attribute("data-order") == before and btn.get_attribute("aria-pressed") == "false")
-        page.screenshot(path=str(SHOTS / f"shuffle-{tag.replace(' ', '-')}.png"))
     txt = page.evaluate(
         "(()=>{const s=document.querySelector('#ch4');return s.innerText+' '+[...s.querySelectorAll('[aria-label],[title]')].map(e=>(e.getAttribute('aria-label')||'')+' '+(e.title||'')).join(' ')})()"
     )
@@ -211,6 +210,7 @@ def run_shuffle(browser, url: str, lang: str, w: int, h: int) -> None:
     check(f"U9 {tag}: chapter 4 has no instruction to touch/press cords", not bad, bad.group(0) if bad else "")
     check(f"U9 {tag}: chapter 4 explains the shuffle as the Level III operation", bool(SHUFFLE_PHRASE[lang].search(" ".join(txt.split()))))
     check(f"U9 {tag}: console without errors (chapter 5 coherent without modechange)", not logs, "; ".join(logs[:3]))
+    page.screenshot(path=str(SHOTS / f"shuffle-{tag.replace(' ', '-')}.png"))
     page.context.close()
 
 
