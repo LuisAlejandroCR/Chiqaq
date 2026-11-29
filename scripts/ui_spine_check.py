@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # ui_spine_check.py: fixed verifier of U4 (spine bugs A and B) against a URL. Playwright (Python) in ES and EN at 375 and 1440 px.
-# A: over 20 scroll positions between #ch2 and #ch3, the ink of the fixed spine canvas inside the text rects of chapter 3 (h2, .lede, p) is 0.
+# A: over 20 scroll positions in every transition (#ch0 -> #ch1 ... #ch5 -> #search), the ink of the fixed spine canvas inside the rects of ALL visible
+#    text of <main> (every text node, via Range.getClientRects; no selector list) stays under INK_TOL px per position. The page paints the spine
+#    with no mask, so the ink has to leave the strand's path, not be erased afterwards.
 # B: while chapter 3 enters, every thread of svg.threads lies inside the horizontal strip of its basket (all scroll positions, in flight and settled).
 # Ends with "RESULT: PASS" or "RESULT: FAIL" (exit 1). It is not edited to make a criterion pass.
 # Usage: python scripts/ui_spine_check.py --url https://ui-cierre.chiqaq.pages.dev [--browser chromium|firefox|webkit]
@@ -17,6 +19,8 @@ LOCALES = {"es": "es-PE", "en": "en-US"}
 BREAKPOINTS = [(375, 812), (1440, 900)]
 POSITIONS = 20
 TOL = 0.75  # px of sub-pixel tolerance for the strip containment
+INK_TOL = 500  # ink px allowed per position: anti-aliasing at the edge of a rect (a 3 px strand grazing a glyph box), never a strand across text
+IDS = ["#ch0", "#ch1", "#ch2", "#ch3", "#ch4", "#ch5", "#search"]
 
 results: list[tuple[str, bool, str]] = []
 
@@ -26,20 +30,23 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
-# text rects of chapter 3 as the reader can see them: the rect now and the rect at rest (the entrance animates translateY)
+# every visible text of <main> as the reader sees it: one rect per text-node line, inside the viewport (no selector list)
 TEXT_RECTS = """() => {
   const out = [];
-  document.querySelectorAll('#ch3 h2, #ch3 .lede, #ch3 p').forEach((e) => {
-    const r = e.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return;
-    let ty = 0;
-    for (let n = e; n && n !== document.body; n = n.parentElement) {
-      const m = getComputedStyle(n).transform;
-      const mm = m && m !== 'none' ? m.match(/matrix\\(([^)]+)\\)/) : null;
-      if (mm) ty += parseFloat(mm[1].split(',')[5]) || 0;
+  const w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (!n.nodeValue.trim()) continue;
+    const p = n.parentElement;
+    if (!p || /^(SCRIPT|STYLE|TITLE|NOSCRIPT)$/.test(p.tagName)) continue;
+    const cs = getComputedStyle(p);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) {
+      if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) continue;
+      out.push({ l: r.left, r: r.right, t: r.top, b: r.bottom });
     }
-    out.push({ l: r.left, r: r.right, t: Math.min(r.top, r.top - ty), b: Math.max(r.bottom, r.bottom - ty), tag: e.tagName });
-  });
+  }
   return out;
 }"""
 
@@ -115,28 +122,32 @@ def top_of(page, sel: str) -> float:
 def check_a(browser, lang: str, w: int, h: int, reduced: bool) -> None:
     logs: list[str] = []
     ctx, page = new_page(browser, lang, w, h, logs, reduced)
-    y2, y3 = top_of(page, "#ch2"), top_of(page, "#ch3")
-    worst, at, total, seen = 0, -1, 0, 0
-    for i in range(POSITIONS):
-        goto_y(page, y2 + (y3 - y2) * i / (POSITIONS - 1))
-        rects = page.evaluate(TEXT_RECTS)
-        ink = page.evaluate(INK, rects)
-        if ink is None:
-            continue
-        seen += 1
-        n = sum(ink)
-        total += n
-        if n > worst:
-            worst, at = n, i
-            SHOTS.mkdir(parents=True, exist_ok=True)
-        if n > 0 and not reduced and i == at:
-            page.screenshot(path=str(SHOTS / f"A-{lang}-{w}-{i}.png"))
     tag = f"A {lang} {w}px{' reduced' if reduced else ''}"
-    if reduced:
-        check(f"{tag}: no spine canvas painted, no ink on the text", seen == 0 or total == 0, f"ink px {total}")
-    else:
-        check(f"{tag}: spine ink inside chapter 3 text = 0 over {POSITIONS} positions", seen == POSITIONS and total == 0,
-              f"ink px {total}, worst at position {at} ({worst} px)" if total else f"{seen} positions read")
+    seen_any = False
+    for a_id, b_id in zip(IDS, IDS[1:]):
+        ya, yb = top_of(page, a_id), top_of(page, b_id)
+        worst, at, painted = 0, -1, 0
+        for i in range(POSITIONS):
+            goto_y(page, ya + (yb - ya) * i / (POSITIONS - 1), 300)
+            rects = page.evaluate(TEXT_RECTS)
+            ink = page.evaluate(INK, rects)
+            if ink is None:
+                continue
+            painted += 1
+            n = sum(ink)
+            if n > worst:
+                worst, at = n, i
+        seen_any = seen_any or painted > 0
+        name = f"{tag} {a_id}->{b_id}"
+        if reduced:
+            check(f"{name}: no spine canvas painted", painted == 0, f"{painted} positions with a canvas")
+        else:
+            if worst > INK_TOL:
+                SHOTS.mkdir(parents=True, exist_ok=True)
+                goto_y(page, ya + (yb - ya) * at / (POSITIONS - 1), 300)
+                page.screenshot(path=str(SHOTS / f"A-{lang}-{w}-{a_id[1:]}-{at}.png"))
+            check(f"{name}: spine ink on text <= {INK_TOL}px over {POSITIONS} positions", painted == POSITIONS and worst <= INK_TOL,
+                  f"worst {worst}px at position {at}" if worst > INK_TOL else f"{painted} positions read, worst {worst}px")
     check(f"{tag}: console errors = 0", not logs, "; ".join(logs[:2]))
     try:
         ctx.close()

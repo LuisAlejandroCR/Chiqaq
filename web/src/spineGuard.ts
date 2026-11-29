@@ -8,35 +8,140 @@ export interface Box {
   b: number;
 }
 
-export interface Measured {
-  /** the box as the browser reports it now (may still be shifted by an entrance translateY) */
-  box: Box;
-  /** the vertical offset that entrance transform adds right now (0 once the element is at rest) */
-  ty: number;
-}
-
-/** The place an element will occupy once its entrance animation is over. */
-export function restBox(m: Measured): Box {
-  return { l: m.box.l, r: m.box.r, t: m.box.t - m.ty, b: m.box.b - m.ty };
+/** Smallest rect holding both. */
+export function unionBox(a: Box, b: Box): Box {
+  return { l: Math.min(a.l, b.l), t: Math.min(a.t, b.t), r: Math.max(a.r, b.r), b: Math.max(a.b, b.b) };
 }
 
 /**
- * Boxes the spine must not paint over. An element that is still animating its entrance is guarded at its current place
- * and at its resting place, so the geometry never depends on how far the animation has got. Empty boxes are dropped.
+ * Merges text line rects into blocks (a paragraph, a column of paragraphs): two rects join when the vertical gap is at most
+ * `gapY` and the horizontal gap at most `gapX`. A strand then goes around a whole block, not around every line.
  */
-export function guardBoxes(items: Measured[], pad: number): Box[] {
-  const out: Box[] = [];
-  for (const m of items) {
-    if (m.box.r - m.box.l < 1 || m.box.b - m.box.t < 1) continue;
-    const rest = restBox(m);
-    out.push({ l: m.box.l - pad, r: m.box.r + pad, t: Math.min(m.box.t, rest.t) - pad, b: Math.max(m.box.b, rest.b) + pad });
+export function mergeBlocks(rects: Box[], gapY: number, gapX: number): Box[] {
+  let out = rects.map((q) => ({ ...q }));
+  for (let pass = 0; pass < 8; pass++) {
+    let merged = false;
+    const next: Box[] = [];
+    for (const q of out) {
+      const hit = next.findIndex((n) => q.t <= n.b + gapY && q.b >= n.t - gapY && q.l <= n.r + gapX && q.r >= n.l - gapX);
+      if (hit >= 0) {
+        next[hit] = unionBox(next[hit], q);
+        merged = true;
+      } else next.push(q);
+    }
+    out = next;
+    if (!merged) break;
   }
   return out;
 }
 
-/** True when the point lies in any guard box. */
-export function inGuard(x: number, y: number, boxes: Box[]): boolean {
-  return boxes.some((q) => x >= q.l && x <= q.r && y >= q.t && y <= q.b);
+export const grow = (q: Box, d: number): Box => ({ l: q.l - d, t: q.t - d, r: q.r + d, b: q.b + d });
+
+/** True when the point lies inside the box. */
+export function inBox(x: number, y: number, q: Box): boolean {
+  return x >= q.l && x <= q.r && y >= q.t && y <= q.b;
+}
+
+/** True when the segment (x1,y1)-(x2,y2) touches the box (Liang-Barsky clipping). */
+export function segmentHits(x1: number, y1: number, x2: number, y2: number, q: Box): boolean {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = 0;
+  let t1 = 1;
+  const edges: [number, number][] = [
+    [-dx, x1 - q.l],
+    [dx, q.r - x1],
+    [-dy, y1 - q.t],
+    [dy, q.b - y1],
+  ];
+  for (const [p, v] of edges) {
+    if (p === 0) {
+      if (v < 0) return false;
+    } else {
+      const r = v / p;
+      if (p < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return true;
+}
+
+/** Linear resampling of a polyline to points at most `step` px apart (never fewer than n, never more than max). Returns the count written. */
+export function densify(px: ArrayLike<number>, py: ArrayLike<number>, n: number, step: number, max: number, ox: Float64Array, oy: Float64Array): number {
+  let len = 0;
+  for (let i = 1; i < n; i++) len += Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]);
+  const m = Math.max(n, Math.min(max, Math.ceil(len / step) + 1));
+  let seg = 1;
+  let acc = 0;
+  let segLen = Math.hypot(px[1] - px[0], py[1] - py[0]);
+  for (let k = 0; k < m; k++) {
+    const target = (len * k) / (m - 1);
+    while (seg < n - 1 && acc + segLen < target) {
+      acc += segLen;
+      seg++;
+      segLen = Math.hypot(px[seg] - px[seg - 1], py[seg] - py[seg - 1]);
+    }
+    const t = segLen > 0 ? Math.min(1, Math.max(0, (target - acc) / segLen)) : 0;
+    ox[k] = px[seg - 1] + (px[seg] - px[seg - 1]) * t;
+    oy[k] = py[seg - 1] + (py[seg] - py[seg - 1]) * t;
+  }
+  return m;
+}
+
+export interface RouteOpts {
+  /** blocks are kept clear by this much when a point is moved out of one */
+  pad: number;
+  /** extra distance to the right of a block (per strand, so the strands do not pile onto one line) */
+  spread: number;
+  /** rightmost x a strand may take; a point that would need more is dropped */
+  maxX: number;
+  /** a segment is dropped when it touches a block grown by this much */
+  cut: number;
+}
+
+/**
+ * Routes a dense polyline around text blocks: a point inside a block (grown by `pad`) moves to the free column on its right;
+ * a point with no free column, and any segment that would still touch a block, is dropped. The result is written in place and
+ * returned as runs of consecutive points [start, end) that are safe to draw. The ink leaves the path itself; nothing is erased.
+ */
+export function routeAround(x: Float64Array, y: Float64Array, n: number, blocks: Box[], o: RouteOpts): [number, number][] {
+  const padded = blocks.map((q) => grow(q, o.pad));
+  const cutBoxes = blocks.map((q) => grow(q, o.cut));
+  const ok = new Uint8Array(n);
+  for (let k = 0; k < n; k++) {
+    let px = x[k];
+    for (let it = 0; it < 6; it++) {
+      let moved = false;
+      for (const q of padded) {
+        if (inBox(px, y[k], q)) {
+          px = q.r + o.spread;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    x[k] = px;
+    ok[k] = px <= o.maxX && !cutBoxes.some((q) => inBox(px, y[k], q)) ? 1 : 0;
+  }
+  const runs: [number, number][] = [];
+  let start = -1;
+  for (let k = 0; k < n; k++) {
+    const link = k > 0 && ok[k] && ok[k - 1] && !cutBoxes.some((q) => segmentHits(x[k - 1], y[k - 1], x[k], y[k], q));
+    if (ok[k] && (start < 0 || !link)) {
+      if (start >= 0) runs.push([start, k]);
+      start = k;
+    } else if (!ok[k] && start >= 0) {
+      runs.push([start, k]);
+      start = -1;
+    }
+  }
+  if (start >= 0) runs.push([start, n]);
+  return runs;
 }
 
 /** Vertical shift (px) read from a computed `transform` value ("none" or "matrix(a, b, c, d, tx, ty)"). */
