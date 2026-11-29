@@ -1,6 +1,6 @@
 /* khipu.css: styles of the khipu role of the UI/UX redesign: the value label of the selected cord, the level buttons of chapter 0 and the shuffle control of chapter 4.
    Distinct from style.css (global rules, not edited by this role). */
-.khipu-tag { position: absolute; transform: translateX(-50%); z-index: 2; pointer-events: none; white-space: nowrap; padding: 2px 8px; border: 1px solid var(--signal); border-radius: 4px; background: var(--surface); color: var(--ink); font: 600 0.875rem var(--font-mono); }
+.khipu-tag { position: absolute; transform: translateX(-50%); z-index: 2; pointer-events: none; white-space: nowrap; padding: 2px 8px; border: 1px solid var(--ink); border-radius: 4px; background: var(--surface); color: var(--ink); font: 600 0.875rem var(--font-mono); }
 .khipu-tag[hidden] { display: none; }
 .khipu-levels { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; }
 .khipu-levels .seg { flex-wrap: wrap; }
