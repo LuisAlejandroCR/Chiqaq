@@ -4,7 +4,7 @@
 // its source "i". It also keeps the shared rail on step 3 (the guide's own line and hints) while the scene is in view.
 import type { Corpus, KhipuView, Rgb } from './types';
 import { el } from './util';
-import { t } from './i18n';
+import { getLang, t } from './i18n';
 import type { Key } from './i18n';
 import { hintGuide, panel } from './story';
 import { activeScene } from './story2Model';
@@ -81,6 +81,7 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
   play.append(el('h2', 'story-tag', t(k('story3.play'), { n: corpus?.records ?? '' })));
   let stage: Stage3 | null = null;
   let level: Level3 = 1;
+  let mount: (() => void) | null = null; // the stage mounts once its canvas is on the page, so it can measure itself
   if (!s1 || !counts) play.append(el('p', 'story-nodata', t(k('story3.nodata'))));
   else {
     const levels = el('div', 'story-levels');
@@ -134,7 +135,9 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
     dataRow.append(dataToggle(t(k('story3.data')), bars));
     play.append(levels, canvas, baskets, ...notes, why, dataRow, bars);
     const cords = model ? model.cords.map((c) => firstRgb(c.rgb)) : [];
-    stage = mountStage3(canvas, counts, rs, cords, reduced);
+    mount = () => {
+      stage = mountStage3(canvas, counts, rs, cords, reduced);
+    };
     for (const b of lvBtns) {
       b.addEventListener('click', () => {
         level = Number(b.dataset.story3Level) as Level3;
@@ -155,7 +158,7 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
   facts.append(
     el('b', undefined, 'PREREGISTRO.md'),
     el('span', 'mono', short ? t(k('story3.seal.commit'), { h: short }) : t('prereg.unavailable')),
-    el('span', 'mono', stamp.time ? sealWhen(stamp.time) : t('prereg.unavailable')),
+    el('span', 'mono', stamp.time ? sealWhen(stamp.time, getLang()) : t('prereg.unavailable')),
   );
   const commitHref = __REPO__ && stamp.hash ? `${__REPO__}/commit/${stamp.hash}` : '';
   const sealNote = fill('story-src-note', t(k('story3.seal.note')), {
@@ -173,6 +176,7 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
   const foot = el('div', 'story2-foot');
   foot.append(next);
   host.append(panels, foot);
+  mount?.();
 
   // ---- the rail follows the story; the fall from scene 2 follows the scroll ----
   const sync = scene3Rail(corpus, counts, short);

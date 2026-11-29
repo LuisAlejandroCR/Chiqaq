@@ -4,7 +4,7 @@
 
 export const EN = {
   'story3.aria': 'Scene 3: Solve',
-  'story3.play': 'The {n} khipus',
+  'story3.play': '{n} khipus of the Open Khipu Repository',
   'story3.lv.aria': 'Level of detail',
   'story3.lv.1': 'The result',
   'story3.lv.2': 'Why {n} not',
@@ -41,7 +41,7 @@ export const EN = {
 
 export const ES: Record<keyof typeof EN, string> = {
   'story3.aria': 'Escena 3: Resuelve',
-  'story3.play': 'Los {n} khipus',
+  'story3.play': '{n} khipus del Open Khipu Repository',
   'story3.lv.aria': 'Nivel de detalle',
   'story3.lv.1': 'El resultado',
   'story3.lv.2': 'Por qué {n} no',

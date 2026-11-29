@@ -71,6 +71,10 @@ describe('the fall from scene 2', () => {
     expect(fallScroll(900, 900)).toBe(0);
     expect(fallScroll(315, 900)).toBe(1);
     expect(fallScroll(600, 900)).toBeGreaterThan(0);
+    // a 300 px stage: nothing falls until it is half on screen
+    expect(fallScroll(760, 900, 300)).toBe(0);
+    expect(fallScroll(600, 900, 300)).toBeGreaterThan(0);
+    expect(fallScroll(315, 900, 300)).toBe(1);
   });
   it('the cords shorten, reach their basket and share the same sweep (so none cross)', () => {
     const start = fallingCord(0, 10, { x: 200, y: 150 }, 100, 4);
@@ -93,9 +97,10 @@ describe('the fall from scene 2', () => {
 
 describe('seal and rail', () => {
   it('writes the date line of the stamp', () => {
-    expect(sealWhen('2026-11-27T23:44:10-05:00')).toBe('2026-11-27 · 23:44 Lima');
-    expect(sealWhen('2026-11-28T04:44:10Z')).toBe('2026-11-28 · 04:44 UTC');
-    expect(sealWhen('2026-11-28T06:44:10+02:00')).toBe('2026-11-28 · 06:44 UTC+02:00');
+    expect(sealWhen('2026-11-27T23:44:10-05:00')).toBe('27-nov-2026 · 23:44 Lima');
+    expect(sealWhen('2026-11-27T23:44:10-05:00', 'en')).toBe('27 Nov 2026 · 23:44 Lima');
+    expect(sealWhen('2026-11-28T04:44:10Z')).toBe('28-nov-2026 · 04:44 UTC');
+    expect(sealWhen('2026-11-28T06:44:10+02:00')).toBe('28-nov-2026 · 06:44 UTC+02:00');
   });
   it('scene 3 is active once its top passes 40% of the viewport', () => {
     expect(scene3Active(300, 900)).toBe(true);

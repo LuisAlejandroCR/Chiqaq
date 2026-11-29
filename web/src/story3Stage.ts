@@ -1,6 +1,7 @@
 // story3Stage.ts: the canvas of story scene 3: three baskets that fill with one little cord per khipu of corpus.json (S1) when the
 // stage comes into view, and before that the fall of the QU1001 cords from scene 2 (they shorten and drop into the baskets with the
-// common lateral sweep, tied to the scroll, inside the stage only). With reduced motion the baskets are drawn full at once.
+// common lateral sweep, tied to the scroll, inside the stage only). Both run only while the canvas is at least half on screen (the
+// fill clock stops when it leaves); the falling cords are clipped around the count over each basket. Reduced motion: full at once.
 // Publishes window.__chiqaqStage3 = {filled, labelPx, done}, counted from the very strokes and texts of the last frame drawn.
 import type { Rgb } from './types';
 import { FILL_MS, basketBoxes, cordBasket, fallProgress, fallScroll, fallingCord, gridStep, reasonOf, slot } from './story3Model';
@@ -36,15 +37,23 @@ export function mountStage3(
 ): Stage3 {
   const ctx = canvas.getContext('2d');
   let level: Level3 = 1;
-  let started: number | null = reduced ? -Infinity : null; // time the fill started; -Infinity = drawn full at once
+  let started: number | null = reduced ? -Infinity : null; // ms of fill run while on screen; -Infinity = drawn full at once
   let p = reduced ? 1 : 0; // scroll progress of the fall from scene 2
   let raf = 0;
+  let last: number | null = null; // time of the last frame that advanced the fill clock
+  /** The canvas is at least half on screen. */
+  const onScreen = (): boolean => {
+    const r = canvas.getBoundingClientRect();
+    if (!r.height) return false;
+    const v = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+    return v / r.height >= 0.5;
+  };
   const probe: Probe = { filled: [0, 0, 0], labelPx: null, done: false };
   window.__chiqaqStage3 = probe;
 
   const css = (name: string, fb: string): string => getComputedStyle(canvas).getPropertyValue(name).trim() || fb;
 
-  function draw(now: number): void {
+  function draw(): void {
     if (!ctx) return;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -62,7 +71,7 @@ export function mountStage3(
     const reasonColors = [css('--gold', '#7f5a0f'), css('--s3-r2', '#9a6b1e'), css('--s3-r3', '#b9893a'), css('--s3-r4', '#6b4a12')];
     const boxes = basketBoxes(w, h);
     const g = gridStep(boxes[0].w, boxes[0].h, Math.max(...counts));
-    const ms = started === null ? -1 : now - started;
+    const ms = started === null ? -1 : started === -Infinity ? Infinity : started;
     const filled: [number, number, number] = [0, 0, 0];
     let labelPx: number | null = null;
 
@@ -102,6 +111,12 @@ export function mountStage3(
       // the fall from scene 2: the QU1001 cords shorten and drop into the baskets, all with the same sweep (so none cross)
       const m = cords.length;
       const gap = w / (m + 1);
+      // never under the counts: the cords are clipped around the band of each figure
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      for (const b of boxes) ctx.rect(b.x + b.w / 2 - 30, b.y - 14 - LABEL_PX, 60, LABEL_PX + 10);
+      ctx.clip('evenodd');
       for (let c = 0; c < m; c++) {
         const b = boxes[cordBasket(c, m, counts)];
         const fc = fallingCord(p, gap * (c + 1), { x: b.x + b.w / 2, y: b.y + b.h - 18 }, h * 0.55, 4);
@@ -118,6 +133,7 @@ export function mountStage3(
         }
         ctx.stroke();
       }
+      ctx.restore();
     }
 
     // the count over each basket: what is drawn in it now
@@ -138,9 +154,16 @@ export function mountStage3(
 
   function loop(now: number): void {
     raf = 0;
-    draw(now);
-    if (started !== null && started !== -Infinity && now - started <= FILL_MS + 50) raf = requestAnimationFrame(loop);
-    else if (started !== null && started !== -Infinity) draw(now + FILL_MS); // the last frame: every cord in its place
+    const vis = onScreen();
+    const running = started !== null && started !== -Infinity;
+    if (running) {
+      // the fill clock runs only while the canvas is at least half on screen
+      if (vis && last !== null) started = Math.min(FILL_MS, (started as number) + (now - last));
+      last = vis ? now : null;
+    }
+    draw();
+    if (running && vis && (started as number) < FILL_MS) raf = requestAnimationFrame(loop);
+    else if (running && vis) last = null;
   }
   const kick = (): void => {
     if (!raf) raf = requestAnimationFrame(loop);
@@ -153,8 +176,12 @@ export function mountStage3(
     },
     onScroll() {
       if (started === null) {
-        p = fallScroll(canvas.getBoundingClientRect().top, window.innerHeight);
-        if (p >= 1) started = performance.now();
+        // the fall follows the scroll only while the canvas is at least half on screen; at its end the fill starts
+        if (onScreen()) {
+          const r = canvas.getBoundingClientRect();
+          p = fallScroll(r.top, window.innerHeight, r.height);
+          if (p >= 1) started = 0;
+        }
         kick();
       } else if (!probe.done) kick();
     },
@@ -162,7 +189,7 @@ export function mountStage3(
       kick();
     },
   };
-  draw(performance.now());
+  draw();
   api.onScroll();
   return api;
 }

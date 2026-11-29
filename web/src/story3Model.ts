@@ -87,10 +87,11 @@ export function cordBasket(k: number, m: number, counts: [number, number, number
   return 2;
 }
 
-/** Scroll progress of the fall from scene 2: 0 when the stage's top enters the viewport bottom, 1 when it reaches 35% of it. */
-export function fallScroll(stageTop: number, vh: number): number {
-  const start = vh;
-  const end = vh * 0.35;
+/** Scroll progress of the fall from scene 2: 0 when the stage is half on screen (its top at vh - stageH / 2), 1 when it is all on
+ *  screen (its top at vh - stageH, or 10% of the viewport further for a tall stage). With no height: from the viewport bottom to 35%. */
+export function fallScroll(stageTop: number, vh: number, stageH = 0): number {
+  const start = vh - stageH / 2;
+  const end = stageH > 0 ? Math.min(vh - stageH, start - vh * 0.1) : vh * 0.35;
   return Math.max(0, Math.min(1, (start - stageTop) / (start - end)));
 }
 
@@ -107,14 +108,22 @@ export function fallingCord(p: number, lane: number, target: { x: number; y: num
   };
 }
 
-/** The date line of the seal from an ISO time with offset: "2026-11-27 · 23:44 Lima" (Lima = UTC-05:00), else the offset. */
-export function sealWhen(iso: string): string {
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/.exec(iso);
-  if (!m) return iso;
-  const off = m[3] ?? '';
-  const zone = off === '-05:00' ? 'Lima' : off === 'Z' || off === '' ? 'UTC' : `UTC${off}`;
-  return `${m[1]} · ${m[2]} ${zone}`;
-}
+const MONTHS = {
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
 
+/** The date line of the seal from an ISO time with offset, as in the approved mockup: ES "27-nov-2026 · 23:44 Lima",
+ *  EN "27 Nov 2026 · 23:44 Lima" (Lima = UTC-05:00), else the offset. */
+export function sealWhen(iso: string, lang: 'es' | 'en' = 'es'): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/.exec(iso);
+  if (!m) return iso;
+  const off = m[5] ?? '';
+  const zone = off === '-05:00' ? 'Lima' : off === 'Z' || off === '' ? 'UTC' : `UTC${off}`;
+  const mon = MONTHS[lang][Number(m[2]) - 1] ?? m[2];
+  const day = String(Number(m[3]));
+  const date = lang === 'es' ? `${day}-${mon}-${m[1]}` : `${day} ${mon} ${m[1]}`;
+  return `${date} · ${m[4]} ${zone}`;
+}
 /** Scene 3 is the active one once its top passes the upper 40% of the viewport (the same threshold as scene 2). */
 export const scene3Active = (top3: number, vh: number): boolean => top3 <= vh * 0.4;
