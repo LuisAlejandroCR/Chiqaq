@@ -23,6 +23,13 @@
 # Hardened 29-nov after the independent validation: nothing fills while scene 3 is off screen (probe at load says
 # done:false and filled 0); the fill grows only while its canvas is at least half on screen; the seal shows the commit
 # that sealed the rule (3149a4d, from `git log -- PREREGISTRO.md`) and the date as 27-nov-2026 / 27 Nov 2026.
+# Round 2 B (29-nov, ui/story-scenes34), F14-F18:
+#   button[data-basket]               - the three basket cards are buttons (aria-pressed, one at a time)
+#   [data-basket-info]                - the line shown under the pressed basket (what it holds); for "ne" the [data-reason] items
+#   button[data-basket-jump]          - jumps to the benchmark table of scene 4 filtered by that status:
+#                                       [data-bench-table] visible, button[data-bench-filter=<status>] aria-pressed, every
+#                                       tr[data-bench-row] has data-status=<status>, [data-bench-count] says the index count
+#   Words of F17 follow the brief: only tokens with letters count, measured with a basket pressed.
 from __future__ import annotations
 
 import argparse
@@ -47,6 +54,8 @@ READING = {
 }
 ALLOWED_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
 MAX_WORDS = 90
+STATUS_OF = {"compatible": "compatible", "not": "not_compatible", "ne": "not_evaluable"}
+JUMP_CASE = {("es", 375): "not", ("es", 1440): "ne", ("en", 375): "compatible", ("en", 1440): "not"}
 results: list[tuple[str, bool, str]] = []
 
 
@@ -146,6 +155,129 @@ def small_targets(page, sel):
         .map(e => `${(e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 20)}`).slice(0, 6); }""", sel)
 
 
+def letter_words(page, sel):
+    """Like words(), but only tokens with a letter count (the brief's rule for the new, foldable content)."""
+    return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return 9999;
+      const split = (s) => s.replace(/[\\u200b\\u200c\\u200d\\u2060\\ufeff]/g, ' ').split(/\\s+/).filter(x => /\\p{L}/u.test(x));
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n = 0, node;
+      while ((node = w.nextNode())) { const e = node.parentElement; if (!e) continue;
+        if (e.closest('canvas,[hidden],[aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+        const srEl = e.closest('.sr-only, .visually-hidden');
+        if (srEl) { const k = split(node.textContent).length; if (k >= 3) n += k; continue; }
+        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width === 0 || r.height === 0) continue;
+        n += split(node.textContent).length; }
+      return n; }""", sel)
+
+
+def index_counts(page, url):
+    try:
+        es = json.loads(page.request.get(urljoin(url, "data/compare/index.json")).text())["entries"]
+    except Exception:  # noqa: BLE001
+        return None
+    out = {"compatible": 0, "not_compatible": 0, "not_evaluable": 0}
+    for e in es:
+        if e["id"] != "QU1001":
+            out[e["S1"]["status"]] += 1
+    return out
+
+
+def run_baskets(page, url, lang, w, tag, want, d):
+    """F14-F17 - the baskets are buttons: each shows what it holds (and for 'ne' its reasons) and jumps to the table of scene 4."""
+    page.evaluate("document.querySelector('section#scene-3')?.scrollIntoView({block: 'start'})")
+    page.wait_for_timeout(500)
+    btns = page.locator(f"{SCENE} button[data-basket]")
+    sizes = [btns.nth(i).bounding_box() for i in range(btns.count())]
+    check(f"{tag} F14 the three baskets are buttons, none pressed, >= 44 px",
+          btns.count() == 3 and all(btns.nth(i).get_attribute("aria-pressed") == "false" for i in range(3))
+          and all(b and b["width"] >= 44 and b["height"] >= 44 for b in sizes), f"n={btns.count()}")
+    if btns.count() != 3:
+        return
+    lines, most = {}, 0
+    for k in ("compatible", "not", "ne"):
+        b = page.locator(f"{SCENE} button[data-basket='{k}']").first
+        b.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(350)
+        pressed = [btns.nth(i).get_attribute("data-basket") for i in range(3) if btns.nth(i).get_attribute("aria-pressed") == "true"]
+        info = page.locator(f"{SCENE} [data-basket-info]").first
+        line = info.inner_text().strip() if info.count() and info.is_visible() else ""
+        lines[k] = line
+        jump = page.locator(f"{SCENE} button[data-basket-jump]").first
+        jb = jump.bounding_box() if jump.count() and jump.is_visible() else None
+        check(f"{tag} F15 basket {k} (keyboard) is the only one pressed and shows its line with a jump >= 44 px",
+              pressed == [k] and bool(line) and bool(jb) and jb["height"] >= 44 and jb["width"] >= 44, f"pressed={pressed} line={line[:60]}")
+        if k == "ne":
+            reasons = page.locator(f"{SCENE} [data-reason]")
+            vals = [num(reasons.nth(i).inner_text()) for i in range(reasons.count()) if reasons.nth(i).is_visible()]
+            rs = sorted((d or {}).get("not_evaluable_reasons", {}).values(), reverse=True)
+            check(f"{tag} F15 basket ne shows its 4 reasons with the counts of corpus.json",
+                  sorted(vals, reverse=True) == rs and sum(vals) == want["ne"], f"{vals} vs {rs}")
+        most = max(most, letter_words(page, SCENE))
+    check(f"{tag} F15 each basket says something different", len(set(lines.values())) == 3, str(lines)[:120])
+    check(f"{tag} F17 words with letters in scene 3 <= {MAX_WORDS} with a basket open", most <= MAX_WORDS, f"words={most}")
+    check(f"{tag} F17 no text below 16 px and targets >= 44 px with a basket open",
+          small_text(page, SCENE) == [] and small_targets(page, SCENE) == [], str(small_text(page, SCENE) + small_targets(page, SCENE)))
+    b = page.locator(f"{SCENE} button[data-basket='ne']").first
+    b.click()
+    page.wait_for_timeout(300)
+    info = page.locator(f"{SCENE} [data-basket-info]").first
+    check(f"{tag} F15 pressing the open basket again closes it",
+          b.get_attribute("aria-pressed") == "false" and not (info.count() and info.is_visible()))
+
+    # F16 - the jump: scene 4's table, filtered by that status, with the count of index.json
+    k = JUMP_CASE.get((lang, w), "not")
+    status = STATUS_OF[k]
+    counts = index_counts(page, url) or {}
+    page.locator(f"{SCENE} button[data-basket='{k}']").first.click()
+    page.wait_for_timeout(300)
+    jump = page.locator(f"{SCENE} button[data-basket-jump]").first
+    if not jump.count():
+        check(f"{tag} F16 basket {k} has a jump to the table", False)
+        return
+    jump.click()
+    page.wait_for_timeout(2500)
+    tb = page.locator("section#scene-4 [data-bench-table]").first
+    vis = tb.count() > 0 and tb.is_visible()
+    top = page.evaluate("() => { const t = document.querySelector('section#scene-4 [data-bench-table]'); if (!t) return null; return t.getBoundingClientRect().top; }")
+    flt = page.locator(f"section#scene-4 button[data-bench-filter='{status}']").first
+    rows = page.locator("section#scene-4 tr[data-bench-row]")
+    sts = [rows.nth(i).get_attribute("data-status") for i in range(rows.count()) if rows.nth(i).is_visible()]
+    cnt = text(page, "section#scene-4 [data-bench-count]")
+    n = counts.get(status)
+    ok_rows = (len(sts) == min(10, n or 0)) and all(x == status for x in sts)
+    empty = page.locator("section#scene-4 [data-bench-empty]").first
+    ok_empty = n != 0 or (empty.count() > 0 and empty.is_visible())
+    check(f"{tag} F16 basket {k} jumps to scene 4's table filtered by {status} ({n} in index.json)",
+          vis and top is not None and -10 <= top <= page.viewport_size["height"] - 60 and flt.count() > 0
+          and flt.get_attribute("aria-pressed") == "true" and ok_rows and ok_empty and n is not None and str(n) in cnt,
+          f"visible={vis} top={top} rows={len(sts)} statuses={sorted(set(sts))} count='{cnt}'")
+
+
+def run_data(browser, url, lang, w, h, tag, want, d):
+    """F18 - "Ver datos": off by default (only the image), on shows the totals and the reasons of corpus.json, off hides them."""
+    page = new_page(browser, lang, w, h)
+    load(page, url, lang)
+
+    def vis():
+        return page.evaluate("""() => [...document.querySelectorAll('section#scene-3 [data-story-sum]')].filter(e => {
+          const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]'); }).map(e => e.textContent)""")
+    off0 = vis()
+    tg = page.locator(f"{SCENE} button[data-story-data]").first
+    tg.click()
+    page.wait_for_timeout(300)
+    on = vis()
+    nums = sorted(-1 if num(x) is None else num(x) for x in on)
+    rs = list((d or {}).get("not_evaluable_reasons", {}).values())
+    wanted = sorted([want["compatible"], want["not"], want["ne"], *rs])
+    tg.click()
+    page.wait_for_timeout(300)
+    off1 = vis()
+    check(f"{tag} F18 'Ver datos' off shows no data, on shows the 3 totals and 4 reasons of corpus.json, off hides them again",
+          off0 == [] and nums == wanted and off1 == [] and tg.get_attribute("aria-pressed") == "false", f"on={nums} want={wanted}")
+    page.context.close()
+
+
 def num(s):
     m = re.search(r"\d+", s.replace(".", "").replace(",", ""))
     return int(m.group()) if m else None
@@ -239,7 +371,12 @@ def run_case(browser, url, lang, w, h, tag):
     page.screenshot(path=str(SHOTS / f"{tag}.png"))
     errs = logs[:mark] + [m for m in logs[mark:] if "Refused to apply a stylesheet" not in m]
     check(f"{tag} F9 console errors = 0", errs == [], "; ".join(errs[:3]))
+    mark = len(logs)
+    run_baskets(page, url, lang, w, tag, want, d)
+    errs = [m for m in logs[mark:] if "Refused to apply a stylesheet" not in m]
+    check(f"{tag} F16 console errors after the baskets = 0", errs == [], "; ".join(errs[:3]))
     page.context.close()
+    run_data(browser, url, lang, w, h, tag, want, d)
 
 
 def run_fill(browser, url):
