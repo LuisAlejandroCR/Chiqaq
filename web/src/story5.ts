@@ -3,12 +3,13 @@
 // three calls to action and the open-code line) and "How it was computed" (the data path with its records, the four equal weights,
 // the findings, the Colab chip and the A-Z glossary, folded). Figures come from corpus.json, methodCore.ts and the PREREGISTRO.md
 // stamp. It also keeps the shared rail on step 5 (the guide's own line and hints) while the scene is in view.
-import type { Corpus } from './types';
+import type { Corpus, KhipuView } from './types';
 import { el } from './util';
 import { fixed, fmtInt, getLang, t } from './i18n';
 import type { Key } from './i18n';
 import { hintGuide, panel } from './story';
 import { BOUNDS, CONTROL, DOI, OKR_MISSING, closestParts, doiUrl, pct, preregUrl } from './methodCore';
+import { getJson } from './methodDom';
 import { COLAB_ENABLED, COLAB_URL, IPYNB_URL } from './colab';
 import { GLOSSARY } from './glossary';
 import { MODES, WEIGHTS, exploreHref, glossaryAZ, pipeline, scene5Active, weightPct } from './story5Model';
@@ -16,7 +17,8 @@ import type { Mode5 } from './story5Model';
 
 const k = (s: string): Key => s as Key;
 const BASE = import.meta.env.BASE_URL;
-const POSITIVE_P = 0.3; // QU1001 against its own shuffles (PREREGISTRO.md, Amendment 3 C; the same figure method.ts quotes)
+// the positive control's p (QU1001 against its own shuffles, S1) is read from data/QU1001.S1.json, the view method.ts also reads
+const POSITIVE_PATH = 'data/QU1001.S1.json';
 
 function link(text: string, href: string): HTMLAnchorElement {
   const a = el('a', undefined, text);
@@ -166,11 +168,29 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
     fill('p', 'story-src-note', t(k('story5.todo.new.note')), { link: preLink(t('m.src.a3c'), 'amendment-3-c') }));
   todo('data', t(k('story5.todo.data'), { n: fmtInt(OKR_MISSING) }),
     fill('p', 'story-src-note', t(k('story5.todo.data.note'), { n: fmtInt(OKR_MISSING) }), {
+      audit: preLink(t('m.src.a3b'), 'amendment-3-b'),
       link: preLink(t('m.src.a3d'), 'amendment-3-d'),
       doi: link(`OKR · DOI ${DOI.okr}`, doiUrl(DOI.okr)),
     }));
-  todo('self', t(k('story5.todo.self'), { p: fixed(POSITIVE_P, 2) }),
-    fill('p', 'story-src-note', t(k('story5.todo.self.note'), { p: fixed(POSITIVE_P, 2) }), { link: preLink(t('m.src.a3c'), 'amendment-3-c') }));
+  // the positive control's p arrives with its view; until then (or without it) the line shows a dash
+  const selfLine = (p: string): string => t(k('story5.todo.self'), { p });
+  const selfNote = (p: string): HTMLElement =>
+    fill('p', 'story-src-note', t(k('story5.todo.self.note'), { p }), {
+      link: preLink(t('m.src.a3c'), 'amendment-3-c'),
+      json: link('QU1001.S1.json', `${BASE}${POSITIVE_PATH}`),
+    });
+  todo('self', selfLine('–'), selfNote('–'));
+  const selfLi = todos.lastElementChild as HTMLElement;
+  void getJson<KhipuView>(POSITIVE_PATH).then((v) => {
+    const p = v?.null?.p;
+    if (typeof p !== 'number') return;
+    const pp = fixed(p, 2);
+    const line = selfLi.querySelector('.story5-todo-text');
+    if (line) line.textContent = selfLine(pp);
+    const old = selfLi.querySelector<HTMLElement>('.story-src-note');
+    // filled in place: the source "i" keeps its hold on this note (aria-controls and its click)
+    if (old) old.replaceChildren(...selfNote(pp).childNodes);
+  });
   m1mean.append(todos);
 
   // ==== mode 2 · how it was computed ====
@@ -179,7 +199,7 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
     const pipe = el('ol', 'story5-pipe');
     pipe.dataset.pipeline = '';
     pipe.setAttribute('aria-label', t(k('story5.pipe.aria')));
-    for (const st of pipeline(corpus, stamp.hash, fixed)) {
+    for (const st of pipeline(corpus, stamp.hash, fixed, fmtInt)) {
       const li = el('li');
       li.dataset.step = st.key;
       const rec = st.key === 'rule' && !st.record.h ? t('prereg.unavailable') : t(k(`story5.pipe.${st.key}.r`), st.record);
@@ -229,7 +249,7 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
   const cp = pct(BOUNDS.clopper, 3);
   if (corpus) {
     finding('zero', t(k('story5.f.zero'), { n }), t(k('story5.f.zero.l')),
-      fill('p', 'story-src-note', t(k('story5.f.zero.note')), { json: jsonLink(), link: preLink(t('m.src.a1'), 'amendment-1-control') }));
+      fill('p', 'story-src-note', t(k('story5.f.zero.note')), { json: jsonLink(), link: preLink(t('m.src.a1'), 'amendment-1') }));
   }
   finding('bound', t(k('story5.f.bound'), { cp }), t(k('story5.f.bound.l'), { j }),
     fill('p', 'story-src-note', t(k('story5.f.bound.note'), { n, j, cp }), { link: preLink(t('m.src.a3a'), 'amendment-3-a') }));

@@ -17,12 +17,18 @@ export interface PipeStep {
   record: Record<string, string>;
 }
 
-/** The five steps of the data path with their records. `dec` writes a number with a fixed number of decimals in the active language. */
-export function pipeline(c: Corpus, sealHash: string, dec: (n: number, d: number) => string): PipeStep[] {
+/** The five steps of the data path with their records. `dec` writes a number with a fixed number of decimals in the active language;
+ *  `int` writes a whole count with the site's grouping (fmtInt). */
+export function pipeline(
+  c: Corpus,
+  sealHash: string,
+  dec: (n: number, d: number) => string,
+  int: (n: number) => string = String,
+): PipeStep[] {
   return [
     { key: 'download', record: { src: c.source } },
     { key: 'rule', record: { h: sealHash ? sealHash.slice(0, 7) : '' } },
-    { key: 'null', record: { n: String(c.shuffles), seed: String(c.seed) } },
+    { key: 'null', record: { n: int(c.shuffles), seed: String(c.seed) } },
     { key: 'bh', record: { q: dec(c.q, 2) } },
     { key: 'global', record: { p: dec(c.segmentations.S1.p_global, 1) } },
   ];

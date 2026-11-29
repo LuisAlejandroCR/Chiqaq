@@ -25,6 +25,10 @@ describe('the data path', () => {
     expect(steps[3].record.q).toBe(decEs(corpus.q, 2));
     expect(steps[4].record.p).toBe(decEs(corpus.segmentations.S1.p_global, 1));
   });
+  it('writes the shuffle count with the integer formatter it is given', () => {
+    const intEn = (n: number): string => new Intl.NumberFormat('en-US').format(n);
+    expect(pipeline(corpus, 'x', decEs, intEn)[2].record.n).toBe(intEn(corpus.shuffles));
+  });
   it('leaves the seal empty when the build has no stamp', () => {
     expect(pipeline(corpus, '', decEs)[1].record.h).toBe('');
   });

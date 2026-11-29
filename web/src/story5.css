@@ -8,6 +8,9 @@
 @media (min-width: 1024px) {
   .story-frame > .story-rail { grid-row: 1 / span 5; }
   .story-frame > #scene-5 { grid-column: 2; }
+  /* the sticky rail ends with the frame: scene 5 is at least a viewport tall, so the rail (at most a viewport minus the header)
+     keeps its step badge under the header while the scene is in view */
+  .story-frame > #scene-5 { min-height: 100vh; }
 }
 
 .story5-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
