@@ -400,6 +400,76 @@ et al. 2010, Epidemiology (negative controls). ICH E9(R1) (estimands and sensiti
 
 **Scripts.** `docs/amendment-3/` holds `auditoria_seleccion.py`, `cotas_y_curva_k.py`, `holdout_potencia.py`, `predictiva_previa.py` and `prioridad_digitalizacion.py`, each with its `*_out.json` and `*_stdout.txt`. The frozen lists of part C and the table `umbral_k_por_N_eval` are in `auditoria_seleccion_out.json` and `holdout_potencia_out.json`.
 
+<span id="amendment-4" class="anchor"></span>**Amendment 4: the organizers' answer "no knots = 0", recorded against section 1, with a frozen exploratory variant. Dated 2026-11-28 19:36 (America/Lima, UTC-5).**
+
+**State of knowledge when this was written.** The results of the preregistered approach, of
+Amendments 1 to 3 and of Erratum 1 are known. The answers of the event organizers, 2026-11-28, are
+known. The literal reading of "no knots = 0" was measured on the corpus (counts below). The
+exploratory variant R7 was specified and committed (`docs/amendment-4/R7_spec.md`, commit `e379d04`,
+sha256 `4d1ef8fd603dbbf8fbbedb9d4b02c6cceff138c449a6c21327262f439640eda1`) before any code that runs
+it existed; R7 had not been run when this amendment was written. The commit timestamp in `git log` is
+the authority for the date.
+
+<span id="amendment-4-a" class="anchor"></span>**A. The answers and the preregistration.** Source: answers of the event organizers, 2026-11-28,
+given in Spanish in the event channel; the original wording is quoted. "Matches", "differs" or "not
+addressed" compares each answer with the text above this amendment, which is not edited.
+
+| Answer (original wording) | Preregistration | Relation |
+|---|---|---|
+| "Sin nudos = 0" (a cord without knots is 0) | Section 1: "Null is never 0 ... A cord with no knots has a null value" | **Differs.** Recorded in the deviation table below; the primary rule is not changed |
+| "Grupos son de cuerdas colgantes. El grupo manda sobre el color." (the group prevails over color) | Section 3: S2 (color) defines the stretch of G1; S1 (spatial groups) supplies segments for G3 and the strong check | **Differs.** Not acted on in this amendment. In `QU1001` the six categories fall inside two S1 groups, so a G1 on S1 groups could not pass the positive control |
+| "La unidad de suma es la misma que la de los sumandos. La comparación es por categorías y por macro categorías." | G3 compares two blocks; categories enter G1 only through the color alternation | **Differs in part.** No gate compares categories with each other. Not acted on |
+| "El orden mayor es más determinante." (the order of the larger units matters most) | Section 6 permutes whole cords within the record; Amendment 2 adds N1-N3, none of which permutes whole groups | **Differs.** No null that permutes whole groups is added here |
+| "Lo que determina la función es el orden." "Los bloques iguales o desiguales no determinan la función." | Amendment 1: G2 reads a multiset and G3 a free split, both invariant to order | **Matches** the diagnosis of Amendment 1. No figure changes |
+| "Siempre desde la izquierda. En algunos casos dudosos revisar el anclaje, V como R." | Section 1: level-1 cords sorted by `recorded_order` | **Matches** what is assumed. **Not addressed:** the Medium `cord` table has no recto/verso attachment column, so "V como R" cannot be checked with it |
+| "Sí, es 68+80+40 y no hay registro de vírgenes." | Open issues 2: residual cords 22-24 are 68, 40, 40 in the fixture | **Matches.** Under both readings the residual is below the 10 % cap (148 or 188), so `QU1001` still passes G3 |
+| "La gran mayoría de quipus se esperan sean de ejecución." "400+400... es típico de un plan inca de la sierra. El dataset sería de quipus de ejecución de la Costa, excepto los de Leymebamba y Arica." | Provenance and plan/execution are not used | **Not addressed** |
+| "500=500 es resultado de una división de un quipu de planificación estatal inca." | Cords 25 and 26 enter the G3 blocks; there is no gate on closing values | **Not addressed** |
+| "Sin 'cierres', como valores cerrados. Sí, lo más importante es el orden de las cuerdas." (fragments count) | No gate on closing values; at least six cords | **Matches** |
+| "El número de cuerdas no determina la función ..." / "La procedencia no determina la función ..." | No cap on cords; provenance not used | **Matches** |
+| The ten construction steps (nine are listed) | Not part of the rule | **Not addressed** |
+| No answer on scale (values of 1 and 2) or on the Ica and Pachacamac records | G2 fixes multiples of 40 | **Not addressed** (no answer) |
+
+<span id="amendment-4-b" class="anchor"></span>**B. Deviation table** (format of Willroth &amp; Atherton 2024, doi:10.1177/25152459231213802).
+
+| Field | Entry |
+|---|---|
+| Type | Data rule (section 1, value rule) and addition of an exploratory analysis (R7) |
+| Reason | The event organizers answered that a cord without knots is 0, while section 1 reads it as null. Reading it as 0 inside the preregistered G2 makes empty cords count as round values (see C), so the answer cannot be adopted into the primary rule without also changing G2 |
+| Timing | After results of the preregistered approach were known, after the literal reading below had been measured on the corpus, and before R7 was run |
+| Original wording | "`value` is `total_value` when `value_status = available`; otherwise it is **null**. Null is never 0, never imputed, never dropped silently. A cord with no knots has a null value." (section 1) |
+| Description | (a) The primary rule is unchanged: `no_knots` stays null in the preregistered pipeline and in the primary analysis of Amendment 1. (b) The answer is recorded here, with the measured effect of its literal reading. (c) One exploratory variant, R7, is specified and frozen before running in `docs/amendment-4/R7_spec.md`: `no_knots` = 0, G2 computed over non-zero values with at least 3 non-zero values per stretch (otherwise `not_evaluable`, reason `near_empty_stretch`), everything else as in R0. It is run by a separate module and reported in `docs/amendment-4/R7_results.md` |
+| Reader impact | No preregistered or primary figure changes. R7 is post hoc and exploratory: the counts of the literal reading were seen before it was specified, and its expected result (0 compatible) was stated before running it. It cannot be read as a confirmatory test |
+
+<span id="amendment-4-c" class="anchor"></span>**C. Why the literal reading gives artifact matches.** With `no_knots` read as 0 and every other gate
+unchanged, 56 records leave `not_evaluable` in each segmentation, and 4 records become `compatible`
+under S1 and 7 under S2. In all 7 records, between 71 % and 100 % of the values in the stretch are 0;
+in one of them every value of the stretch is 0. G2 accepts them because `0 % 40 == 0`, so a cord with
+no knots counts as a multiple of 40. Once the zeros are left out of the G2 count, none of the 7 passes
+G2. The preregistration did not foresee the case because, with the null reading, an empty cord could
+never reach G2. `QU1001` has no cord without knots, so neither its positive control nor its negative
+control depends on this answer.
+
+<span id="amendment-4-d" class="anchor"></span>**D. The primary result does not change.** The preregistered result (0 compatible, 455
+`not_compatible`, 150 `not_evaluable`, under S1 and S2), the failed negative control of section 7,
+the primary analysis of Amendment 1, Amendments 2 and 3 and Erratum 1 stand as written. The literal
+reading and R7 are reported next to them and never in their place.
+
+<span id="amendment-4-e" class="anchor"></span>**E. How R7 reuses G3 and the score (added after R7 was run).** For speed, G3 and the score of R7
+run as copies (`g3_r7` and `score_record_r7` in `pipeline/exploratory/r7.py`) that never try a
+zero-sum segment as residual. Such a residual cannot lower the block difference, and the copies were
+tested equal to `rule.g3` and `score.score_record` on the whole corpus and with fuzzing.
+`pipeline/rule.py` and `pipeline/score.py` are not edited. The frozen specification (section 3 says
+they are reused) is not edited either; this paragraph records how they are reused.
+
+**F. Known limitation of the primary rule (no code change).** In `pipeline/rule.py`, the line
+`reach ^= 1 &lt;&lt; total` of `_closest_split` treats a non-empty block whose sum is 0 as empty. For
+example, `g3([5, 0], {0})` returns `(False, None)` instead of a relative difference of 1. This never
+changes a verdict, since a difference of 1 is above the 10 % tolerance, but it can leave the `sum`
+component of the score as null where it would be 0. R7 inherits the behavior, and it matters more
+there, because reading `no_knots` as 0 creates more zero-sum segments. It is recorded here and not
+corrected, since `pipeline/rule.py` is fixed by Amendment 3.
+
 <span id="errata" class="anchor"></span>## Errata
 
 <span id="erratum-1" class="anchor"></span>**Erratum 1 (2026-11-28): the negative control reported in Amendment 1 was not computed under the null of section 6. Dated 2026-11-28 (America/Lima, UTC-5).**

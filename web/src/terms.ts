@@ -1,9 +1,10 @@
 // terms.ts: turns the first appearance of each technical term in a section into a button that opens its glossary definition in a
-// native popover (keyboard: Enter opens, Esc closes and returns focus; no script is needed for the open/close itself), and builds
-// the #glosario section with all the terms. Definitions live in glossary.ts, texts in i18n.ts.
-import { GLOSSARY, byKey, linkLabel, linksFor } from './glossary';
+// native popover (keyboard: Enter opens, Esc closes and returns focus; no script is needed for the open/close itself); each popover
+// also links to the term in scene 5's A-Z list (#g-<key>). Definitions live in glossary.ts, texts in i18n.ts.
+import { byKey, linkLabel, linksFor } from './glossary';
 import type { Term } from './glossary';
 import { getLang, t } from './i18n';
+import type { Key } from './i18n';
 import { el } from './util';
 
 /** First appearance of a term in a section: where it is wrapped, and the words that mark it in each language. */
@@ -14,41 +15,16 @@ interface Spot {
   en: RegExp;
 }
 
+// 29-nov: the old chapters (cover, reto, ch0-ch5) were retired; the first appearances are now in the five scenes' prose
 const SPOTS: Spot[] = [
-  { sec: 'cover', key: 'khipu', es: /khipus/, en: /khipus/ },
-  { sec: 'cover', key: 'preregistro', es: /preregistr/i, en: /preregistered/i },
-  { sec: 'cover', key: 'firma', es: /\bfirma\b/, en: /\bsignature\b/ },
-  { sec: 'cover', key: 'control-negativo', es: /controles/, en: /controls/ },
-  { sec: 'reto', key: 'khipu', es: /khipu/i, en: /khipu/i },
-  { sec: 'reto', key: 'cordon', es: /cuerda principal/, en: /primary cord/ },
-  { sec: 'reto', key: 'colgante', es: /cuerdas colgantes/, en: /pendant cords/ },
-  { sec: 'reto', key: 'bloques', es: /dos bloques/, en: /two blocks/ },
-  { sec: 'reto', key: 'preregistro', es: /PREREGISTRO\.md/, en: /PREREGISTRO\.md/ },
-  { sec: 'reto', key: 'qu-kh', es: /QU1001/, en: /QU1001/ },
-  { sec: 'reto', key: 'visita-1549', es: /visita colonial/, en: /colonial inspection/ },
-  { sec: 'reto', key: 'kfg', es: /Khipu Field Guide/, en: /Khipu Field Guide/ },
-  { sec: 'reto', key: 'okr', es: /Open Khipu Repository/, en: /Open Khipu Repository/ },
-  { sec: 'reto', key: 'nudo-largo', es: /Nudo largo/, en: /Long knot/ },
-  { sec: 'ch0', key: 'locke', es: /Locke/, en: /Locke/ },
-  { sec: 'ch0', key: 'nudo-largo', es: /nudo largo/, en: /long knot/ },
-  { sec: 'ch1', key: 's1-s2', es: /grupos espaciales/, en: /Spatial groups/ },
-  { sec: 'ch1', key: 'bloques', es: /bloques?\b/i, en: /blocks?\b/i },
-  { sec: 'ch1', key: 'firma', es: /firma\b/i, en: /signature/i },
-  { sec: 'ch2', key: 'commit', es: /commit/, en: /commit/ },
-  { sec: 'ch2', key: 'preregistro', es: /PREREGISTRO\.md/, en: /PREREGISTRO\.md/ },
-  { sec: 'ch2', key: 'enmienda', es: /Enmendado/, en: /Amended/ },
-  { sec: 'ch2', key: 'control-negativo', es: /control negativo/, en: /negative control/ },
-  { sec: 'ch3', key: 'compatible', es: /Compatibles/, en: /Compatible/ },
-  { sec: 'ch3', key: 'no-evaluable', es: /no evaluables?/i, en: /not evaluable/i },
-  { sec: 'ch3', key: 's1-s2', es: /S1 y S2/, en: /S1 and S2/ },
-  { sec: 'ch4', key: 'control-positivo', es: /es el control/, en: /is the control/ },
-  { sec: 'ch4', key: 'nulo', es: /mezclan las cuerdas/, en: /shuffle the cords/i },
-  { sec: 'ch4', key: 'p-valor', es: /\bp\b(?= \d)/, en: /\bp\b(?= \d)/ },
-  { sec: 'ch4', key: 'permutacion', es: /mezclas en la corrida/, en: /shuffles in the/ },
-  { sec: 'ch5', key: 'comparaciones-multiples', es: /comparaciones múltiples/, en: /multiple.comparison/ },
-  { sec: 'ch5', key: 'bh', es: /BH/, en: /BH/ },
-  { sec: 'ch5', key: 'p-global', es: /p_global/, en: /p_global/ },
-  { sec: 'ch5', key: 'control-positivo', es: /el control y/, en: /The control and/ },
+  { sec: 'scene-1', key: 'khipu', es: /khipus/, en: /khipus/ },
+  { sec: 'scene-1', key: 'firma', es: /firma/, en: /signature/ },
+  { sec: 'scene-2', key: 'visita-1549', es: /visita/, en: /inspection/ },
+  { sec: 'scene-2', key: 'bloques', es: /dos bloques/, en: /two-block/ },
+  { sec: 'scene-3', key: 'preregistro', es: /preregistró/, en: /preregistered/ },
+  { sec: 'scene-4', key: 'permutacion', es: /mezcla/, en: /shuffle/ },
+  { sec: 'scene-5', key: 'control-negativo', es: /controles/, en: /controls/ },
+  { sec: 'scene-5', key: 'bh', es: /BH/, en: /BH/ },
 ];
 
 /** Places whose text changes while the page runs, or that are not prose: never wrapped. */
@@ -100,7 +76,13 @@ function ensurePopover(term: Term): void {
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('aria-label', term.name[lang]);
   pop.append(el('p', 'gl-name', term.name[lang]), el('p', 'gl-def', term[lang]));
-  pop.append(linkRow(term, 'gl-links', () => pop.hidePopover()));
+  const row = linkRow(term, 'gl-links', () => pop.hidePopover());
+  // the A-Z list at the foot of scene 5 ("How it was computed"); scene 5 opens its mode and the list on the click
+  const az = el('a', 'gl-link', t('story5.gloss' as Key));
+  az.href = `#g-${term.key}`;
+  az.addEventListener('click', () => pop.hidePopover());
+  row.append(document.createTextNode(' · '), az);
+  pop.append(row);
   pop.addEventListener('toggle', (e) => {
     if ((e as ToggleEvent).newState === 'open') place(pop);
   });
@@ -137,24 +119,4 @@ export function initTerms(): void {
     if (!root || !term) continue;
     if (wrapFirst(root, lang === 'es' ? spot.es : spot.en, term)) ensurePopover(term);
   }
-}
-
-/** The #glosario section: every term with its definition and its "go deeper" links; each entry has the id g-<key>. */
-export function buildGlossary(host: HTMLElement): void {
-  const lang = getLang();
-  host.append(el('p', 'eyebrow', t('gloss.eyebrow')));
-  const h2 = el('h2', undefined, t('gloss.title'));
-  h2.id = 'hg';
-  host.append(h2, el('p', 'lede', t('gloss.lede', { n: GLOSSARY.length })));
-  const dl = el('dl', 'gloss-list');
-  for (const term of GLOSSARY) {
-    const item = el('div', 'gloss-item');
-    item.id = `g-${term.key}`;
-    item.append(el('dt', undefined, term.name[lang]), el('dd', undefined, term[lang]));
-    const dd = el('dd', 'gl-links-row');
-    dd.append(linkRow(term, 'gl-links'));
-    item.append(dd);
-    dl.append(item);
-  }
-  host.append(dl);
 }

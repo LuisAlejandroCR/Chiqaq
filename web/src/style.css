@@ -98,7 +98,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .seg button { min-height: 44px; min-width: 44px; padding: 0 12px; background: none; border: 0; font: 500 0.875rem var(--font-mono); color: var(--ink-muted); }
 .seg button[aria-pressed='true'] { background: var(--signal); color: var(--bg); }
 .iconbtn { width: 44px; height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: 2px; font: 500 0.875rem var(--font-mono); }
-.search-toggle { display: none; }
+/* the magnifier is the only search control of the header at every width: it goes to scene 4 (the header field was retired) */
+.search-toggle { display: inline-block; }
 
 /* ---- chapters ---- */
 .chapter { padding: 120px var(--gutter) 0; max-width: 1280px; margin: 0 auto; position: relative; }
@@ -135,6 +136,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gold-bar { fill: var(--gold); }
 .gold-txt { fill: var(--gold); font: 700 16px var(--font-mono); }
 .gold-lbl { fill: var(--ink-muted); font: 500 0.875rem var(--font-mono); }
+.gold-tick { stroke: var(--gold); stroke-width: 1; opacity: 0.6; }
 .panel {
   background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 24px;
 }
@@ -457,15 +459,6 @@ details[open]:not(.card-src):not(.tl-details):not(.levels-more):not(.pz-about) >
 /* The two .colab-note rules (levels, method) agree on 1 rem; scoped here so neither can shrink the other. */
 #method .colab-note, .levels-band .colab-note, .colab-note { font-size: 1rem; }
 
-/* ---- Legibility: with "More explanation" off, each chapter keeps only its answer, figures and controls (<= 60 words).
-   The hidden layers return with html.extra-on, exactly like [data-extra]. Nothing is deleted from the DOM. ---- */
-html:not(.extra-on) :is(
-  .jt small, .rail-place,
-  #ch0 .viewer-hint, #ch1 .viewer-hint, #ch1 .lede, #ch3 .lede, .rs-why,
-  #ch4 .lede, #ch4 .note.mono, #ch4 .rng-note,
-  #ch5 .lede, #ch5 .note.mono, .refs,
-  #method .lede, #method .m-role, #digitize .lede,
-  .jn, .rail-kicker, .rail-step, .tl-details, #ch5 .bar-row, #ch5 .missing, #ch5 .pill
-) { display: none !important; }
+/* ---- Legibility: the old chapters keep every explanation layer visible until their story scenes replace them. ---- */
 /* The cover search label stays for screen readers, out of sight (the field keeps its placeholder). */
 html:not(.extra-on) .top-ask-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

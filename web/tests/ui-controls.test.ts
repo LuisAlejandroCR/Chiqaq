@@ -143,9 +143,11 @@ describe('top search bar', () => {
       expect(DICT[l]['topsearch.label']).not.toBe('');
     }
   });
-  it('sits before chapter 0 in the page', () => {
+  it('is replaced by scene 1, the first section of the page (the old chapters below the scenes were retired on 29-nov)', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    expect(html.indexOf('id="top-search"')).toBeGreaterThan(0);
-    expect(html.indexOf('id="top-search"')).toBeLessThan(html.indexOf('id="ch0"'));
+    expect(html).not.toContain('id="top-search"');
+    expect(html.indexOf('id="scene-1"')).toBeGreaterThan(0);
+    expect(html.indexOf('id="scene-1"')).toBe(html.indexOf('<section'.concat(' id=')) + '<section '.length);
+    for (const old of ['ch0', 'ch5', 'search', 'method', 'digitize', 'closing', 'glosario']) expect(html).not.toContain(`id="${old}"`);
   });
 });

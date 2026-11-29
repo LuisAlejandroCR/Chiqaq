@@ -30,3 +30,4 @@ __pycache__/
 # generated pipeline output: only small JSON views are tracked under web/public/data
 web/public/data/*
 !web/public/data/*.json
+.hypothesis/

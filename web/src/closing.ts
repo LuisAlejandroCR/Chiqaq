@@ -27,7 +27,7 @@ function cta(): HTMLElement {
     a.href = href;
     box.append(a);
   };
-  link(t('c.cta.explore'), '#top-search');
+  link(t('c.cta.explore'), '#search');
   link(t('c.cta.reproduce'), '#method');
   link(t('c.cta.digitize'), '#digitize');
   return box;

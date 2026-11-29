@@ -1,0 +1,85 @@
+# CITATION.cff: citation metadata for the Chiqaq repository (Citation File Format 1.2.0).
+# Read by GitHub ("Cite this repository") and by reference managers; does not describe the
+# method itself, which lives in PREREGISTRO.md.
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it using these metadata."
+type: software
+title: "Chiqaq"
+version: 0.1.0
+date-released: 2026-11-28
+license: MIT
+repository-code: "https://github.com/LuisAlejandroCR/Chiqaq"
+url: "https://chiqaq.pages.dev"
+authors:
+  - family-names: "Cardenas"
+    given-names: "Luis"
+    alias: "LuisAlejandroCR"
+abstract: >-
+  Chiqaq tests a preregistered rule for a signature in the Open Khipu Repository
+  corpus (605 records). With the rule as preregistered there is no evidence of the
+  signature in the corpus; the controls show the rule is too permissive to separate
+  signal from chance. All figures, nulls and seeds are published as static JSON.
+keywords:
+  - khipu
+  - quipu
+  - preregistration
+  - negative result
+references:
+  - type: data
+    title: "The Open Khipu Repository"
+    version: "v2.1.0"
+    date-released: 2025-12-22
+    authors:
+      - name: "OKR Team"
+    publisher:
+      name: "Zenodo"
+    doi: "10.5281/zenodo.18025748"
+    url: "https://github.com/khipulab/open-khipu-repository"
+    notes: "Origin of the cord records."
+  - type: database
+    title: "Open Quipu research databases (built from OKR 2.1.0)"
+    authors:
+      - name: "Open Quipu"
+    repository: "https://github.com/open-quipu/quipus"
+    commit: "3b88bc3ed15bf18b404a89337156ab82695c0031"
+    license: MIT
+    notes: "medium/quipus.sqlite and large/csv/okr_ascher_color_dc.csv, downloaded at this commit and verified by SHA-256."
+  - type: book
+    title: "Code of the Quipu Databook"
+    authors:
+      - family-names: "Ascher"
+        given-names: "Marcia"
+      - family-names: "Ascher"
+        given-names: "Robert"
+    year: 1978
+    publisher:
+      name: "University of Michigan Press"
+    notes: "Source of the Ascher colour codes."
+  - type: article
+    title: "The Ancient Quipu, a Peruvian Knot Record"
+    authors:
+      - family-names: "Locke"
+        given-names: "L. Leland"
+    journal: "American Anthropologist"
+    volume: 14
+    issue: 2
+    start: 325
+    end: 332
+    year: 1912
+    doi: "10.1525/aa.1912.14.2.02a00070"
+    notes: "Decimal reading of knots."
+  - type: article
+    title: "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing"
+    authors:
+      - family-names: "Benjamini"
+        given-names: "Yoav"
+      - family-names: "Hochberg"
+        given-names: "Yosef"
+    journal: "Journal of the Royal Statistical Society: Series B (Methodological)"
+    volume: 57
+    issue: 1
+    start: 289
+    end: 300
+    year: 1995
+    doi: "10.1111/j.2517-6161.1995.tb02031.x"
+    notes: "Benjamini-Hochberg correction across evaluable records. The other method references are listed in PREREGISTRO.md."

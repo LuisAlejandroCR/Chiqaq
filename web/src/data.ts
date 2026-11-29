@@ -27,8 +27,9 @@ export async function loadViews(): Promise<KhipuView[]> {
   const out: KhipuView[] = [];
   for (const n of names) {
     const name = n.replace(/\.json$/, '');
-    const v = (fromData ? await getJson(`data/${name}.json`) : null) ?? (await getJson(`fixtures/${name}.json`));
-    if (isView(v)) out.push(v);
+    const fromDir = fromData ? await getJson(`data/${name}.json`) : null;
+    const v = fromDir ?? (await getJson(`fixtures/${name}.json`));
+    if (isView(v)) out.push({ ...v, file: `${fromDir ? 'data' : 'fixtures'}/${name}.json` });
   }
   return out;
 }

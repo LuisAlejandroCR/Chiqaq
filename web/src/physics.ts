@@ -113,3 +113,14 @@ export class Rope {
 export function windAt(t: number, i: number): number {
   return WIND * (0.6 * Math.sin(t * 0.6 + i * 0.5) + 0.4 * Math.sin(t * 0.23 + i * 1.3));
 }
+
+/** Keeps every point of a rope within lim px of its anchor line, with a soft pull back (3 % a step): the cord sways but never
+ *  leaves its lane; the velocity is trimmed with the position, so the edge does not bounce. */
+export function holdLane(r: Rope, lim: number): void {
+  for (let k = 1; k < r.n; k++) {
+    const off = r.x[k] - r.ax;
+    const cl = Math.max(-lim, Math.min(lim, off * 0.97));
+    r.x[k] = r.ax + cl;
+    r.px[k] += cl - off;
+  }
+}
