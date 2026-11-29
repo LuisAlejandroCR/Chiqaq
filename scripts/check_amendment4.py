@@ -88,7 +88,7 @@ def check_primary(out):
         same += [(f"{seg}.{k}", v, c[k]) for k, v in got.items()]
     same.append(("control", summary["control"], corpus["control"]))
     low = corpus["lowest_p"]
-    view = load(out / f"{low['id']}.{low['segmentation']}.json")
+    view = load(out / f"{low['id']}-{low['kh']}.{low['segmentation']}.json")
     same.append(("lowest_p view", {"status": view["status"], "observed": round(view["null"]["observed"], 4),
                                    "p": view["null"]["p"], "p_bh": view["null"]["p_bh"]},
                  {k: low[k] for k in ("status", "observed", "p", "p_bh")}))
