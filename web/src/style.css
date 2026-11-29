@@ -98,7 +98,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .seg button { min-height: 44px; min-width: 44px; padding: 0 12px; background: none; border: 0; font: 500 0.875rem var(--font-mono); color: var(--ink-muted); }
 .seg button[aria-pressed='true'] { background: var(--signal); color: var(--bg); }
 .iconbtn { width: 44px; height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: 2px; font: 500 0.875rem var(--font-mono); }
-.search-toggle { display: none; }
+/* the magnifier is the only search control of the header at every width: it goes to scene 4 (the header field was retired) */
+.search-toggle { display: inline-block; }
 
 /* ---- chapters ---- */
 .chapter { padding: 120px var(--gutter) 0; max-width: 1280px; margin: 0 auto; position: relative; }
