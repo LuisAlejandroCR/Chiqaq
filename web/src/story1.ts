@@ -164,6 +164,37 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const skip = el('div', 'story-skip');
   const results = el('a', 'story-results', t(k('story.results')));
   results.href = '#ch3';
+  // the results sit below the five scenes, several screens away: a smooth scroll that long can stop midway in WebKit, so a far
+  // target is reached with a jump (a near one scrolls smoothly and is corrected once the window stops moving)
+  results.addEventListener('click', (ev) => {
+    const to = document.getElementById('ch3');
+    if (!to) return;
+    ev.preventDefault();
+    if (location.hash !== '#ch3') window.history.pushState(null, '', '#ch3');
+    const goal = (): number => {
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      return Math.max(0, Math.min(max, Math.round(to.getBoundingClientRect().top + window.scrollY - pad)));
+    };
+    const far = Math.abs(goal() - window.scrollY) > 3 * window.innerHeight;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (far || calm) {
+      window.scrollTo({ top: goal(), behavior: 'instant' });
+      return;
+    }
+    window.scrollTo({ top: goal(), behavior: 'smooth' });
+    let last = window.scrollY;
+    let still = 0;
+    let ticks = 0;
+    const timer = window.setInterval(() => {
+      ticks++;
+      still = Math.abs(window.scrollY - last) < 1 ? still + 1 : 0;
+      last = window.scrollY;
+      if (still < 3 && ticks < 30) return;
+      window.clearInterval(timer);
+      if (Math.abs(window.scrollY - goal()) > 2) window.scrollTo({ top: goal(), behavior: 'instant' });
+    }, 100);
+  });
   skip.append(el('p', undefined, t(k('story.skip.ask'))), results);
   lead.append(skip);
 
