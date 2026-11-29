@@ -12,6 +12,9 @@
 #                 [data-todo] (4 open problems, each with a .story-src-i), [data-cta="explore|reproduce|digitize"]
 #   mode math:    [data-pipeline] li (>= 5 steps, each with its record), [data-weight] (4 x 25 %), [data-finding] cards,
 #                 [data-story-colab], details[data-story-glossary] (closed by default, >= 20 terms)
+# Hardened 29-nov after the independent validation: the rail's orientation badge must be on screen (not only in the
+# DOM) while scene 5 is in view, in both modes; each source "i" opens its own note (aria-controls) holding a link; each
+# call to action reaches its destination; the 3D-cost item carries no figure; the device line says it is on its way.
 # Word rule approved on 29-nov: only tokens with a letter count; zero-width characters are word breaks; none may appear.
 from __future__ import annotations
 
@@ -144,10 +147,20 @@ def srcs_open(page):
             continue
         b.click()
         page.wait_for_timeout(200)
-        oks.append(b.get_attribute("aria-expanded") == "true" and page.locator(f"{SCENE} a[href]:visible").count() > 0)
+        own = page.evaluate("""(b) => { const id = b.getAttribute('aria-controls'); const n = id && document.getElementById(id);
+          if (!n) return false; const r = n.getBoundingClientRect(); const a = n.querySelector('a[href]');
+          return r.width > 0 && r.height > 0 && !!a && a.getBoundingClientRect().width > 0; }""", b.element_handle())
+        oks.append(b.get_attribute("aria-expanded") == "true" and own)
         b.click()
         page.wait_for_timeout(120)
     return oks
+
+
+def rail_on_screen(page):
+    return page.evaluate("""() => { const o = document.querySelector('[data-story-orient]'); if (!o) return false;
+      const b = o.querySelector('.story-badge, [data-story-badge], .rail-step') || o; const r = b.getBoundingClientRect();
+      const hdr = document.querySelector('header'); const top = hdr ? hdr.getBoundingClientRect().bottom : 0;
+      return r.height > 0 && r.top >= top - 1 && r.bottom <= innerHeight; }""")
 
 
 def legible(page, tag, w, mode):
@@ -170,6 +183,8 @@ def run_case(browser, url, lang, w, h, tag):
     check(f"{tag} H1 two panels visible", bool(play and mean))
     cur = page.evaluate("() => [...document.querySelectorAll('.story-path > li')].findIndex(e => e.getAttribute('aria-current') === 'step')")
     check(f"{tag} H2 rail marks step 5", cur == 4, f"index={cur}")
+    if w >= 1024:
+        check(f"{tag} H2 the rail's step badge is on screen (below the header) with scene 5 in view", rail_on_screen(page))
     check(f"{tag} H2 orientation says step 5 of 5",
           bool(STEP_RE[lang].search(page.evaluate("() => document.querySelector('[data-story-orient]')?.textContent || ''"))))
     mm = page.locator(f"{SCENE} button[data-story5-mode='meaning']").first
@@ -192,6 +207,11 @@ def run_case(browser, url, lang, w, h, tag):
           all(x in tt for x in (fmt(6.1, lang, 1), fmt(10.2, lang, 1), "20", fmt(0.30, lang, 2))), "")
     ctas = [box(page, f"{SCENE} [data-cta='{k}']") for k in ("explore", "reproduce", "digitize")]
     check(f"{tag} H4 three calls to action >= 44 px", all(b and b["height"] >= 44 for b in ctas))
+    item3d = page.evaluate("""() => [...document.querySelectorAll('section#scene-5 [data-todo]')].map(e => e.innerText).find(t => /3D/.test(t)) || ''""")
+    # the 3D cost is told without a figure: no time span or money amount next to it (the unsourced "3 khipus in a year")
+    cost_fig = re.search(r"\d+\s*(khipus?\s+(en|in)|años?|years?|meses|months?|US\$|USD|soles|S/)", item3d, re.I)
+    check(f"{tag} H4 the 3D cost is told without a figure", bool(item3d) and not cost_fig, item3d[:80])
+    check(f"{tag} H4 the device is only 'on its way'", bool(re.search(r"en camino|on its way|coming", tt, re.I)))
     oks = srcs_open(page)
     check(f"{tag} H4 every source 'i' opens a linked note", len(oks) >= 4 and all(oks), str(oks))
     legible(page, tag, w, "meaning")
@@ -243,6 +263,27 @@ def run_case(browser, url, lang, w, h, tag):
     page.context.close()
 
 
+def run_cta(browser, url):
+    """H9 - every call to action lands on its destination (also in webkit at 375)."""
+    for w, h in ((1440, 900), (375, 812)):
+        for k in ("explore", "reproduce", "digitize"):
+            page = new_page(browser, "es", w, h)
+            load(page, url, "es")
+            cta = page.locator(f"{SCENE} [data-cta='{k}']").first
+            if not cta.count():
+                check(f"H9-{w} CTA {k} exists", False)
+                page.context.close()
+                continue
+            href = cta.get_attribute("href") or cta.get_attribute("data-target") or ""
+            cta.click()
+            page.wait_for_timeout(2200)
+            target = href.split("#")[-1] if "#" in href else ""
+            landed = page.evaluate("""(id) => { const t = id && document.getElementById(id); if (!t) return null;
+              const r = t.getBoundingClientRect(); return r.top < innerHeight * 0.6 && r.bottom > 0; }""", target)
+            check(f"H9-{w} CTA {k} reaches #{target}", landed is True, f"href={href} landed={landed}")
+            page.context.close()
+
+
 def run_dark(browser, url):
     page = new_page(browser, "es", 1440, 900, dark=True)
     load(page, url, "es")
@@ -263,6 +304,7 @@ def main():
         for lang in ("es", "en"):
             for w, h in BREAKPOINTS:
                 run_case(browser, url, lang, w, h, f"{a.browser}-{lang}-{w}")
+        run_cta(browser, url)
         run_dark(browser, url)
         browser.close()
     failed = [r for r in results if not r[1]]
