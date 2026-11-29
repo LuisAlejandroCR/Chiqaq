@@ -119,10 +119,16 @@ def top_of(page, sel: str) -> float:
     return page.evaluate("(s) => document.querySelector(s).getBoundingClientRect().top + scrollY", sel)
 
 
-def check_a(browser, lang: str, w: int, h: int, reduced: bool) -> None:
+def check_a(browser, lang: str, w: int, h: int, reduced: bool, mode: str = "") -> None:
     logs: list[str] = []
     ctx, page = new_page(browser, lang, w, h, logs, reduced)
-    tag = f"A {lang} {w}px{' reduced' if reduced else ''}"
+    if mode == "extra":  # "More explanation" switched on: the [data-extra] layers appear and the chapters grow
+        page.evaluate("() => document.querySelector('[data-extra-toggle]').click()")
+        page.wait_for_timeout(700)
+    elif mode == "details":  # every <details> of the page opened
+        page.evaluate("() => document.querySelectorAll('main details').forEach((d) => { d.open = true; })")
+        page.wait_for_timeout(700)
+    tag = f"A {lang} {w}px{' reduced' if reduced else ''}{' ' + mode if mode else ''}"
     seen_any = False
     for a_id, b_id in zip(IDS, IDS[1:]):
         ya, yb = top_of(page, a_id), top_of(page, b_id)
@@ -200,6 +206,12 @@ def main() -> int:
                         fn(browser, lang, w, h, False)
                     except Exception as e:  # a crash is a failure, never a silent skip
                         check(f"{fn.__name__} {lang} {w} crashed", False, f"{type(e).__name__}: {str(e)[:160]}")
+        for mode in ("extra", "details"):  # the page after the layout changed: more text (extra), taller blocks (details)
+            for w, h in BREAKPOINTS:
+                try:
+                    check_a(browser, "es", w, h, False, mode)
+                except Exception as e:
+                    check(f"check_a {mode} {w} crashed", False, f"{type(e).__name__}: {str(e)[:160]}")
         for fn in (check_a, check_b):  # reduced motion: static and correct
             try:
                 fn(browser, "es", 1440, 900, True)
