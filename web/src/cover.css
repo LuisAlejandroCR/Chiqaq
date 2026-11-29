@@ -8,22 +8,22 @@
 .level { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); color: var(--ink); text-decoration: none; }
 .level:hover { border-color: var(--purple-ink); }
 .level-main { border: 2px solid var(--purple); background: var(--purple-soft); padding: 11px 13px; }
-.level-badge { font: 600 0.7rem/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; background: var(--purple); color: var(--on-purple); border-radius: 999px; padding: 1px 9px; }
+.level-badge { font: 600 0.875rem/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; background: var(--purple); color: var(--on-purple); border-radius: 999px; padding: 1px 9px; }
 .level-name { font: 600 1.1rem/1.25 var(--font-display); color: var(--purple-ink); }
-.level-sub { font-size: 0.88rem; line-height: 1.35; color: var(--ink-muted); }
+.level-sub { font-size: 1rem; line-height: 1.35; color: var(--ink-muted); }
 .level-main .level-sub { color: var(--ink); }
 .cover-panels { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .cover-panel, .cover [data-panel='search'] { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
 .cover .top-search { max-width: none; margin: 0; }
 .cover .top-search { padding-top: 20px; }
 .levels-more { margin-top: 16px; }
-.levels-more summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 600 0.95rem var(--font-body); color: var(--purple-ink); }
+.levels-more summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 600 1rem var(--font-body); color: var(--purple-ink); }
 .levels-more .levels { margin: 8px 0 0; }
 .cover-answer { max-width: 62ch; }
 .cover-kicker { margin: 0 0 4px; font: 500 1.15rem var(--font-display); color: var(--gold); }
 .cover-short { margin: 0 0 12px; font-size: 1.05rem; line-height: 1.5; }
 .asks { display: flex; flex-wrap: wrap; gap: 8px; }
-.ask { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--purple-ink); color: var(--purple-ink); background: var(--card); font: 600 0.95rem var(--font-body); text-decoration: none; }
+.ask { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--purple-ink); color: var(--purple-ink); background: var(--card); font: 600 1rem var(--font-body); text-decoration: none; }
 .ask:hover { background: var(--purple-soft); }
 .top-search { padding-top: 24px; }
 @media (max-width: 900px) { .cover-panels { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
@@ -35,9 +35,9 @@
   .levels { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; }
   .level { padding: 8px 12px; gap: 1px; }
   .level-main { padding: 7px 11px; }
-  .level-sub { font-size: 0.8rem; line-height: 1.3; }
+  .level-sub { font-size: 1rem; line-height: 1.3; }
   .level-name { font-size: 1rem; }
-  .cover-short { font-size: 0.95rem; line-height: 1.45; }
+  .cover-short { font-size: 1rem; line-height: 1.45; }
 }
 
 /* "why does it matter?" (.matters) under each chapter title */
@@ -45,9 +45,9 @@
 .matters-label { color: var(--purple-ink); font-weight: 700; }
 
 /* glossary terms: a native button whose popover holds the definition; the 44 px target does not widen the line */
-.term { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; padding: 0 1px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; text-decoration-color: var(--purple-ink); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: help; }
+.term { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; margin: -11px 0; padding: 0 1px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; text-decoration-color: var(--purple-ink); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: help; }
 .term:hover { background: var(--purple-soft); }
-.gloss-pop { position: fixed; inset: auto; margin: 0; padding: 14px 16px; max-width: 340px; background: var(--card); color: var(--ink); border: 1px solid var(--purple-ink); border-radius: var(--r-ctl); box-shadow: 0 8px 28px rgb(0 0 0 / 28%); font-size: 0.92rem; line-height: 1.45; }
+.gloss-pop { position: fixed; inset: auto; margin: 0; padding: 14px 16px; max-width: 340px; background: var(--card); color: var(--ink); border: 1px solid var(--purple-ink); border-radius: var(--r-ctl); box-shadow: 0 8px 28px rgb(0 0 0 / 28%); font-size: 1rem; line-height: 1.45; }
 .gloss-pop p { margin: 0 0 8px; }
 .gloss-pop p:last-child { margin-bottom: 0; }
 .gl-name { font: 600 1.05rem var(--font-display); color: var(--purple-ink); }
@@ -57,7 +57,7 @@
 .gloss-item { padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); scroll-margin-top: calc(var(--header-h) + 12px); }
 .gloss-item:target { border-color: var(--purple-ink); }
 .gloss-item dt { font: 600 1.1rem var(--font-display); color: var(--purple-ink); }
-.gloss-item dd { margin: 6px 0 0; font-size: 0.95rem; line-height: 1.5; }
+.gloss-item dd { margin: 6px 0 0; font-size: 1rem; line-height: 1.5; }
 .gloss-item .gl-links { margin: 0; }
 .foot-link a { display: inline-flex; align-items: center; min-height: 44px; color: var(--purple-ink); }
 

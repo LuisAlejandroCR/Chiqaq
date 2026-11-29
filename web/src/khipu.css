@@ -4,7 +4,7 @@
 .khipu-tag[hidden] { display: none; }
 .khipu-levels { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; }
 .khipu-levels .seg { flex-wrap: wrap; }
-.khipu-levels .seg button { min-height: 45px; font-size: 0.875rem; }
+.khipu-levels .seg button { min-height: 45px; font-size: 1rem; }
 .khipu-level-note { margin: 0; color: var(--ink-muted); font-size: 1rem; line-height: 1.4; }
 .khipu-shuffle { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 12px; }
 .khipu-shuffle .btn { min-height: 44px; min-width: 44px; }

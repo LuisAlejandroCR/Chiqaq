@@ -21,7 +21,7 @@ main, .foot { position: relative; z-index: 1; }
 .paper { border-color: var(--indigo); }
 .basket { border-color: color-mix(in srgb, var(--ochre) 45%, var(--line)); }
 .panel.reading { border-color: color-mix(in srgb, var(--chillca) 55%, var(--line)); }
-.amend { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font: 400 0.85rem/1.5 var(--font-mono); color: var(--ink); }
+.amend { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font: 400 0.875rem/1.5 var(--font-mono); color: var(--ink); }
 .paper .tied { color: var(--indigo); transform: scale(var(--kp, 1)); transform-origin: 50% 50%; }
 
 /* ---- the progress cord ---- */
