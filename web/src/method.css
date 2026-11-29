@@ -65,7 +65,8 @@
 @media (max-width: 720px) {
   /* the priority table becomes a stack of cards: each row is one level and each value names itself (data-label) */
   .dg-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .dg-table, .dg-table tbody, .dg-table tr, .dg-table th, .dg-table td { display: block; width: auto; }
+  .dg-table, .dg-table tbody, .dg-table tr, .dg-table th, .dg-table td, .dg-table caption { display: block; width: auto; }
+  .dg-table { width: calc(100% - 32px); }
   .dg-table tr { border-top: 1px solid var(--line); padding: 8px 0; }
   .dg-table th, .dg-table td { border-top: 0; padding: 2px 0; max-width: none; overflow-wrap: anywhere; }
   .dg-table td { display: flex; justify-content: space-between; gap: 12px; }
