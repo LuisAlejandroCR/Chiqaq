@@ -12,7 +12,7 @@
      keeps its step badge under the header while the scene is in view */
   /* with the old page retired nothing follows this scene: its content is centred in that height, so the short "What it means"
      mode leaves no empty band under it at 1440 */
-  .story-frame > #scene-5 { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+  .story-frame > #scene-5 { min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-start; }
 }
 
 .story5-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
