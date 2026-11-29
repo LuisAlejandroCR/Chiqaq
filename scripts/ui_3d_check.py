@@ -138,8 +138,6 @@ def run(browser, url: str, lang: str, w: int, h: int, cords_json: list, origin: 
     both = canvas.get_attribute("data-cords")
     check(f"compare event draws A and B [{tag}]", both == str(len(cords_json) + 10), str(both))
     check(f"aria-label names both khipus [{tag}]", "QU0504" in (canvas.get_attribute("aria-label") or ""))
-    # Console errors are judged before any screenshot: Playwright injects a stylesheet for screenshots that WebKit's CSP refuses.
-    console_logs = list(logs)
     page.screenshot(path=str(SHOTS / f"compare-{lang}-{w}.png"))
     page.evaluate(
         """(c) => document.dispatchEvent(new CustomEvent('chiqaq:compare', { detail: { a: { id: 'QU1001', cords: c }, b: null } }))""",
@@ -153,7 +151,9 @@ def run(browser, url: str, lang: str, w: int, h: int, cords_json: list, origin: 
     page.wait_for_timeout(300)
     sec.screenshot(path=str(SHOTS / f"khipu3d-{lang}-{w}.png"))
     check(f"no external requests beyond the pre-existing fonts [{tag}]", hosts <= PREEXISTING_HOSTS, str(sorted(hosts - PREEXISTING_HOSTS)))
-    check(f"console without errors [{tag}]", not console_logs, "; ".join(console_logs)[:200])
+    # Only the CSP refusal of the <style> that Playwright injects when capturing in WebKit is ignored; any other error counts.
+    real_logs = [m for m in logs if "Refused to apply a stylesheet" not in m and "Refused to apply inline style" not in m]
+    check(f"console without errors [{tag}]", not real_logs, "; ".join(real_logs)[:200])
     ctx.close()
 
     # animated context (no reduced motion): the page still loads without errors and the canvas stays drawn
