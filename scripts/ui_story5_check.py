@@ -15,6 +15,7 @@
 # Hardened 29-nov after the independent validation: the rail's orientation badge must be on screen (not only in the
 # DOM) while scene 5 is in view, in both modes; each source "i" opens its own note (aria-controls) holding a link; each
 # call to action reaches its destination; the 3D-cost item carries no figure; the device line says it is on its way.
+# The check jumps to the scene and confirms it is in view before measuring (same as scene 4).
 # Word rule approved on 29-nov: only tokens with a letter count; zero-width characters are word breaks; none may appear.
 from __future__ import annotations
 
@@ -70,8 +71,16 @@ def load(page, url, lang):
         page.wait_for_selector(SCENE, state="attached", timeout=20000)
     except Exception:
         pass
-    page.evaluate("document.querySelector('section#scene-5')?.scrollIntoView({block: 'start'})")
-    page.wait_for_timeout(1500)
+    page.evaluate("document.fonts && document.fonts.ready")
+    # Jump (not smooth-scroll) to the scene and confirm it is in view: a smooth scroll can stop midway in WebKit.
+    for _ in range(4):
+        page.evaluate("""() => { const s = document.querySelector('section#scene-5'); if (!s) return;
+          window.scrollTo({top: s.getBoundingClientRect().top + scrollY, behavior: 'instant'}); }""")
+        page.wait_for_timeout(700)
+        top = page.evaluate("() => document.querySelector('section#scene-5')?.getBoundingClientRect().top")
+        if top is not None and abs(top) < 40:
+            break
+    page.wait_for_timeout(900)
 
 
 def box(page, sel):
