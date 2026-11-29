@@ -444,6 +444,21 @@ control depends on this answer.
 the primary analysis of Amendment 1, Amendments 2 and 3 and Erratum 1 stand as written. The literal
 reading and R7 are reported next to them and never in their place.
 
+**E. How R7 reuses G3 and the score (added after R7 was run).** For speed, G3 and the score of R7
+run as copies (`g3_r7` and `score_record_r7` in `pipeline/exploratory/r7.py`) that never try a
+zero-sum segment as residual. Such a residual cannot lower the block difference, and the copies were
+tested equal to `rule.g3` and `score.score_record` on the whole corpus and with fuzzing.
+`pipeline/rule.py` and `pipeline/score.py` are not edited. The frozen specification (section 3 says
+they are reused) is not edited either; this paragraph records how they are reused.
+
+**F. Known limitation of the primary rule (no code change).** In `pipeline/rule.py`, the line
+`reach ^= 1 << total` of `_closest_split` treats a non-empty block whose sum is 0 as empty. For
+example, `g3([5, 0], {0})` returns `(False, None)` instead of a relative difference of 1. This never
+changes a verdict, since a difference of 1 is above the 10 % tolerance, but it can leave the `sum`
+component of the score as null where it would be 0. R7 inherits the behavior, and it matters more
+there, because reading `no_knots` as 0 creates more zero-sum segments. It is recorded here and not
+corrected, since `pipeline/rule.py` is fixed by Amendment 3.
+
 ## Errata
 
 **Erratum 1 (2026-11-28): the negative control reported in Amendment 1 was not computed under the null of section 6. Dated 2026-11-28 (America/Lima, UTC-5).**
