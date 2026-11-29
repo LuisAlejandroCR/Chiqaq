@@ -186,6 +186,33 @@
 .story-tl li::before { content: ''; position: absolute; left: -26px; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: var(--gold); border: 2px solid var(--surface); }
 .story-tl-year { display: block; font-family: var(--font-display); color: var(--ink); }
 .story-tl-src { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; color: var(--purple-ink); text-underline-offset: 3px; }
+/* ---- drawn illustration of each milestone (storyTimelineArt.ts): an 80 x 60 framed drawing left of the text ---- */
+.story-tl li { display: flex; align-items: flex-start; gap: 12px; }
+.story-tl-body { flex: 1; min-width: 0; }
+.story-tl-fig { flex: none; position: relative; width: 80px; height: 60px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 60%, var(--bg)); }
+.story-tl-fig.has-foot { height: auto; padding-bottom: 2px; }
+.story-tl-svg { display: block; width: 80px; height: 60px; fill: none; stroke-linecap: round; }
+.story-tl-svg .tla-main { stroke: var(--ink); stroke-width: 2.5; }
+.story-tl-svg .tla-cord { stroke: var(--ink-muted); stroke-width: 1.6; }
+.story-tl-svg .tla-wrap { stroke-width: 5; stroke-dasharray: 4 3; stroke-linecap: butt; }
+.story-tl-svg .tla-red { stroke: var(--signal); }
+.story-tl-svg .tla-gold { stroke: var(--gold); }
+.story-tl-svg .tla-indigo { stroke: var(--indigo); }
+.story-tl-svg .tla-knot { fill: var(--ink-muted); stroke: var(--surface); stroke-width: 1; }
+.story-tl-svg .tla-fill-red { fill: var(--signal); }
+.story-tl-svg .tla-fill-gold { fill: var(--gold); }
+.story-tl-svg .tla-dot { fill: var(--line); stroke: var(--ink-muted); stroke-width: 0.8; }
+.story-tl-svg .tla-tick { stroke: var(--ink-muted); stroke-width: 1.2; }
+.story-tl-svg .tla-book { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.story-tl-svg .tla-spine { stroke: var(--gold); stroke-width: 2; }
+.story-tl-svg .tla-text { stroke: var(--ink-muted); stroke-width: 1.4; }
+.story-tl-lab { position: absolute; left: 34px; font-size: 0.875rem; line-height: 1; color: var(--ink); }
+.story-tl-lab.is-100 { top: 7px; }
+.story-tl-lab.is-10 { top: 35px; }
+.story-tl-foot { display: flex; justify-content: space-around; font-size: 0.875rem; line-height: 1.2; }
+.tla-txt-gold { color: var(--gold); }
+.tla-txt-indigo { color: var(--indigo); }
+@media (max-width: 420px) { .story-tl li { gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .story-hist summary::before { transition: none; } }
 
 /* header: one row on a phone (brand, search, theme, flags), at most 112 px */

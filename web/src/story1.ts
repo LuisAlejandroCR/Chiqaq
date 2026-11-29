@@ -9,6 +9,7 @@ import { hintGuide, panel, rail } from './story';
 import { guideFigure } from './guide';
 import { hintTexts } from './reto';
 import { TIMELINE } from './timeline';
+import { milestoneArt } from './storyTimelineArt';
 import { mountStage } from './storyStage';
 import { BLOCK_LEFT, BLOCK_RIGHT, GOALS, KNOT_LEFT, KNOT_RIGHT, MOVER, ZOOM_STEP, handTotals, knotGoal, knotsDone, stepKnot, sumLine } from './storyModel';
 import type { Knots, Level, Step } from './storyModel';
@@ -54,20 +55,22 @@ function history(): HTMLElement {
   const sum = el('summary', undefined, t(k('story.hist')));
   const ol = el('ol', 'story-tl');
   ol.setAttribute('aria-label', t(k('story.hist.aria')));
-  for (const m of TIMELINE) {
+  TIMELINE.forEach((m, i) => {
     const li = el('li');
+    const body = el('div', 'story-tl-body');
     const ref = m.refs.find((r) => r.href && SAFE.test(r.href));
-    li.append(el('b', 'story-tl-year', m.year[lang]), document.createTextNode(` ${m.text[lang].replace(/\*/g, '')} `));
+    body.append(el('b', 'story-tl-year', m.year[lang]), document.createTextNode(` ${m.text[lang].replace(/\*/g, '')} `));
     if (ref?.href) {
       const a = el('a', 'story-tl-src', t('onboard.src'));
       a.href = ref.href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.title = ref.cite;
-      li.append(a);
+      body.append(a);
     }
+    li.append(milestoneArt(i), body);
     ol.append(li);
-  }
+  });
   ol.hidden = true; // closed: hidden from every reader until the summary opens it
   d.addEventListener('toggle', () => (ol.hidden = !d.open));
   d.append(sum, ol);
