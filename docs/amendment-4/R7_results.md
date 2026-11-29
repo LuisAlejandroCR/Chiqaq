@@ -9,6 +9,8 @@
 
 Records: 605.
 
+**Implementation note.** For speed, G3 and the score of R7 run as copies (`g3_r7`, `score_record_r7` in `pipeline/exploratory/r7.py`) that never try a zero-sum segment as residual. They were tested equal to `rule.g3` and `score.score_record` on the whole corpus and with fuzzing; `pipeline/rule.py` and `pipeline/score.py` are not edited. R7_spec.md section 3 says that the rule and the score are reused; this note records how, and the frozen specification is not edited.
+
 ## Baskets
 
 | Segmentation | Compatible | Not compatible | Not evaluable | Not evaluable reasons | Evaluable |
