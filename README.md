@@ -83,7 +83,9 @@ such there. The original text of the preregistration is not edited; changes are 
 
 - **The model is a modern reconstruction** that reordered cords. `QU1001` is the only positive
   control, so sensitivity is not independently demonstrated (PREREGISTRO.md section 7 and
-  Amendment 3 part C item 10).
+  Amendment 3 part C item 10). Other colonial transcriptions of khipu readings exist (Pärssinen and
+  Kiviharju 2004, 2010; studied as a corpus by Medrano 2021) and could supply further documentary
+  controls; none is used here.
 - **Asymmetry kept as recorded.** The model hypothesis expects 2,000 and 2,000; the cords add to
   2,000 and 1,880 (second local block 580, not 700). The rule is evaluated on the real sums
   (PREREGISTRO.md, Open issues 5).
@@ -146,6 +148,36 @@ pipeline and its tests (`pipeline/`, `tests/`), the web explorer (`web/`), the f
 - Benjamini, Y. and Hochberg, Y. (1995). Controlling the False Discovery Rate: A Practical and Powerful
   Approach to Multiple Testing. *Journal of the Royal Statistical Society: Series B* 57(1): 289-300.
   <https://doi.org/10.1111/j.2517-6161.1995.tb02031.x>. Multiple-testing correction.
+
+Sources of the Huánuco model and of the historical context shown in the web explorer:
+
+- Rojas, A. (2026, November 28). *Modelo Huánuco* [Video]. YouTube. <https://youtu.be/lzOsmjBCZ-4>.
+  Oral source of the model; at 01:27 it names the edition of the 1549 text that the model uses.
+- Mori, J. and Malpartida, H. (1967 [1549]). La visitación de los pueblos de los indios chupachos. In J. V. Murra
+  (ed.), *Visita de la provincia de León de Huánuco en 1562* (pp. 289-310). Universidad Nacional Hermilio Valdizán.
+  The 1549 inspection behind the model; no DOI, data taken from Ordóñez (2019).
+- Pärssinen, M. and Kiviharju, J. (2004). *Textos andinos: Corpus de textos khipu incaicos y coloniales*, Tomo I.
+  Instituto Iberoamericano de Finlandia; Universidad Complutense de Madrid. ISBN 952-5481-02-6.
+  <https://researchportal.helsinki.fi/en/publications/textos-andinos-corpus-de-textos-khipu-icaicos-y-coloniales-tomo-i/>.
+  Published edition of the 1549 text used by the model; document number and pages not yet checked in the volume.
+- Pärssinen, M. and Kiviharju, J. (2010). *Textos andinos*, Tomo II. Same publishers. ISBN 978-952-5481-13-6.
+  Document 36 (Canta, 1549), pp. 293-300: a parallel case, not the source of the model.
+- Medrano, M. (2021). Khipu Transcription Typologies: A Corpus-Based Study of the *Textos Andinos*. *Ethnohistory*
+  68(2): 311-341. <https://doi.org/10.1215/00141801-8801912>.
+- Ordóñez, C. J. (2019). Mit'a para el inca: conexiones entre la construcción del palacio de Huánuco Pampa y la
+  contribución de los grupos étnicos locales. *Estudios Atacameños* 62: 5-41.
+  <https://doi.org/10.22199/issn.0718-1043-2019-0001>.
+- Julien, C. J. (1988). How Inca Decimal Administration Worked. *Ethnohistory* 35(3): 257-279.
+  <https://doi.org/10.2307/481802>.
+- Urton, G. (2014). From Middle Horizon cord-keeping to the rise of Inka khipus in the central Andes. *Antiquity*
+  88(339): 205-221. <https://doi.org/10.1017/S0003598X00050316>.
+- Urton, G. and Brezine, C. J. (2005). Khipu Accounting in Ancient Peru. *Science* 309(5737): 1065-1067.
+  <https://doi.org/10.1126/science.1113426>.
+- Brokaw, G. (2013). La recepción del quipu en el siglo XVI. In M. Curatola and J. C. de la Puente Luna (eds.),
+  *El quipu colonial: estudios y materiales* (pp. 119-144). PUCP. <https://doi.org/10.18800/9786124146275.004>.
+- Ascher, M. and Ascher, R. (1981). *Code of the Quipu: A Study in Media, Mathematics, and Culture*. University of
+  Michigan Press. LCCN 80025409, <https://lccn.loc.gov/80025409>.
+- Hackatón Quipu 2026. Event rules and the Huánuco model challenge. <https://hackatonquipu.com/bases>.
 - Method references for the amendments, deviations and sensitivity analysis are listed in
   `PREREGISTRO.md` (section "Amendments", paragraph "References").
 
