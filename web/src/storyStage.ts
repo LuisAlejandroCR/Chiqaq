@@ -8,7 +8,7 @@
 // ones, round outlined beads for knots, a tie bead on the primary cord, an oval long knot (as in khipuCanvas.ts).
 import type { Rgb } from './types';
 import { colorStops, knotsFor } from './khipu3dMath';
-import { KNOT_LEFT, KNOT_RIGHT, MOVER, SELECT_Z, clampDrag, clampZoom, frontYaw, handValue, labelRows, lanes, laneSpacing, lean, levelOrders, nextOrder, panFor, pastDash, pendulum, restLane, shownValue, wheelZoom, ZOOM_STEP } from './storyModel';
+import { KNOT_LEFT, KNOT_RIGHT, MOVER, SELECT_Z, clampDrag, clampZoom, frontYaw, handValue, lanes, laneSpacing, lean, levelOrders, nextOrder, panFor, pastDash, pendulum, restLane, shownValue, wheelZoom, ZOOM_STEP } from './storyModel';
 import type { Knots, Level, Step } from './storyModel';
 
 export interface StageCord {
@@ -110,7 +110,9 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     ctx.fillStyle = c;
     return ctx.fillStyle === '#010203' && c !== '#010203' ? fallback : c;
   };
+  let sheets = -1; // stylesheets counted at the last color read: a new one (the stage CSS arriving late) triggers a re-read
   const readColors = (): void => {
+    sheets = document.styleSheets.length;
     const dark = document.documentElement.dataset.theme === 'dark';
     const bg = paintable(getComputedStyle(canvas).backgroundColor, '');
     col = {
@@ -213,7 +215,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
   function paint(now: number): void {
     if (!ctx) return;
     resize();
-    readColors(); // every frame: the stage stylesheet and the theme can arrive after the stage is mounted
+    if (document.styleSheets.length !== sheets) readColors(); // colors are read on load, on a new stylesheet and on a theme change, not every frame
     stepNow(now);
     ctx.clearRect(0, 0, W, H);
     labelMin = Infinity;
@@ -363,27 +365,41 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const bar = avoidBox();
     const under = (x0: number, x1: number, y0: number, y1: number): boolean => !!bar && x1 > bar.l && x0 < bar.r && y1 > bar.t && y0 < bar.b;
     const widths = labels.map((l) => ctx.measureText(l.text).width);
-    const rowH = Math.max(17 * Sz, lf * 1.25);
+    const rowH = Math.max(17 * Sz, lf * 1.45);
     const base = labels.length ? Math.max(...labels.map((l) => l.y)) : 0;
-    let rows = labelRows(labels.map((l, i) => ({ x: l.x, w: widths[i] })), 6 * Sz);
-    const yOf = (i: number): number => base + rows[i] * rowH;
-    const hitsBar = (i: number, y: number): boolean => under(labels[i].x - widths[i] / 2, labels[i].x + widths[i] / 2, y - lf, y + lf * 0.3);
-    let moved = false;
-    labels.forEach((l, i) => {
-      if (bar && hitsBar(i, yOf(i))) {
-        l.x = bar.l - widths[i] / 2 - 4 * dpr;
-        moved = true;
-      }
-    });
-    if (moved) rows = labelRows(labels.map((l, i) => ({ x: l.x, w: widths[i] })), 6 * Sz);
+    // every label is placed against all the ones already placed and the zoom buttons, so none overlaps another after a move;
+    // it keeps to its cord (a shift of at most 56 CSS px) and keeps a wide gap on its row, so two labels never read as one line
+    const gapX = Math.max(6 * Sz, lf * 1.6);
+    const maxShift = 56 * dpr;
+    const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const free = (x0: number, x1: number, y0: number, y1: number): boolean =>
+      x0 >= 2 && x1 <= W - 2 && !under(x0, x1, y0, y1) && placed.every((q) => x1 + gapX <= q.x0 || x0 >= q.x1 + gapX || y1 + 2 * dpr <= q.y0 || y0 >= q.y1 + 2 * dpr);
+    const shifts = [0];
+    for (let d = 8 * dpr; d <= maxShift; d += 8 * dpr) shifts.push(-d, d);
+    const ys: number[] = [];
+    for (let r = 0; r < 8; r++) ys.push(base + r * rowH);
+    for (let r = 1; r < 8; r++) ys.push(base - r * rowH);
+    const byX = labels.map((_, i) => i).sort((p, q) => labels[p].x - labels[q].x);
+    const spot = new Array<{ x: number; y: number }>(labels.length);
+    for (const i of byX) {
+      const w2 = widths[i] / 2;
+      const cx = Math.min(Math.max(labels[i].x, w2 + 2), W - w2 - 2);
+      const fits = (x: number, y: number): boolean => y + lf * 0.3 <= H && y - lf >= 0 && free(x - w2, x + w2, y - lf, y + lf * 0.3);
+      let got: { x: number; y: number } | null = null;
+      for (const y of ys) if (!got && fits(cx, y)) got = { x: cx, y };
+      for (const y of ys) for (const d of shifts) if (!got && fits(cx + d, y)) got = { x: cx + d, y };
+      if (bar && !got) for (const d of shifts) if (!got && fits(cx + d, bar.t - lf * 0.3 - 4 * dpr)) got = { x: cx + d, y: bar.t - lf * 0.3 - 4 * dpr };
+      if (!got) got = { x: cx, y: base + 8 * rowH };
+      spot[i] = got;
+      placed.push({ x0: got.x - w2, x1: got.x + w2, y0: got.y - lf, y1: got.y + lf * 0.3 });
+    }
     drawn = [];
     labels.forEach((l, i) => {
-      let y = yOf(i);
-      if (bar && hitsBar(i, y)) y = bar.t - lf * 0.3 - 4 * dpr;
+      const { x, y } = spot[i];
       ctx.globalAlpha = l.alpha;
       ctx.fillStyle = l.color;
-      ctx.fillText(l.text, l.x, y);
-      drawn.push({ text: l.text, x0: l.x - widths[i] / 2, x1: l.x + widths[i] / 2, y0: y - lf, y1: y + lf * 0.3, color: l.color });
+      ctx.fillText(l.text, x, y);
+      drawn.push({ text: l.text, x0: x - widths[i] / 2, x1: x + widths[i] / 2, y0: y - lf, y1: y + lf * 0.3, color: l.color });
     });
     ctx.globalAlpha = 1;
     for (const h of hints) {
@@ -599,6 +615,16 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     redraw();
   });
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const onScheme = (): void => {
+    readColors();
+    redraw();
+  };
+  scheme?.addEventListener?.('change', onScheme);
+  const onSheet = (e: Event): void => {
+    if (e.target instanceof HTMLLinkElement) onScheme();
+  };
+  document.addEventListener('load', onSheet, true);
   const vis = (): void => {
     if (!document.hidden) redraw();
   };
@@ -696,6 +722,8 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       cancelAnimationFrame(raf);
       ro.disconnect();
       mo.disconnect();
+      scheme?.removeEventListener?.('change', onScheme);
+      document.removeEventListener('load', onSheet, true);
       document.removeEventListener('visibilitychange', vis);
       canvas.removeEventListener('wheel', onWheel);
     },

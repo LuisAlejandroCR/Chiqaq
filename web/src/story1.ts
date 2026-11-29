@@ -410,6 +410,8 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
       right: tot.querySelector<HTMLElement>('[data-story-total="right"]') as HTMLElement,
     };
     function sync(): void {
+      const had = document.activeElement;
+      const knotFocus = had instanceof HTMLElement && knotsRow.contains(had);
       lvBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(level === i + 1)));
       game.hidden = level !== 1;
       knotsRow.hidden = level !== 1 || step !== 1;
@@ -420,8 +422,12 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
         s.count.textContent = `${knots[side]}/${goal[side]}`;
         s.minus.disabled = knots[side] <= 0;
         const full = knots[side] >= goal[side];
-        if (full && document.activeElement === s.plus) (side === 'left' ? sRight : sLeft).plus.focus({ preventScroll: true });
         s.plus.disabled = full;
+      }
+      // a knot button that just got disabled or hidden hands the focus on: to the other cord's '+', else to the step button
+      if (knotFocus && ((had as HTMLButtonElement).disabled || knotsRow.hidden)) {
+        const other = [sLeft.plus, sRight.plus].find((b) => b !== had && !b.disabled && !knotsRow.hidden);
+        (other ?? go).focus({ preventScroll: true });
       }
       items.forEach((li, i) => {
         li.classList.toggle('ok', i < step);
