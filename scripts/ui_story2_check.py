@@ -223,13 +223,40 @@ def run_case(browser, url, lang, w, h, tag):
         page.wait_for_timeout(900)
         q = probe(page)
         after = {c["order"]: c for c in q["cords"]}
-        fwd = all(abs(after[o]["z"] - before[o]["z"]) > 1 for o in ST)
-        still = all(abs(after[o]["z"] - before[o]["z"]) < 1 for o in LO)
+        # 29-nov: the stage may be the 2D khipu of the old chapter 1 (approved): a picked block is shown either by bringing
+        # its cords forward (z, 3D) or by emphasizing them (emph flag in the probe, 2D); only that block, lanes kept.
+        if all("emph" in after[o] for o in after):
+            fwd = all(after[o]["emph"] for o in ST)
+            still = not any(after[o]["emph"] for o in LO)
+        else:
+            fwd = all(abs(after[o]["z"] - before[o]["z"]) > 1 for o in ST)
+            still = all(abs(after[o]["z"] - before[o]["z"]) < 1 for o in LO)
         lanes = all(abs(after[o]["lane"] - before[o]["lane"]) < 1e-6 for o in after)
-        check(f"{tag} E4 picking the state block brings only its cords forward, lanes kept",
+        check(f"{tag} E4 picking the state block brings forward or emphasizes only its cords, lanes kept",
               q["picked"] == "st" and card.get_attribute("aria-pressed") == "true" and fwd and still and lanes)
         card.click()
         page.wait_for_timeout(500)
+
+    # E15 - 29-nov: like the old chapter 1, levels 1 and 2 label every group under the khipu with its sum (S1 spatial
+    # groups, S2 color runs), read here from the published fixture; the labels must be on screen.
+    try:
+        groups = json.loads(page.request.get(urljoin(url, "fixtures/QU1001.json")).text())["groups"]
+    except Exception:  # noqa: BLE001
+        groups = []
+    for lv, seg in (("1", "S1"), ("2", "S2")):
+        b = page.locator(f"{SCENE} [data-story2-level='{lv}']").first
+        if not b.count():
+            continue
+        b.click()
+        page.wait_for_timeout(900)
+        shown = page.evaluate("""(sel) => [...document.querySelectorAll(sel + ' [data-story-sum]')].filter(e => {
+            const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+            return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0.2; }).map(e => e.textContent.replace(/\\s/g, ''))""", SCENE)
+        want = [str(g["sum"]) for g in groups if g["seg"] == seg and g["sum"] is not None]
+        ok = bool(want) and all(any(re.search(r"(?<!\d)" + w + r"(?!\d)", s) for s in shown) for w in want)
+        check(f"{tag} E15 level {lv} labels each {seg} group with its sum under the khipu", ok, f"want={want} shown={shown[:8]}")
+    page.locator(f"{SCENE} [data-story2-level='1']").first.click()
+    page.wait_for_timeout(400)
 
     # E5 - source "i" on each card.
     srcs = page.locator(f"{SCENE} .story-src-i")
