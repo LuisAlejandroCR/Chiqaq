@@ -139,3 +139,39 @@ def test_negative_control_matches_r0_on_the_control(control_cords):
 
     job = (record_key("QU1001", 0), control_cords, 60)
     assert analyze_record_r7(job)["compat"] == analyze_record(job)["compat"]
+
+
+def test_g3_r7_equals_rule_g3_with_zero_segments():
+    import random
+
+    from pipeline.exploratory.r7 import g3_r7
+    from pipeline.rule import g3
+
+    rng = random.Random(1549)
+    for _ in range(400):
+        n = rng.randint(2, 12)
+        sums = [rng.choice([0, 0, 0, 1, 2, 5, 40, 80, 120, 300]) for _ in range(n)]
+        k = rng.randint(1, n - 1)
+        start = rng.randint(0, n - k)
+        stretch = set(range(start, start + k))
+        assert g3_r7(sums, stretch) == g3(sums, stretch)
+
+
+def test_score_record_r7_equals_score_record_on_zero_records(control_cords):
+    import random
+
+    from pipeline.exploratory.r7 import score_record_r7
+    from pipeline.score import score_record
+
+    rng = random.Random(40)
+    records = [control_cords, toy_cords(stretch_values=(0, 40, 0, 80, 0, 120), tail=240)]
+    for _ in range(60):
+        n = rng.randint(6, 14)
+        records.append(tuple(Cord(i + 1, rng.choice("XY"), rng.choice([0, 0, 0, 40, 80, 7]), i // 3 + 1)
+                             for i in range(n)))
+    for cords in records:
+        for r in range(5):
+            perm = permute_cords(cords, stream(record_key("T", len(cords)), N0, r))
+            ev = evaluate_r7(perm)
+            for seg, v in (("S1", ev.s1), ("S2", ev.s2)):
+                assert score_record_r7(perm, seg, verdict=v) == score_record(perm, seg, verdict=v)

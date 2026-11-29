@@ -1,21 +1,23 @@
 # r7.py: exploratory variant R7 of Amendment 4 (docs/amendment-4/R7_spec.md): cords without knots read
 # as 0, and G2 counted over the non-zero values of a stretch with at least 3 of them (else not_evaluable,
-# near_empty_stretch). Reuses the primary rule helpers, loader, nulls, score and statistics without editing them.
+# near_empty_stretch). Reuses the primary rule helpers, loader, nulls, score and statistics without editing them;
+# G3 and the score run through exact, faster copies (g3_r7, score_record_r7) tested equal to the primary ones.
 import hashlib
 import json
 import multiprocessing
 import sqlite3
 import sys
 from fractions import Fraction
+from itertools import combinations
 from pathlib import Path
 
 from .. import CONTROL_FIXTURE, PINNED_SHA256, ROOT
 from ..analysis import CHUNK, Q, SEGMENTATIONS, is_evaluable, merge_chunks, summarize_null, verdict_of
 from ..load import Cord, Record, cords_from_view, load_records
 from ..nulls import N0, N2, N_REPLICATES, SEED, permute_cords, permute_values, record_key, stream
-from ..rule import (COMPATIBLE, G2_MIN, MIN_CORDS, NOT_COMPATIBLE, NOT_EVALUABLE, R0, UNIT, Evaluation, Verdict,
-                    alternating_windows, color_g1_possible, g3, runs)
-from ..score import score_record
+from ..rule import (BLOCK_TOL, COMPATIBLE, G2_MIN, MIN_CORDS, NOT_COMPATIBLE, NOT_EVALUABLE, R0, RESIDUAL_CAP, UNIT,
+                    Evaluation, Verdict, _closest_split, alternating_windows, color_g1_possible, runs)
+from ..score import COLOR_CAP, Score, _count_pairs, alternating_run
 from ..stats import clopper_pearson
 
 NEAR_EMPTY = "near_empty_stretch"
@@ -74,6 +76,84 @@ def g2_r7(values, minimum=G2_MIN):
     return Fraction(sum(v % UNIT == 0 for v in nonzero), len(nonzero)) >= minimum
 
 
+def g3_r7(sums, stretch, tol=BLOCK_TOL):
+    """rule.g3 (free split) with zero-sum segments never tried as residual. Same result as rule.g3: a zero
+    segment left in the free split adds nothing to either block and only widens the choice of a non-empty
+    block A, so removing it as residual can never lower the difference. Needed for speed only: records read
+    with no_knots = 0 can hold dozens of zero-sum segments, and rule.g3 tries every pair of them."""
+    total = sum(sums)
+    fixed = sum(sums[i] for i in stretch)
+    others = [i for i in range(len(sums)) if i not in stretch]
+    small = [i for i in others if sums[i] != 0 and RESIDUAL_CAP * total >= sums[i]]
+    options = [()] + [(i,) for i in small]
+    options += [p for p in combinations(small, 2) if RESIDUAL_CAP * total >= sums[p[0]] + sums[p[1]]]
+    best = None
+    for res in options:
+        free = [sums[i] for i in others if i not in res]
+        if not free:
+            continue
+        diff = _closest_split(free, fixed)
+        if diff is None:
+            continue
+        larger = Fraction(fixed + sum(free) + diff) / 2
+        rel = Fraction(diff) / larger if larger else Fraction(0)
+        if best is None or rel < best:
+            best = rel
+    return (best is not None and best <= tol), best
+
+
+def _window_score_r7(cords, seg, s1g, s2g, segments, w, structure_ok, color_comp, values_ok):
+    """score._window_score (R0 spec) with g3_r7 in place of rule.g3; every component is defined as in section 6."""
+    a, b = s2g[w][0], s2g[w + R0.groups - 1][1]
+    vals = [cords[i].value for i in range(a, b + 1)]
+    rnd = None
+    if None not in vals:
+        rnd = Fraction(sum(v % UNIT == 0 for v in vals), len(vals))
+    sum_comp = None
+    if values_ok and segments is not None:
+        sums = [sum(cords[i].value for i in range(x, y + 1)) for x, y in segments]
+        stretch = {k for k, (x, y) in enumerate(segments) if (x >= a and y <= b if seg == "S2" else x <= b and y >= a)}
+        _, best = g3_r7(sums, stretch, R0.block_tol)
+        sum_comp = None if best is None else 1 - best
+    structure = None
+    if structure_ok:
+        c1 = {x for x, _ in s1g if a < x <= b}
+        c2 = {x for x, _ in s2g if a < x <= b}
+        union = c1 | c2
+        structure = Fraction(len(c1 & c2), len(union)) if union else None
+    return Score(sum_comp, structure, color_comp, rnd, (a, b))
+
+
+def score_record_r7(cords, seg, verdict=None):
+    """score.score_record (R0 spec) with g3_r7; the same result, tested against score.score_record."""
+    cords = tuple(cords)
+    colors = [c.color for c in cords]
+    s2g = runs(colors)
+    s1g = runs([c.group_id for c in cords])
+    codes = [colors[a] for a, _ in s2g]
+    color_comp = Fraction(min(alternating_run(codes), COLOR_CAP), COLOR_CAP) if codes else None
+    windows = [] if (None in colors or not codes) else alternating_windows(codes, R0.groups)
+    ids_ok = all(c.group_id is not None for c in cords)
+    values_ok = all(c.value is not None for c in cords)
+    segments = s2g if seg == "S2" else (s1g if ids_ok else None)
+    if verdict is not None and verdict.status == COMPATIBLE and verdict.window is not None:
+        windows = [verdict.window[0]]
+    best = None
+    for w in windows:
+        sc = _window_score_r7(cords, seg, s1g, s2g, segments, w, ids_ok, color_comp, values_ok)
+        if best is None or sc.statistic > best[0].statistic:
+            best = (sc, w)
+    if best is None:
+        return Score(None, None, color_comp, None, None)
+    sc, w = best
+    a, b = sc.window
+    in_group = 0
+    for x, y in s2g:
+        in_group += _count_pairs([cords[i].value for i in range(x, y + 1)], 2)
+    stretch_vals = [cords[i].value for i in range(a, b + 1)]
+    return Score(sc.sum, sc.structure, sc.color, sc.round, sc.window, in_group, _count_pairs(stretch_vals, 10))
+
+
 def _passing_windows_r7(cords, s2g, windows, segments, stretch_of):
     """As rule._passing_windows with the R7 G2: ({window: block difference}, some window near-empty)."""
     sums = [sum(cords[i].value for i in range(a, b + 1)) for a, b in segments]
@@ -86,7 +166,7 @@ def _passing_windows_r7(cords, s2g, windows, segments, stretch_of):
             continue
         if not ok:
             continue
-        ok3, diff = g3(sums, stretch_of(a, b), R0.block_tol, R0.contiguous)
+        ok3, diff = g3_r7(sums, stretch_of(a, b), R0.block_tol)
         if ok3:
             passing[w] = diff
     return passing, near
@@ -156,7 +236,7 @@ def analyze_record_r7(job):
     lo, hi = (job[3], job[4]) if len(job) > 3 else (0, n)
     obs = evaluate_r7(cords)
     segs = [s for s in SEGMENTATIONS if is_evaluable(obs, s)]
-    scores = {s: score_record(cords, s, verdict=verdict_of(obs, s)) for s in segs}
+    scores = {s: score_record_r7(cords, s, verdict=verdict_of(obs, s)) for s in segs}
     stats = {s: [] for s in segs}
     compat = {s: bytearray(hi - lo) for s in SEGMENTATIONS}
     for r in range(lo, hi):
@@ -165,14 +245,14 @@ def analyze_record_r7(job):
         for s in SEGMENTATIONS:
             compat[s][r - lo] = verdict_of(ev, s).status == COMPATIBLE
         for s in segs:
-            stats[s].append(score_record(perm, s, verdict=verdict_of(ev, s)).statistic)
+            stats[s].append(score_record_r7(perm, s, verdict=verdict_of(ev, s)).statistic)
     hard = {s: [] for s in segs}
     if segs:
         for r in range(lo, hi):
             perm = permute_values(cords, stream(key, N2, r))
             ev = evaluate_r7(perm)
             for s in segs:
-                hard[s].append(score_record(perm, s, verdict=verdict_of(ev, s)).statistic)
+                hard[s].append(score_record_r7(perm, s, verdict=verdict_of(ev, s)).statistic)
     return {"key": key, "evaluation": obs, "scores": scores, "stats": stats, "hard": hard,
             "compat": {s: bytes(v) for s, v in compat.items()}}
 
