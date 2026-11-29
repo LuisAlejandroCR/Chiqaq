@@ -16,9 +16,10 @@ export const EN = {
   'hist.timeline': 'Timeline and sources',
   'hist.corpus': 'Corpus of transcriptions of Inka and colonial khipus.',
   // How is it read? (the others are read.* of the core dictionary)
+  'read.emptyNote': 'Note on empty cords',
   'read.left': 'Reading always goes from the left.',
   'read.group': 'The group rules over color.',
-  'read.order': 'What determines the function is the order.',
+  'read.order': 'The order determines the function.',
   'read.stepsIntro': 'Construction steps of a khipu:',
   'read.steps': 'material selection, spinning, dyeing, twisting, cord, ordering, color, knot and mark.',
   // the journey says where each step leads
@@ -45,9 +46,10 @@ export const ES: Record<keyof typeof EN, string> = {
     'El modelo público QU1001 (Huánuco), una reconstrucción moderna que reordenó cuerdas, las reparte en dos bloques: {l} (estatal) y {r} (local). La hipótesis esperaba {l} en ambos; las cuerdas suman {r}.',
   'hist.timeline': 'Línea de tiempo y fuentes',
   'hist.corpus': 'Corpus de transcripciones de khipus incaicos y coloniales.',
+  'read.emptyNote': 'Nota sobre las cuerdas vacías',
   'read.left': 'La lectura va siempre desde la izquierda.',
   'read.group': 'El grupo manda sobre el color.',
-  'read.order': 'Lo que determina la función es el orden.',
+  'read.order': 'El orden determina la función.',
   'read.stepsIntro': 'Pasos constructivos de un khipu:',
   'read.steps': 'selección de material, hilado, teñido, torcido, cordón, ordenamiento, color, nudo y marca.',
   'journey.learn.sub': 'Aquí: qué es un khipu y cómo se lee',

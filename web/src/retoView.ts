@@ -251,7 +251,7 @@ function readPanel(view: KhipuView): HTMLElement {
   cards.push(cardOf(el('p', undefined, t('read.p1')), sourceFold(DECIMAL_REF)));
   cards.push(cardOf(el('p', undefined, t('read.single'))));
   const kinds = el('ul', 'knot-list');
-  for (const k of ['read.long', 'read.eight', 'read.empty'] as Key[]) kinds.append(el('li', undefined, t(k)));
+  for (const k of ['read.long', 'read.eight'] as Key[]) kinds.append(el('li', undefined, t(k)));
   const guide = el('p', 'more-row');
   guide.append(document.createTextNode(t('read.moreIn')), extLink(t('read.more'), 'https://www.khipufieldguide.com/guidebook/KhipuSigns.html'));
   cards.push(cardOf(kinds, sourceFold(guide)));
@@ -263,6 +263,10 @@ function readPanel(view: KhipuView): HTMLElement {
   cards.push(cardOf(ideas, orgCite()));
   cards.push(cardOf(el('p', undefined, `${t('read.stepsIntro')} ${t('read.steps')}`), orgCite()));
   box.append(buildStepper(cards).root);
+  // "empty is not zero" stays out of the card sequence (its text is unchanged): it sits in a closed note under the cards
+  const note = el('details', 'card-src read-note');
+  note.append(el('summary', undefined, t('read.emptyNote')), el('p', undefined, t('read.empty')));
+  box.append(note);
   return box;
 }
 

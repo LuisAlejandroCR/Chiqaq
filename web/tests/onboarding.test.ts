@@ -10,7 +10,7 @@ import type { Key } from '../src/i18n';
 const LANGS = ['es', 'en'] as const;
 const w = (l: 'es' | 'en', ...keys: Key[]): number => wordCount(keys.map((k) => DICT[l][k]).join(' '));
 // counter "n de N" (3 words), Previous, Next, the "Source" fold (1) and the timeline summary (up to 5)
-const CHROME = 3 + 2 + 1 + 5;
+const CHROME = 3 + 2 + 1 + 5 + 4;
 
 describe('stepIndex', () => {
   it('moves one card and stays inside the range', () => {
@@ -27,7 +27,7 @@ describe('card word budgets (criterion U1: at most 50 visible words)', () => {
     ['hist.c.model'],
     ['read.p1'],
     ['read.single'],
-    ['read.long', 'read.eight', 'read.empty'],
+    ['read.long', 'read.eight'],
     ['read.blocks'],
     ['read.left', 'read.group', 'read.order', 'onboard.cite'],
     ['read.stepsIntro', 'read.steps', 'onboard.cite'],
