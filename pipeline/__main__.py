@@ -97,6 +97,13 @@ def sensitivity(args):
     return 0
 
 
+def exploratory_r7(args):
+    """Amendment 4: exploratory variant R7 (docs/amendment-4/R7_spec.md), into <out>/r7/. Not part of `run`."""
+    from .exploratory.r7 import main as run_r7_cli
+
+    return run_r7_cli(args)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -113,6 +120,12 @@ def main(argv=None):
     p_sens.add_argument("--workers", type=int, default=None)
     p_sens.add_argument("--replicates", type=int, default=N_REPLICATES)
     p_sens.set_defaults(func=sensitivity)
+    p_r7 = sub.add_parser("exploratory-r7", help="Amendment 4: exploratory variant R7, no_knots = 0 (reads the corpus in --data)")
+    p_r7.add_argument("--data", type=type(DATA_DIR), default=DATA_DIR)
+    p_r7.add_argument("--out", type=type(OUT_DIR), required=True, help="output directory, outside the repository")
+    p_r7.add_argument("--workers", type=int, default=None)
+    p_r7.add_argument("--replicates", type=int, default=N_REPLICATES)
+    p_r7.set_defaults(func=exploratory_r7)
     args = parser.parse_args(argv)
     return args.func(args)
 

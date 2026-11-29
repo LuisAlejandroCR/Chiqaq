@@ -1,10 +1,11 @@
 # download.py: fetches the Medium database and the Ascher color table from the pinned commit
-# into data/ and verifies each file against SHA256SUMS. Idempotent; fails on any hash mismatch.
+# into data/ and verifies each file against SHA256SUMS and the SHA-256 values pinned in the repo.
+# Idempotent; fails on any hash mismatch.
 import hashlib
 import urllib.request
 from pathlib import Path
 
-from . import DATA_DIR, SOURCE_BASE_URL
+from . import DATA_DIR, PINNED_SHA256, SOURCE_BASE_URL
 
 SUMS_NAME = "SHA256SUMS"
 FILES = ("medium/quipus.sqlite", "large/csv/okr_ascher_color_dc.csv")
@@ -41,7 +42,7 @@ def _fetch(url, dest, timeout=120):
     return part
 
 
-def download(data_dir=DATA_DIR, base_url=SOURCE_BASE_URL, files=FILES):
+def download(data_dir=DATA_DIR, base_url=SOURCE_BASE_URL, files=FILES, pinned=PINNED_SHA256):
     """Download what is missing, verify everything, return {path: sha256}. Raises HashMismatch."""
     data_dir = Path(data_dir)
     sums_part = _fetch(f"{base_url}/{SUMS_NAME}", data_dir / SUMS_NAME)
@@ -51,6 +52,10 @@ def download(data_dir=DATA_DIR, base_url=SOURCE_BASE_URL, files=FILES):
     for rel in files:
         if rel not in sums:
             raise HashMismatch(f"{rel}: not listed in {SUMS_NAME}")
+        if rel not in pinned:
+            raise HashMismatch(f"{rel}: no pinned SHA-256 in the repo")
+        if sums[rel] != pinned[rel]:
+            raise HashMismatch(f"{rel}: {SUMS_NAME} says {sums[rel]}, pinned {pinned[rel]}")
         dest = data_dir / rel
         if dest.exists() and sha256_of(dest) == sums[rel]:
             verified[rel] = sums[rel]
