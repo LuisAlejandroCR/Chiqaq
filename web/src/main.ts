@@ -26,6 +26,7 @@ import { buildScene3 } from './story3';
 import { buildScene4, loadScene4 } from './story4';
 import { buildScene5 } from './story5';
 import { initTerms } from './terms';
+import { initStoryReveal } from './storyReveal';
 
 initTheme();
 
@@ -55,6 +56,7 @@ async function build(): Promise<void> {
   buildScene4(scene4);
   buildScene5(get('scene-5'), corpus);
   initTerms();
+  initStoryReveal();
   anchors.model = model;
   wake();
 }

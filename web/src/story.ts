@@ -69,10 +69,11 @@ export function guide(question: string, line: string, lineId?: string, lineOpen 
   return g;
 }
 
-/** A panel of the scene; `kind` is the CSS hook (play, challenge) and `label` its accessible name. */
+/** A panel of the scene; `kind` is the CSS hook (play, challenge) and `label` its accessible name; it appears on scroll ([data-reveal]). */
 export function panel(kind: string, label: string): HTMLElement {
   const p = el('section', `story-panel story-panel--${kind}`);
   p.setAttribute('aria-label', label);
+  p.dataset.reveal = ''; // appears when it enters the screen (storyReveal.ts)
   return p;
 }
 
