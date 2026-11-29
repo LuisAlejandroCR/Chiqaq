@@ -247,6 +247,8 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     };
     const Sz = S * zoom;
     const shown = items.filter((c) => c.alpha > 0.05);
+    // the primary cord and the dashed line, kept for the label placement: a label is not set over them either
+    const guides: { pts: [number, number][]; m: number }[] = [];
     if (shown.length) {
       const xs = shown.map((c) => c.lane);
       const a = P(Math.min(...xs) - 30, 0, 0);
@@ -258,6 +260,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       ctx.moveTo(a[0], a[1]);
       ctx.lineTo(b[0], b[1]);
       ctx.stroke();
+      guides.push({ pts: [[a[0], a[1]], [b[0], b[1]]], m: 2.5 * Sz });
     }
     if (level === 1) {
       const d0 = P(0, -10, 0);
@@ -270,6 +273,7 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
       ctx.lineTo(d1[0], d1[1]);
       ctx.stroke();
       ctx.setLineDash([]);
+      guides.push({ pts: [[d0[0], d0[1]], [d1[0], d1[1]]], m: Sz / 2 });
     }
     const len = level === 3 ? 110 : 140;
     const order = shown.map((c) => ({ c, d: P(c.x, 60, c.zNow)[2] })).sort((p, q) => q.d - p.d);
@@ -399,17 +403,19 @@ export function mountStage(canvas: HTMLCanvasElement, status: HTMLElement, cords
     const free = (x0: number, x1: number, y0: number, y1: number): boolean =>
       inside(x0, x1, y0, y1) && !under(x0, x1, y0, y1) && placed.every((q) => overlap(q, x0, x1, y0, y1) === 0);
     // the drawn cords as polylines (device px): a label box should not be crossed by any of them, its own cord above all
-    const lines = shown.filter((c) => c.alpha > 0.5 && c.pts.length > 1).map((c) => c.pts);
+    // (the cords, then the primary cord and the dashed line, each with its half width as extra margin)
+    const lines = [...shown.filter((c) => c.alpha > 0.5 && c.pts.length > 1).map((c) => ({ pts: c.pts, m: 0 })), ...guides];
     const crossed = (x0: number, x1: number, y0: number, y1: number): boolean => {
-      const m = 2 * dpr;
-      const hitBox = (x: number, y: number): boolean => x >= x0 - m && x <= x1 + m && y >= y0 - m && y <= y1 + m;
-      for (const pts of lines)
+      for (const { pts, m: half } of lines) {
+        const m = 2 * dpr + half;
+        const hitBox = (x: number, y: number): boolean => x >= x0 - m && x <= x1 + m && y >= y0 - m && y <= y1 + m;
         for (let i = 1; i < pts.length; i++) {
           const [ax, ay] = pts[i - 1];
           const [bx, by] = pts[i];
           const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (2 * dpr)));
           for (let s = 0; s <= n; s++) if (hitBox(ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n)) return true;
         }
+      }
       return false;
     };
     const shifts = [0];
