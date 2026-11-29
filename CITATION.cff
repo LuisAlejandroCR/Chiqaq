@@ -92,7 +92,7 @@ references:
     year: 2026
     medium: "YouTube"
     url: "https://youtu.be/lzOsmjBCZ-4"
-    notes: "Talk at the Hackatón Quipu 2026 (54:10). Oral source of the Huánuco model; at 01:27 it names the edition of the 1549 text that the model uses."
+    notes: "Talk at the Hackatón Quipu 2026 (54:10). Oral source of the Huánuco model; at 01:27 it names the published version of the 1549 text that the model uses. Uploaded to the event organizers' YouTube channel."
   - type: generic
     title: "La visitación de los pueblos de los indios chupachos"
     authors:
@@ -124,7 +124,7 @@ references:
       name: "Instituto Iberoamericano de Finlandia; Universidad Complutense de Madrid"
     isbn: "9525481026"
     url: "https://researchportal.helsinki.fi/en/publications/textos-andinos-corpus-de-textos-khipu-icaicos-y-coloniales-tomo-i/"
-    notes: "Published edition of the 1549 text used by the model (per the talk above). Document number and pages not yet checked in the volume."
+    notes: "The talk above (01:27) names Pärssinen's published version of the 1549 text as the one the model uses. Document number and pages not yet checked in the volume."
   - type: book
     title: "Textos andinos: Corpus de textos khipu incaicos y coloniales. Tomo II"
     authors:

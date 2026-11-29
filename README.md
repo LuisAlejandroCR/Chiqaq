@@ -148,18 +148,22 @@ pipeline and its tests (`pipeline/`, `tests/`), the web explorer (`web/`), the f
 - Benjamini, Y. and Hochberg, Y. (1995). Controlling the False Discovery Rate: A Practical and Powerful
   Approach to Multiple Testing. *Journal of the Royal Statistical Society: Series B* 57(1): 289-300.
   <https://doi.org/10.1111/j.2517-6161.1995.tb02031.x>. Multiple-testing correction.
+- Method references for the amendments, deviations and sensitivity analysis are listed in
+  `PREREGISTRO.md` (section "Amendments", paragraph "References").
 
 Sources of the Huánuco model and of the historical context shown in the web explorer:
 
 - Rojas, A. (2026, November 28). *Modelo Huánuco* [Video]. YouTube. <https://youtu.be/lzOsmjBCZ-4>.
-  Oral source of the model; at 01:27 it names the edition of the 1549 text that the model uses.
+  Oral source of the model; at 01:27 it names Pärssinen's published version of the 1549 text as the one used.
 - Mori, J. and Malpartida, H. (1967 [1549]). La visitación de los pueblos de los indios chupachos. In J. V. Murra
   (ed.), *Visita de la provincia de León de Huánuco en 1562* (pp. 289-310). Universidad Nacional Hermilio Valdizán.
   The 1549 inspection behind the model; no DOI, data taken from Ordóñez (2019).
 - Pärssinen, M. and Kiviharju, J. (2004). *Textos andinos: Corpus de textos khipu incaicos y coloniales*, Tomo I.
-  Instituto Iberoamericano de Finlandia; Universidad Complutense de Madrid. ISBN 952-5481-02-6.
+  Acta Ibero-americana Fennica, Series Hispano-americana 6. Instituto Iberoamericano de Finlandia; Universidad
+  Complutense de Madrid. ISBN 952-5481-02-6.
   <https://researchportal.helsinki.fi/en/publications/textos-andinos-corpus-de-textos-khipu-icaicos-y-coloniales-tomo-i/>.
-  Published edition of the 1549 text used by the model; document number and pages not yet checked in the volume.
+  The talk (Rojas 2026, 01:27) names Pärssinen's published version of the 1549 text as the one the model uses;
+  document number and pages not yet checked in the volume.
 - Pärssinen, M. and Kiviharju, J. (2010). *Textos andinos*, Tomo II. Same publishers. ISBN 978-952-5481-13-6.
   Document 36 (Canta, 1549), pp. 293-300: a parallel case, not the source of the model.
 - Medrano, M. (2021). Khipu Transcription Typologies: A Corpus-Based Study of the *Textos Andinos*. *Ethnohistory*
@@ -178,8 +182,6 @@ Sources of the Huánuco model and of the historical context shown in the web exp
 - Ascher, M. and Ascher, R. (1981). *Code of the Quipu: A Study in Media, Mathematics, and Culture*. University of
   Michigan Press. LCCN 80025409, <https://lccn.loc.gov/80025409>.
 - Hackatón Quipu 2026. Event rules and the Huánuco model challenge. <https://hackatonquipu.com/bases>.
-- Method references for the amendments, deviations and sensitivity analysis are listed in
-  `PREREGISTRO.md` (section "Amendments", paragraph "References").
 
 Machine-readable citation: [`CITATION.cff`](CITATION.cff). Summary for agents: [`llms.txt`](https://chiqaq.pages.dev/llms.txt).
 
