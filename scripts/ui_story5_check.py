@@ -243,6 +243,11 @@ def run_case(browser, url, lang, w, h, tag):
               and fmt(6.1, lang, 1) in fd and fmt(10.2, lang, 1) in fd, "")
         cb = box(page, f"{SCENE} [data-story-colab]")
         check(f"{tag} H5 Colab chip visible, >= 44 px", bool(cb) and cb["height"] >= 44)
+        hrefs = page.locator(f"{SCENE} [data-story-colab] a").evaluate_all("as => as.map(a => a.href)")
+        check(f"{tag} H5b Colab chip links the public notebook (Colab and .ipynb)",
+              "https://colab.research.google.com/github/LuisAlejandroCR/Chiqaq/blob/main/notebooks/validacion.ipynb" in hrefs and any(h.endswith("/notebooks/validacion.ipynb") and "github.com" in h for h in hrefs), str(hrefs))
+        cbt = page.locator(f"{SCENE} [data-story-colab]").first.inner_text()
+        check(f"{tag} H5c no 'available when the repository is public' text", "sea público" not in cbt and "is public" not in cbt)
         gl = page.locator(f"{SCENE} details[data-story-glossary]").first
         if gl.count():
             closed = gl.get_attribute("open") is None

@@ -220,7 +220,7 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
   const chip = el('div', 'story5-colab');
   chip.dataset.storyColab = '';
   if (COLAB_ENABLED) {
-    chip.append(link('Colab', COLAB_URL), document.createTextNode(' · '), link('.ipynb', IPYNB_URL));
+    chip.append(link(t(k('story5.colab.run')), COLAB_URL), document.createTextNode(' · '), link('.ipynb', IPYNB_URL));
   } else {
     chip.append(el('b', undefined, t(k('story5.colab'))), el('span', undefined, t(k('story5.colab.off'))));
   }
