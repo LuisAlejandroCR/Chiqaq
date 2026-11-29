@@ -22,9 +22,23 @@
 # check jumps to the scene and confirms it is in view before measuring.
 # Words: sentences (>= 3 words) hidden in .sr-only count when their container is on screen; zero-width characters count as
 # word breaks.
+# Round 2 B (29-nov, ui/story-scenes34), G10-G16:
+#   button[data-story4-hand="1|100"]  - shuffle QU1001 by hand once or 100 times (mode chance); [data-story4-mine] counts them
+#   window.__chiqaqStage4.mine        - {n, ge, bins, beads, perms, scores}: perms = the cord orders shuffled by hand (the last
+#                                       ones, up to 200), scores = their S2 statistic; the check recomputes every listed score
+#                                       with the pipeline itself (pipeline.rule.evaluate + pipeline.score.score_record on the
+#                                       N0 permutation of data/compare/QU1001.json), so the counter cannot be decorative
+#   [data-story4-level="4"]           - level 4, the benchmark table [data-bench-table] of the 605 corpus khipus (QU1001 is
+#                                       the model, never a row): input[data-bench-q], button[data-bench-filter=all|<status>]
+#                                       (aria-pressed, with the index count), tr[data-bench-row][data-key][data-status] with
+#                                       [data-bench-score] and [data-bench-vs], [data-bench-count], button[data-bench-page=prev|next],
+#                                       10 rows a page; a row (button[data-bench-open]) opens level 3 for that khipu against QU1001
+#   button[data-story-data]           - "Ver datos": off = no [data-story-sum] on screen, on = the bins of the current mode
+#   Words of G16 follow the brief: only tokens with letters count, measured with the table open.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import re
 import sys
@@ -32,6 +46,14 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+try:
+    from pipeline.load import Cord
+    from pipeline.rule import evaluate
+    from pipeline.score import score_record
+except Exception:  # noqa: BLE001
+    Cord = evaluate = score_record = None
 
 SHOTS = Path(r"C:\Users\Unknown Booty\Documents\Projects\Claude\ui-shots\story\escena4")
 LOCALES = {"es": "es-PE", "en": "en-US"}
@@ -126,6 +148,227 @@ def fetch_data(page, url):
                 ge_model=sum(1 for e in ev if e["S2"]["observed"] >= model["null"]["observed"]),
                 chosen_obs=chosen["S2"]["null"]["observed"], chosen_p=chosen["S2"]["null"]["p"], band=(lo, hi),
                 model_score=model["score"], chosen_score=chosen["S2"]["score"])
+    corp = [e for e in idx if e["id"] != "QU1001"]
+    DATA.update(corpus=corp, model_cords=g("data/compare/QU1001.json")["cords"],
+                counts={st: sum(1 for e in corp if e["S2"]["status"] == st) for st in ("compatible", "not_compatible", "not_evaluable")})
+
+
+def py_stat(order):
+    """S2 statistic of QU1001 with its cords in `order` (an N0 permutation: color and value move, the S1 group id of each
+    position stays), computed by the pipeline itself."""
+    cs = DATA["model_cords"]
+    if Cord is None or sorted(order) != list(range(len(cs))):
+        return None
+    perm = tuple(Cord(cs[i]["order"], cs[j]["color"], cs[j]["value"], cs[i]["group_s1"]) for i, j in enumerate(order))
+    ev = evaluate(perm)
+    return score_record(perm, "S2", verdict=ev.s2).statistic
+
+
+def letter_words(page, sel):
+    """Like words(), but only tokens with a letter count (the brief's rule for the new, foldable content)."""
+    return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return 9999;
+      const split = (s) => s.replace(/[\\u200b\\u200c\\u200d\\u2060\\ufeff]/g, ' ').split(/\\s+/).filter(x => /\\p{L}/u.test(x));
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n = 0, node;
+      while ((node = w.nextNode())) { const e = node.parentElement; if (!e) continue;
+        if (e.closest('canvas,[hidden],[aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+        const srEl = e.closest('.sr-only, .visually-hidden');
+        if (srEl) { const k = split(node.textContent).length; if (k >= 3) n += k; continue; }
+        if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width === 0 || r.height === 0) continue;
+        n += split(node.textContent).length; }
+      return n; }""", sel)
+
+
+def mine(page):
+    return page.evaluate("() => { const m = window.__chiqaqStage4 && window.__chiqaqStage4.mine; return m ? JSON.parse(JSON.stringify(m)) : null; }")
+
+
+def ints(s):
+    return [int(x) for x in re.findall(r"\d+", s.replace(".", "").replace(",", ""))]
+
+
+def run_hand(page, lang, tag):
+    """G10-G12 - shuffle by hand: once and 100 times, the counter and the beads are the real S2 statistic of each shuffle."""
+    one = page.locator(f"{SCENE} button[data-story4-hand='1']").first
+    hundred = page.locator(f"{SCENE} button[data-story4-hand='100']").first
+    b1 = one.bounding_box() if one.count() and one.is_visible() else None
+    b2 = hundred.bounding_box() if hundred.count() and hundred.is_visible() else None
+    check(f"{tag} G10 'shuffle once' and 'shuffle 100' visible in mode chance, >= 44 px",
+          bool(b1 and b2) and b1["height"] >= 44 and b2["height"] >= 44 and b1["width"] >= 44 and b2["width"] >= 44)
+    if not (b1 and b2):
+        return
+    m0 = mine(page) or {}
+    one.click()
+    page.wait_for_timeout(900)
+    m1 = mine(page) or {}
+    hundred.click()
+    page.wait_for_timeout(2500)
+    m2 = mine(page) or {}
+    n0 = m0.get("n", 0)
+    obs = DATA["model_obs"]
+    perms, scores = m2.get("perms") or [], m2.get("scores") or []
+    py = [py_stat(o) for o in perms]
+    same = len(py) == len(scores) and len(py) > 0 and all(a is not None and abs(a - b) < 1e-9 for a, b in zip(py, scores))
+    check(f"{tag} G11 every shuffle by hand is a real N0 shuffle of QU1001 scored by the pipeline's own rule",
+          m1.get("n") == n0 + 1 and m2.get("n") == n0 + 101 and len(perms) == min(200, m2.get("n", 0)) and same
+          and len(set(round(x, 9) for x in scores)) >= 2,
+          f"n={n0}->{m1.get('n')}->{m2.get('n')} perms={len(perms)} same={same} distinct={len(set(round(x, 9) for x in scores))}")
+    ge = sum(1 for x in scores if x >= obs)
+    whole = len(perms) == m2.get("n")
+    bins = [0] * 20
+    for x in scores:
+        bins[min(19, int(x * 20 + 1e-9))] += 1
+    check(f"{tag} G11 'as good as or better than the model' = shuffles at or above {obs:.4f}",
+          whole and m2.get("ge") == ge and m2.get("bins") == bins, f"ge={m2.get('ge')} want={ge} bins_ok={m2.get('bins') == bins}")
+    say = text(page, f"{SCENE} [data-story4-mine]")
+    nums = ints(say)
+    word = {"es": re.compile(r"Tus mezclas.*iguales o mejores que el modelo", re.I | re.S),
+            "en": re.compile(r"Your shuffles.*as good as or better than the model", re.I | re.S)}[lang]
+    check(f"{tag} G11 counter says 'your shuffles: N, as good or better: M' with the probe's figures",
+          bool(word.search(say)) and m2.get("n") in nums and m2.get("ge") in nums, say[:120])
+    p = probe(page) or {}
+    check(f"{tag} G12 your beads are drawn on top of the histogram and the published bins stay as they are",
+          (m2.get("beads") or 0) >= 1 and sum(m2.get("bins") or []) == m2.get("n")
+          and p.get("shown") == 1000 and p.get("bins") == DATA["model_bins"],
+          f"beads={m2.get('beads')} shown={p.get('shown')}")
+
+
+def run_table(page, lang, w, tag):
+    """G13-G16 - level 4: the benchmark table of the 605 khipus, its filter and search, and a row opening part by part."""
+    l4 = page.locator(f"{SCENE} [data-story4-level='4']").first
+    if not l4.count():
+        check(f"{tag} G13 level 4 (the table) exists", False)
+        return
+    l4.click()
+    page.wait_for_timeout(700)
+    tb = page.locator(f"{SCENE} [data-bench-table]").first
+    rows = page.locator(f"{SCENE} tr[data-bench-row]")
+    corp = DATA["corpus"]
+    n_all = len(corp)
+    cnt = text(page, f"{SCENE} [data-bench-count]")
+    keys = [rows.nth(i).get_attribute("data-key") for i in range(rows.count()) if rows.nth(i).is_visible()]
+    check(f"{tag} G13 the table lists the {n_all} corpus khipus, 10 a page, never QU1001",
+          tb.count() > 0 and tb.is_visible() and len(keys) == 10 and str(n_all) in cnt and "QU1001" not in keys
+          and l4.get_attribute("aria-pressed") == "true", f"rows={len(keys)} count='{cnt}'")
+    chips = {}
+    for st in ("all", "compatible", "not_compatible", "not_evaluable"):
+        c = page.locator(f"{SCENE} button[data-bench-filter='{st}']").first
+        chips[st] = ints(c.inner_text()) if c.count() else []
+    want = {"all": n_all, **DATA["counts"]}
+    check(f"{tag} G13 the filter chips carry the counts of index.json", all(want[k] in chips[k] for k in want), f"{chips} vs {want}")
+    # the cells: score and the difference to the model, with the language's decimal mark
+    by = {(e["id"] if not e["kh"] else f"{e['id']}-{e['kh']}"): e for e in corp}
+    cells_ok = True
+    for i in range(min(10, rows.count())):
+        r = rows.nth(i)
+        e = by.get(r.get_attribute("data-key"))
+        if not e:
+            cells_ok = False
+            continue
+        o = e["S2"]["observed"]
+        sc = r.locator("[data-bench-score]").first.inner_text()
+        vs = r.locator("[data-bench-vs]").first.inner_text().replace("−", "-")
+        if o is None:
+            cells_ok = cells_ok and not re.search(r"\d", sc) and not re.search(r"\d", vs)
+        else:
+            d = o - DATA["model_obs"]
+            cells_ok = cells_ok and fmt(o, lang) in sc and fmt(abs(d), lang) in vs and (("-" in vs) == (d < 0 and fmt(abs(d), lang) != fmt(0, lang)))
+        cells_ok = cells_ok and r.get_attribute("data-status") == e["S2"]["status"]
+    check(f"{tag} G13 Puntaje and 'vs QU1001' read from index.json (S2), ES comma", cells_ok)
+    nxt = page.locator(f"{SCENE} button[data-bench-page='next']").first
+    if nxt.count():
+        nxt.click()
+        page.wait_for_timeout(300)
+        k2 = [rows.nth(i).get_attribute("data-key") for i in range(rows.count()) if rows.nth(i).is_visible()]
+        check(f"{tag} G13 next page shows the next 10", len(k2) == 10 and not set(k2) & set(keys), str(k2[:2]))
+    else:
+        check(f"{tag} G13 pager exists", False)
+    flt = page.locator(f"{SCENE} button[data-bench-filter='not_evaluable']").first
+    flt.click()
+    page.wait_for_timeout(300)
+    sts = [rows.nth(i).get_attribute("data-status") for i in range(rows.count()) if rows.nth(i).is_visible()]
+    cnt = text(page, f"{SCENE} [data-bench-count]")
+    check(f"{tag} G14 filter 'no evaluable' leaves only those ({DATA['counts']['not_evaluable']})",
+          flt.get_attribute("aria-pressed") == "true" and len(sts) == 10 and set(sts) == {"not_evaluable"}
+          and str(DATA["counts"]["not_evaluable"]) in cnt, f"{sorted(set(sts))} '{cnt}'")
+    most = letter_words(page, SCENE)
+    page.locator(f"{SCENE} button[data-bench-filter='all']").first.click()
+    page.wait_for_timeout(200)
+    q = page.locator(f"{SCENE} input[data-bench-q]").first
+    if q.count():
+        q.fill("qu 0504")
+        page.wait_for_timeout(500)
+        k3 = [rows.nth(i).get_attribute("data-key") for i in range(rows.count()) if rows.nth(i).is_visible()]
+        check(f"{tag} G14 search 'qu 0504' finds QU0504-KH0519", "QU0504-KH0519" in k3, str(k3))
+        most = max(most, letter_words(page, SCENE))
+        q.fill("")
+        page.wait_for_timeout(300)
+        most = max(most, letter_words(page, SCENE))
+    else:
+        check(f"{tag} G14 search field exists", False)
+    check(f"{tag} G16 words with letters in scene 4 <= {MAX_WORDS} with the table open", most <= MAX_WORDS, f"words={most}")
+    check(f"{tag} G16 no text below 16 px, targets >= 44 px, no overlap, no horizontal scroll with the table open",
+          small_text(page, SCENE) == [] and small_targets(page, SCENE) == [] and overlaps(page, SCENE) == []
+          and page.evaluate("document.documentElement.scrollWidth") <= w,
+          str(small_text(page, SCENE) + small_targets(page, SCENE) + overlaps(page, SCENE)))
+    # G15 - a row opens the part-by-part comparison with QU1001 (keyboard): an evaluable one and a not evaluable one
+    for st in ("not_compatible", "not_evaluable"):
+        page.locator(f"{SCENE} button[data-bench-filter='{st}']").first.click()
+        page.wait_for_timeout(300)
+        row = rows.first
+        key = row.get_attribute("data-key")
+        e = by.get(key)
+        opener = row.locator("button[data-bench-open]").first
+        if not opener.count():
+            check(f"{tag} G15 row opener exists", False)
+            break
+        opener.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(1500)
+        l3 = page.locator(f"{SCENE} [data-story4-level='3']").first
+        parts = page.locator(f"{SCENE} [data-part]")
+        okp = parts.count() == 4 and l3.get_attribute("aria-pressed") == "true" and parts.first.is_visible()
+        sc = e["S2"]["score"] if e else None
+        for i in range(parts.count()):
+            k = parts.nth(i).get_attribute("data-part")
+            t = parts.nth(i).inner_text()
+            for v in ((sc or {}).get(k), DATA["model_score"].get(k)):
+                okp = okp and ((v is None and re.search(r"no aplica|not applicable", t, re.I)) or (v is not None and fmt(v, lang) in t))
+            okp = okp and (e is not None and e["id"] in t)
+        ch = (probe(page) or {}).get("chosen")
+        okc = (ch is None) if st == "not_evaluable" else (bool(ch) and ch.get("id") == key)
+        check(f"{tag} G15 row {key} ({st}) opens part by part against QU1001", bool(okp) and okc, f"chosen={ch}")
+        page.locator(f"{SCENE} [data-story4-level='4']").first.click()
+        page.wait_for_timeout(300)
+    page.locator(f"{SCENE} button[data-bench-filter='all']").first.click()
+    # back to the khipu the scene starts with, so the rest of the case measures what it always measured
+    pick = page.locator(f"{SCENE} input[data-story4-pick]").first
+    pick.fill("QU0504")
+    page.locator(f"{SCENE} button[data-story4-go]").first.click()
+    page.wait_for_timeout(1000)
+
+
+def run_data(page, tag):
+    """G17 - "Ver datos": off = no data rows on screen (only the image), on = the bins of the current mode, off again hides them."""
+    def vis():
+        return page.evaluate("""() => [...document.querySelectorAll('section#scene-4 [data-story-sum]')].filter(e => {
+          const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]'); }).map(e => e.textContent)""")
+    tg = page.locator(f"{SCENE} button[data-story-data]").first
+    if not tg.count():
+        check(f"{tag} G17 'Ver datos' exists", False)
+        return
+    off0 = vis()
+    tg.click()
+    page.wait_for_timeout(300)
+    on = vis()
+    tot = sum((ints(x) or [0])[-1] for x in on)
+    p = probe(page) or {}
+    tg.click()
+    page.wait_for_timeout(300)
+    off1 = vis()
+    check(f"{tag} G17 'Ver datos' off shows no data, on shows the {sum(p.get('bins') or [])} of the bins drawn, off hides them",
+          off0 == [] and len(on) > 0 and tot == sum(p.get("bins") or [-1]) and off1 == [] and tg.get_attribute("aria-pressed") == "false",
+          f"rows={len(on)} total={tot} bins={sum(p.get('bins') or [])}")
 
 
 def fmt(x, lang, nd=2):
@@ -216,6 +459,7 @@ def run_case(browser, url, lang, w, h, tag):
               fmt(DATA["model_p"], lang) in st or fmt(DATA["model_p"], lang, 4) in st, fmt(DATA["model_p"], lang))
     else:
         check(f"{tag} G3 shuffle button visible", False)
+    run_hand(page, lang, tag)
 
     # G4 - mode bench: the same axis turns into the 455, the model line, the chosen khipu and its own chance band.
     if mb.count():
@@ -276,6 +520,10 @@ def run_case(browser, url, lang, w, h, tag):
             page.wait_for_timeout(300)
         else:
             check(f"{tag} G5 level 3 exists", False)
+        run_table(page, lang, w, tag)
+        page.locator(f"{SCENE} [data-story4-level='1']").first.click()
+        page.wait_for_timeout(300)
+        run_data(page, tag)
 
     # G6 - sources, Colab chip, the way on.
     srcs = page.locator(f"{SCENE} .story-src-i")
