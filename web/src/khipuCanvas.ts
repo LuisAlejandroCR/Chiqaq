@@ -3,15 +3,17 @@
 import type { KhipuView, Rgb } from './types';
 import { Rope, windAt } from './physics';
 import { readoutText } from './model';
-import { highlightBox, selectedCord } from './highlight';
+import { cordEmphasis, selectedCord } from './highlight';
 import { t } from './i18n';
 import { cssVar, easeIO, el, reduced, reducedMotionQuery } from './util';
+import './khipu.css';
 
 const N_POINTS = 10;
 const MARGIN = 28;
 const TOP = 16;
 const GAP_PX = 30;
 const LEVELS = { th: 0.2, h: 0.4, t: 0.58, u: 0.78 };
+const DIM_ALPHA = 0.3;
 let uidCounter = 0;
 
 interface Palette {
@@ -39,6 +41,8 @@ export interface KhipuCanvasOptions {
   gapBoundaries?: number[]; // cord indexes (0-based) after which a spatial gap may open
   minCell?: number;
   extraBottom?: number; // blank track space below the canvas, used by SVG overlays
+  showReadout?: boolean; // false leaves the value strip out of the page (chapter 4 explains no touch interaction)
+  ariaLabel?: string; // replaces the default accessible name of the canvas
 }
 
 export class KhipuCanvas {
@@ -79,6 +83,13 @@ export class KhipuCanvas {
   private lastFrameW = 0;
   private lastScroll: number | null = null;
   private cordAlpha = 1;
+  private actFrom: number[] = [];
+  private actTo: number[] = [];
+  private actT0 = 0;
+  private actDur = 0;
+  private nowDraw = 0;
+  private selIdx = -1;
+  private tag: HTMLElement;
 
   constructor(
     parent: HTMLElement,
@@ -94,6 +105,9 @@ export class KhipuCanvas {
     this.readout = el('div', 'khipu-readout mono', readoutText(view, null));
     this.readout.setAttribute('aria-live', 'polite');
     this.readout.setAttribute('aria-atomic', 'true');
+    this.tag = el('span', 'khipu-tag mono');
+    this.tag.setAttribute('aria-hidden', 'true');
+    this.tag.hidden = true;
     this.list = el('ul', 'sr-only');
     this.list.setAttribute('role', 'listbox');
     this.list.id = `${this.uid}-list`;
@@ -107,14 +121,16 @@ export class KhipuCanvas {
     this.canvas.tabIndex = 0;
     this.canvas.setAttribute('role', 'application');
     this.canvas.setAttribute('aria-roledescription', 'khipu');
-    this.canvas.setAttribute(
-      'aria-label',
-      t('canvas.aria', { label: opts.label, n: view.cords.length }),
-    );
+    this.canvas.setAttribute('aria-label', opts.ariaLabel ?? t('canvas.aria', { label: opts.label, n: view.cords.length }));
+    this.canvas.setAttribute('data-active-cords', String(view.cords.length));
+    this.canvas.setAttribute('data-order', this.slotOf.join(','));
+    this.canvas.setAttribute('data-fading', '0');
     this.canvas.setAttribute('aria-owns', this.list.id);
-    this.track.append(this.canvas);
+    this.track.append(this.canvas, this.tag);
     this.frame.append(this.track);
-    this.wrap.append(this.frame, this.readout, this.list);
+    this.wrap.append(this.frame);
+    if (opts.showReadout !== false) this.wrap.append(this.readout);
+    this.wrap.append(this.list);
     parent.append(this.wrap);
     this.ctx = this.canvas.getContext('2d')!;
     this.readPalette();
@@ -149,6 +165,7 @@ export class KhipuCanvas {
       this.tweens[i] = { from: cur, to: this.baseX(next[i]), t0: now, dur: reduced() ? 0 : ms };
     });
     this.slotOf = next;
+    this.canvas.setAttribute('data-order', next.join(','));
     this.hover = -1; // cords move under a resting pointer: drop the stale pointer selection, the keyboard one follows its cord by id
     this.syncSelection(false);
     this.invalidate();
@@ -167,6 +184,25 @@ export class KhipuCanvas {
   setDim(orders: Set<number> | null): void {
     this.dim = orders;
     this.invalidate();
+  }
+  /** Reading level: cords whose order is in `orders` stay at full alpha, the others fade; null restores every cord. */
+  setActive(orders: Set<number> | null, ms: number): void {
+    const now = performance.now();
+    this.actFrom = this.view.cords.map((_, i) => this.actValue(i, now));
+    this.actTo = this.view.cords.map((c) => (orders === null || orders.has(c.order) ? 1 : DIM_ALPHA));
+    this.actT0 = now;
+    this.actDur = reduced() ? 0 : ms;
+    const on = this.view.cords.filter((c) => orders === null || orders.has(c.order));
+    this.canvas.setAttribute('data-active-cords', String(on.length));
+    this.canvas.setAttribute('data-active-orders', on.map((c) => c.order).join(','));
+    this.canvas.setAttribute('data-fading', this.actDur > 0 ? '1' : '0');
+    this.invalidate();
+  }
+  private actValue(i: number, now: number): number {
+    if (this.actTo.length === 0) return 1;
+    if (this.actDur <= 0) return this.actTo[i];
+    const k = Math.min(1, (now - this.actT0) / this.actDur);
+    return this.actFrom[i] + (this.actTo[i] - this.actFrom[i]) * easeIO(k);
   }
   /** Current anchor x of cord i in track pixels. */
   anchorX(i: number): number {
@@ -307,9 +343,15 @@ export class KhipuCanvas {
       this.acc = 0;
       if (reduced()) this.simulateStatic();
     }
+    if (this.actDur > 0 && now - this.actT0 >= this.actDur) {
+      this.actDur = 0;
+      this.canvas.setAttribute('data-fading', '0');
+    }
     this.draw();
     const animating =
-      this.tweens.some((t) => t.dur > 0 && now - t.t0 < t.dur) || (this.gapDur > 0 && now - this.gapT0 < this.gapDur);
+      this.tweens.some((t) => t.dur > 0 && now - t.t0 < t.dur) ||
+      (this.gapDur > 0 && now - this.gapT0 < this.gapDur) ||
+      this.actDur > 0;
     if (running || animating) this.raf = requestAnimationFrame(this.frameFn);
   };
 
@@ -399,19 +441,30 @@ export class KhipuCanvas {
     ctx.moveTo(8, TOP - 2);
     ctx.lineTo(this.w - 8, TOP - 2);
     ctx.stroke();
+    this.nowDraw = performance.now();
+    this.selIdx = selectedCord(this.hover, this.focusIdx);
     if (this.cordAlpha > 0.003) {
-      for (let i = 0; i < this.ropes.length; i++) this.paintCord(this.dense(this.ropes[i]), i, this.cordAlpha, true);
+      for (let i = 0; i < this.ropes.length; i++) if (i !== this.selIdx) this.paintCord(this.dense(this.ropes[i]), i, this.cordAlpha, true);
+      if (this.selIdx >= 0) this.paintCord(this.dense(this.ropes[this.selIdx]), this.selIdx, this.cordAlpha, true);
     }
     ctx.globalAlpha = 1;
-    const sel = selectedCord(this.hover, this.focusIdx);
-    if (sel >= 0) {
-      const b = highlightBox(this.ropes[sel].x[0], this.cell, this.h);
-      ctx.strokeStyle = this.pal.signal;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(b.x, b.y, b.w, b.h);
-    }
+    this.placeTag();
   }
 
+
+  /** The value label of the selected cord: a DOM chip near the cord's end (never drawn on the canvas, never a full-height box). */
+  private placeTag(): void {
+    const sel = this.selIdx;
+    if (sel < 0 || this.cordAlpha <= 0.003) {
+      this.tag.hidden = true;
+      return;
+    }
+    const r = this.ropes[sel];
+    const x = Math.max(24, Math.min(this.w - 24, r.x[r.n - 1]));
+    this.tag.hidden = false;
+    this.tag.style.left = `${x}px`;
+    this.tag.style.top = `${this.h - 46}px`;
+  }
 
   /** Public: paints cord i along an external polyline on another 2D context (the scroll spine). */
   paintOn(ctx: CanvasRenderingContext2D, rx: ArrayLike<number>, ry: ArrayLike<number>, n: number, i: number, alpha: number, width?: number): void {
@@ -450,10 +503,21 @@ export class KhipuCanvas {
     const c = this.view.cords[i];
     const cols = this.colors(i);
     const dimmed = withState && this.dim !== null && !this.dim.has(c.order);
-    const base = (dimmed ? 0.3 : 1) * mul;
-    const active = withState && (i === this.hover || i === this.focusIdx);
+    const emph = withState ? cordEmphasis(i, this.selIdx, (dimmed ? DIM_ALPHA : 1) * this.actValue(i, this.nowDraw)) : { alpha: 1, extra: 0 };
+    const base = emph.alpha * mul;
+    const active = emph.extra > 0;
     ctx.globalAlpha = base;
-    const w = active ? cw + 1 : cw;
+    const w = cw + emph.extra;
+    if (active) {
+      // halo in the selection color, hugging the cord: the selection never leaves the cord's own strip
+      ctx.strokeStyle = this.pal.signal;
+      ctx.globalAlpha = base;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = w + 5;
+      this.poly(pts, 0, pts.length);
+      ctx.lineCap = 'butt';
+      ctx.globalAlpha = base;
+    }
     const light = cols.some((k) => (0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2]) / 255 > 0.82);
     if (c.value === null) {
       ctx.setLineDash([0.1, 7]);
@@ -481,7 +545,7 @@ export class KhipuCanvas {
       }
     }
     const k0 = cols[0];
-    this.dot(pts[0].x, pts[0].y, 3.6, k0 ? this.rgb(k0) : inkMuted);
+    this.dot(pts[0].x, pts[0].y, active ? 5 : 3.6, k0 ? this.rgb(k0) : inkMuted);
     if (c.value !== null) this.locke(pts, c.value, cols);
     ctx.globalAlpha = 1;
   }
@@ -658,6 +722,14 @@ export class KhipuCanvas {
   private syncSelection(announce: boolean): void {
     const sel = selectedCord(this.hover, this.focusIdx);
     this.showTip(sel, announce);
+    this.selIdx = sel;
+    if (sel >= 0) {
+      const c = this.view.cords[sel];
+      this.tag.textContent = c.value === null ? t('cord.empty') : String(c.value);
+      this.canvas.setAttribute('data-selected-index', String(sel));
+    } else {
+      this.canvas.removeAttribute('data-selected-index');
+    }
     if (sel >= 0) this.canvas.setAttribute('aria-activedescendant', `${this.uid}-o${sel}`);
     else this.canvas.removeAttribute('aria-activedescendant');
     this.list.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === sel)));

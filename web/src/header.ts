@@ -1,4 +1,4 @@
-// header.ts: fixed top bar: brand, the progress cord (one knot per chapter), search, Real|Shuffled toggle and theme switch.
+// header.ts: fixed top bar: brand, the progress cord (one knot per chapter), search, theme switch and language selector.
 import type { KhipuView } from './types';
 import { el, svg, reduced } from './util';
 import { clamp01, lerp, onScroll, state as scrollState, wake } from './scroll';
@@ -11,9 +11,6 @@ import { applyTheme, otherTheme, readSavedTheme, resolveTheme, saveTheme } from 
 import type { Theme } from './theme';
 
 export const CHAPTERS = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((id, i) => ({ id, title: t(`ch${i}.title` as Key) }));
-
-export type Mode = 'real' | 'shuffled';
-export let mode: Mode = 'real';
 
 function store(): Storage | null {
   try {
@@ -220,25 +217,6 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     hideTimer = window.setTimeout(() => (msg.hidden = true), 6000);
   });
 
-  const seg = el('div', 'seg');
-  seg.setAttribute('role', 'group');
-  seg.setAttribute('aria-label', t('seg.cordOrder'));
-  const mk = (label: string, m: Mode): HTMLButtonElement => {
-    const b = el('button', undefined, label);
-    b.type = 'button';
-    b.addEventListener('click', () => {
-      mode = m;
-      seg.querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-pressed', String((i === 0) === (m === 'real'))));
-      document.dispatchEvent(new CustomEvent('modechange', { detail: m }));
-    });
-    return b;
-  };
-  const bReal = mk(t('mode.real'), 'real');
-  const bShuf = mk(t('mode.shuffled'), 'shuffled');
-  bReal.setAttribute('aria-pressed', 'true');
-  bShuf.setAttribute('aria-pressed', 'false');
-  seg.append(bReal, bShuf);
-
   // theme switch: one icon button (moon to go dark, sun to go light); the new theme spreads from the button as a circle
   const themeBtn = el('button', 'iconbtn theme-btn');
   themeBtn.type = 'button';
@@ -284,6 +262,6 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     lang.append(b);
   });
 
-  controls.append(search, sToggle, seg, themeBtn, lang);
+  controls.append(search, sToggle, themeBtn, lang);
   host.append(brand, prog, controls);
 }

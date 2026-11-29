@@ -1,13 +1,12 @@
 // five.ts: chapter 5, "The five": five ranked candidates side by side, the sixth a little apart, and a reading panel with the score components.
 import type { Corpus, Cord, KhipuView } from './types';
 import { beadStack, cordX, drawMini } from './mini';
-import { mode as currentMode } from './header';
 import { isModel } from './model';
 import { shown } from './states';
 import { anchors } from './anchors';
 import { buildVerdict } from './verdict';
 import { clamp01, onScroll, smooth, state as scr, wake } from './scroll';
-import { countTo, easeIO, easeOut, el, fixed, fmtP, mulberry32, reduced, shuffled, svg } from './util';
+import { countTo, easeIO, easeOut, el, fixed, fmtP, reduced, svg } from './util';
 import { t } from './i18n';
 import type { Key } from './i18n';
 
@@ -103,24 +102,6 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
   panel.setAttribute('aria-live', 'polite');
   host.append(panel);
 
-  let shuffleOn = currentMode === 'shuffled';
-  let cordEls: SVGGElement[] = [];
-  let bracketEls: SVGElement[] = [];
-  let perm: number[] = [];
-  let nCords = 0;
-  let geo = { w: 0, h: 0, padX: 20 };
-  const applyShuffle = (): void => {
-    cordEls.forEach((g, i) => {
-      const dx = shuffleOn ? cordX(perm[i], nCords, geo) - cordX(i, nCords, geo) : 0;
-      g.style.transform = `translateX(${dx}px)`;
-    });
-    bracketEls.forEach((b) => b.classList.toggle('faint', shuffleOn));
-  };
-  document.addEventListener('modechange', (e) => {
-    shuffleOn = (e as CustomEvent<string>).detail === 'shuffled';
-    applyShuffle();
-  });
-
   const show = (v: KhipuView, origin: HTMLElement | null = null): void => {
     [...cards, ...refCards].forEach((c) => {
       if (c.btn.getAttribute('aria-pressed') !== null) c.btn.setAttribute('aria-pressed', String(c.view === v));
@@ -134,20 +115,13 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
     const left = el('div', 'rd-khipu');
     const frame = el('div', 'rd-frame');
     const n = v.cords.length;
-    nCords = n;
     const W = Math.max(520, n * 24 + 24);
     const H = 210;
-    geo = { w: W, h: H, padX: 20 };
+    const geo = { w: W, h: H, padX: 20 };
     const art = drawMini(v, { w: W, h: H, cordW: 3, top: 10, padX: 20 });
-    perm = shuffled(
-      v.cords.map((_, i) => i),
-      mulberry32(1549),
-    );
-    cordEls = art.cords;
     const useSeg = v.groups.some((g) => g.seg === 'S2') ? 'S2' : 'S1';
     const idx = (order: number): number => v.cords.findIndex((c) => c.order === order);
     const sums: { t: SVGTextElement; value: number }[] = [];
-    bracketEls = [];
     art.el.setAttribute('viewBox', `0 0 ${W} ${H + 58}`);
     const segGroups = v.groups.filter((g) => g.seg === useSeg);
     segGroups.forEach((g) => {
@@ -162,7 +136,6 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
       if (g.sum !== null) sums.push({ t: tx, value: g.sum });
       bg.append(tx);
       art.el.append(bg);
-      bracketEls.push(bg);
     });
     art.el.setAttribute('class', 'mini big');
     art.el.setAttribute('width', String(W));
@@ -217,7 +190,6 @@ export function buildFive(host: HTMLElement, views: KhipuView[], corpus: Corpus 
     body.append(right);
     rd.append(body);
     panel.replaceChildren(rd);
-    applyShuffle();
 
     // entrance: the bars grow with the scroll (see the scroll block below), the sums count up to their real values,
     // and when a card was picked its khipu flies from the card into the panel
