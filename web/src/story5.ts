@@ -1,0 +1,341 @@
+// story5.ts: scene 5 ("Go on", what it means and how it was computed), the last scene of the storytelling. A switch with two modes:
+// "What it means" (the whole approved reading, the closest khipu that is not a finding, four open problems with their source "i",
+// three calls to action and the open-code line) and "How it was computed" (the data path with its records, the four equal weights,
+// the findings, the Colab chip and the A-Z glossary, folded). Figures come from corpus.json, methodCore.ts and the PREREGISTRO.md
+// stamp. It also keeps the shared rail on step 5 (the guide's own line and hints) while the scene is in view.
+import type { Corpus } from './types';
+import { el } from './util';
+import { fixed, fmtInt, getLang, t } from './i18n';
+import type { Key } from './i18n';
+import { hintGuide, panel } from './story';
+import { BOUNDS, CONTROL, DOI, OKR_MISSING, closestParts, doiUrl, pct, preregUrl } from './methodCore';
+import { COLAB_ENABLED, COLAB_URL, IPYNB_URL } from './colab';
+import { GLOSSARY } from './glossary';
+import { MODES, WEIGHTS, exploreHref, glossaryAZ, pipeline, scene5Active, weightPct } from './story5Model';
+import type { Mode5 } from './story5Model';
+
+const k = (s: string): Key => s as Key;
+const BASE = import.meta.env.BASE_URL;
+const POSITIVE_P = 0.3; // QU1001 against its own shuffles (PREREGISTRO.md, Amendment 3 C; the same figure method.ts quotes)
+
+function link(text: string, href: string): HTMLAnchorElement {
+  const a = el('a', undefined, text);
+  a.href = href;
+  if (/^https?:/.test(href) || href.endsWith('.json')) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
+  return a;
+}
+
+const jsonLink = (): HTMLAnchorElement => link('corpus.json', `${BASE}data/corpus.json`);
+const preLink = (label: string, anchor: string): HTMLAnchorElement => link(label, preregUrl(anchor));
+
+/** Text with {slots} filled by nodes (links) or strings. */
+function fill(tag: 'p' | 'span', cls: string, text: string, slots: Record<string, Node | string>): HTMLElement {
+  const p = el(tag, cls);
+  for (const part of text.split(/(\{\w+\})/)) {
+    const m = /^\{(\w+)\}$/.exec(part);
+    if (m && m[1] in slots) {
+      const v = slots[m[1]];
+      p.append(typeof v === 'string' ? document.createTextNode(v) : v);
+    } else if (part) p.append(document.createTextNode(part));
+  }
+  return p;
+}
+
+let noteId = 0;
+/** A source "i": a 22 px circle in a 44 px touch area (aria-expanded) that opens one short note with its links. */
+function sourceI(note: HTMLElement): HTMLButtonElement {
+  note.id = `story5-note-${++noteId}`;
+  const b = el('button', 'story-src story-src-i');
+  b.type = 'button';
+  b.setAttribute('aria-label', t(k('story5.src.aria')));
+  b.setAttribute('aria-expanded', 'false');
+  b.setAttribute('aria-controls', note.id);
+  const dot = el('span', undefined, 'i');
+  dot.setAttribute('aria-hidden', 'true');
+  b.append(dot);
+  note.hidden = true;
+  b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    note.hidden = !open;
+  });
+  return b;
+}
+
+/** A card with its source "i" at the top right and its note under the content. */
+function card(cls: string, body: Node[], note: HTMLElement): HTMLElement {
+  const c = el('div', `story5-card ${cls}`);
+  c.append(...body, sourceI(note), note);
+  return c;
+}
+
+export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  host.setAttribute('aria-label', t(k('story5.aria')));
+  // the last scene of the frame: scene 4 (built on its own) goes after scene 3, so it lands before this one
+  const frame = document.getElementById('scene-1')?.closest('.story-frame');
+  if (frame) frame.append(host);
+  else (document.getElementById('scene-4') ?? document.getElementById('scene-3'))?.after(host);
+  const stamp = __PREREG__;
+  const e = CONTROL.erratum;
+  const lim = pct(CONTROL.limit, 0);
+  const s1 = pct(e.s1.rate);
+  const s2 = pct(e.s2.rate);
+  const n = corpus ? fmtInt(corpus.records) : '';
+
+  // ---- the switch ----
+  const sw = el('div', 'story5-switch');
+  sw.setAttribute('role', 'group');
+  sw.setAttribute('aria-label', t(k('story5.modes.aria')));
+  const modeBtns = MODES.map((m, i) => {
+    const b = el('button', 'story-level story5-mode');
+    b.type = 'button';
+    b.dataset.story5Mode = m;
+    b.setAttribute('aria-pressed', String(m === 'meaning'));
+    const num = el('span', 'story5-mode-n', `${i + 1} · `);
+    num.setAttribute('aria-hidden', 'true');
+    b.append(num, document.createTextNode(t(k(`story5.mode.${m}`))));
+    sw.append(b);
+    return b;
+  });
+
+  const panels = el('div', 'story-panels');
+  const play = panel('play', t(k('story5.play.meaning')));
+  const mean = panel('meaning', t(k('story5.mean.meaning')));
+  panels.append(play, mean);
+  const blocks: Record<Mode5, HTMLElement[]> = { meaning: [], math: [] };
+  const block = (m: Mode5, p: HTMLElement): HTMLElement => {
+    const b = el('div', 'story5-block');
+    b.dataset.story5Block = m;
+    b.append(el('h2', 'story-tag', t(k(`story5.${p === play ? 'play' : 'mean'}.${m}`))));
+    p.append(b);
+    blocks[m].push(b);
+    return b;
+  };
+
+  // ==== mode 1 · what it means ====
+  const m1play = block('meaning', play);
+  m1play.append(el('p', 'story-reading story5-reading', t('cover.answer')));
+  if (corpus) {
+    const cp = closestParts(corpus.lowest_p);
+    const near = el('div', 'story5-near');
+    near.dataset.storyNearest = '';
+    near.append(
+      el('p', 'story5-near-text', t(k('story5.nearest'), { id: cp.id, p: cp.p, pbh: cp.pbh })),
+    );
+    const note = fill('p', 'story-src-note', t(k('story5.nearest.note')), { seg: cp.seg, json: jsonLink() });
+    near.append(sourceI(note), note);
+    m1play.append(near);
+  } else m1play.append(el('p', 'story-nodata', t(k('story5.nodata'))));
+
+  const cta = el('div', 'story5-cta');
+  cta.setAttribute('role', 'group');
+  cta.setAttribute('aria-label', t(k('story5.cta.aria')));
+  const go = (key: 'explore' | 'reproduce' | 'digitize', href: string, ghost: boolean): HTMLAnchorElement => {
+    const a = el('a', `story5-go${ghost ? ' story5-go--ghost' : ''}`, t(k(`story5.cta.${key}`)));
+    a.href = href;
+    a.dataset.cta = key;
+    cta.append(a);
+    return a;
+  };
+  const explore = go('explore', exploreHref(false), false);
+  explore.addEventListener('click', (ev) => {
+    const s4 = document.getElementById('scene-4');
+    if (!s4) return;
+    ev.preventDefault();
+    s4.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  });
+  go('reproduce', '#method', true);
+  go('digitize', '#digitize', true);
+  m1play.append(cta, el('p', 'story5-open', t(k('story5.open'))));
+
+  const m1mean = block('meaning', mean);
+  const todos = el('ul', 'story5-todos');
+  const todo = (key: string, line: string, note: HTMLElement): void => {
+    const li = el('li', 'story5-todo');
+    li.dataset.todo = key;
+    li.append(el('p', 'story5-todo-text', line), sourceI(note), note);
+    todos.append(li);
+  };
+  todo('rule', t(k('story5.todo.rule'), { s1, s2, lim }),
+    fill('p', 'story-src-note', t(k('story5.todo.rule.note'), { s1, s2, lim }), { link: preLink('PREREGISTRO.md · Erratum 1', 'erratum-1') }));
+  todo('new', t(k('story5.todo.new')),
+    fill('p', 'story-src-note', t(k('story5.todo.new.note')), { link: preLink(t('m.src.a3c'), 'amendment-3-c') }));
+  todo('data', t(k('story5.todo.data'), { n: fmtInt(OKR_MISSING) }),
+    fill('p', 'story-src-note', t(k('story5.todo.data.note'), { n: fmtInt(OKR_MISSING) }), {
+      link: preLink(t('m.src.a3d'), 'amendment-3-d'),
+      doi: link(`OKR · DOI ${DOI.okr}`, doiUrl(DOI.okr)),
+    }));
+  todo('self', t(k('story5.todo.self'), { p: fixed(POSITIVE_P, 2) }),
+    fill('p', 'story-src-note', t(k('story5.todo.self.note'), { p: fixed(POSITIVE_P, 2) }), { link: preLink(t('m.src.a3c'), 'amendment-3-c') }));
+  m1mean.append(todos);
+
+  // ==== mode 2 · how it was computed ====
+  const m2play = block('math', play);
+  if (corpus) {
+    const pipe = el('ol', 'story5-pipe');
+    pipe.dataset.pipeline = '';
+    pipe.setAttribute('aria-label', t(k('story5.pipe.aria')));
+    for (const st of pipeline(corpus, stamp.hash, fixed)) {
+      const li = el('li');
+      li.dataset.step = st.key;
+      const rec = st.key === 'rule' && !st.record.h ? t('prereg.unavailable') : t(k(`story5.pipe.${st.key}.r`), st.record);
+      li.append(el('b', undefined, t(k(`story5.pipe.${st.key}`), st.record)), el('small', 'story5-rec mono', rec));
+      pipe.append(li);
+    }
+    const commitHref = __REPO__ && stamp.hash ? `${__REPO__}/commit/${stamp.hash}` : `${BASE}PREREGISTRO.html`;
+    const note = fill('p', 'story-src-note', t(k('story5.pipe.note')), { json: jsonLink(), prereg: link('PREREGISTRO.md', commitHref) });
+    m2play.append(card('story5-pipebox', [pipe], note));
+  } else m2play.append(el('p', 'story-nodata', t(k('story5.nodata'))));
+
+  const chip = el('div', 'story5-colab');
+  chip.dataset.storyColab = '';
+  if (COLAB_ENABLED) {
+    chip.append(link('Colab', COLAB_URL), document.createTextNode(' · '), link('.ipynb', IPYNB_URL));
+  } else {
+    chip.append(el('b', undefined, t(k('story5.colab'))), el('span', undefined, t(k('story5.colab.off'))));
+  }
+  m2play.append(chip);
+
+  const m2mean = block('math', mean);
+  const ws = el('div', 'story5-weights');
+  ws.setAttribute('role', 'group');
+  ws.setAttribute('aria-label', t(k('story5.w.aria')));
+  const w = weightPct();
+  for (const key of WEIGHTS) {
+    const row = el('div', 'story5-weight');
+    row.dataset.weight = key;
+    const bar = el('span', 'story5-weight-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    const fillBar = el('span');
+    fillBar.style.width = `${w}%`;
+    bar.append(fillBar);
+    row.append(el('span', 'story5-weight-name', t(k(`story5.w.${key}`))), bar, el('b', 'mono', `${fmtInt(w)} %`));
+    ws.append(row);
+  }
+  const wNote = fill('p', 'story-src-note', t(k('story5.w.note')), { link: preLink(t('m.src.score'), 'section-6-score') });
+  m2mean.append(card('story5-wbox', [ws, el('p', 'story5-wline', t(k('story5.w.line')))], wNote));
+
+  const finds = el('div', 'story5-finds');
+  const finding = (key: string, big: string, label: string, note: HTMLElement): void => {
+    const c = card('story5-find', [el('b', 'story5-big', big), el('span', 'story5-find-l', label)], note);
+    c.dataset.finding = key;
+    finds.append(c);
+  };
+  const j = pct(BOUNDS.jeffreys, 3);
+  const cp = pct(BOUNDS.clopper, 3);
+  if (corpus) {
+    finding('zero', t(k('story5.f.zero'), { n }), t(k('story5.f.zero.l')),
+      fill('p', 'story-src-note', t(k('story5.f.zero.note')), { json: jsonLink(), link: preLink(t('m.src.a1'), 'amendment-1-control') }));
+  }
+  finding('bound', t(k('story5.f.bound'), { cp }), t(k('story5.f.bound.l'), { j }),
+    fill('p', 'story-src-note', t(k('story5.f.bound.note'), { n, j, cp }), { link: preLink(t('m.src.a3a'), 'amendment-3-a') }));
+  finding('control', t(k('story5.f.control'), { s1, s2 }), t(k('story5.f.control.l'), { lim }),
+    fill('p', 'story-src-note', t(k('story5.f.control.note')), { link: preLink(t('m.src.e1'), 'erratum-1') }));
+  if (corpus) {
+    finding('global', t(k('story5.f.global'), { p: fixed(corpus.segmentations.S1.p_global, 1) }), t(k('story5.f.global.l')),
+      fill('p', 'story-src-note', t(k('story5.f.global.note')), { json: jsonLink(), link: preLink(t('m.src.s6'), 'section-6') }));
+  }
+  m2mean.append(finds);
+
+  const gl = el('details', 'story5-gloss');
+  gl.dataset.storyGlossary = '';
+  gl.append(el('summary', undefined, t(k('story5.gloss'))));
+  const lang = getLang();
+  const dl = el('dl', 'story5-gloss-list');
+  for (const term of glossaryAZ(GLOSSARY, lang)) {
+    const item = el('div');
+    item.append(el('dt', undefined, term.name[lang]), el('dd', undefined, term[lang]));
+    dl.append(item);
+  }
+  gl.append(dl);
+  m2mean.append(gl);
+
+  // ---- switching ----
+  const setMode = (m: Mode5): void => {
+    for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.story5Mode === m));
+    for (const mm of MODES) for (const b of blocks[mm]) b.hidden = mm !== m;
+    play.setAttribute('aria-label', t(k(`story5.play.${m}`)));
+    mean.setAttribute('aria-label', t(k(`story5.mean.${m}`)));
+  };
+  for (const b of modeBtns) b.addEventListener('click', () => setMode(b.dataset.story5Mode as Mode5));
+  setMode('meaning');
+
+  host.append(sw, panels);
+
+  // ---- the rail follows the story ----
+  const sync = scene5Rail(corpus);
+  let queued = false;
+  const onScroll = (): void => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      sync?.();
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+}
+
+/** Keeps the shared rail on step 5 while scene 5 is the active one: the step, "Step 5 of 5", the name, the guide's bubble and its
+ *  hints. The earlier scenes keep their own steps; this listener runs after theirs, so its step is the one left on screen. */
+function scene5Rail(corpus: Corpus | null): (() => void) | null {
+  const aside = document.getElementById('story-rail');
+  const guideBox = aside?.querySelector<HTMLElement>('.story-guide');
+  const host = document.getElementById('scene-5');
+  if (!aside || !guideBox || !host) return null;
+  const items = [...aside.querySelectorAll<HTMLLIElement>('.story-path > li')];
+  const fifth = items[4]?.querySelector('a');
+  if (fifth) fifth.href = '#scene-5';
+  const cp = corpus ? closestParts(corpus.lowest_p) : null;
+  const g5 = hintGuide(
+    t(k('story5.guide.q')),
+    t(k('story5.guide.line')),
+    cp && corpus
+      ? [t(k('story5.hint.a')), t(k('story5.hint.b'), { p: cp.p, pbh: cp.pbh }), t(k('story5.hint.c'), { seed: corpus.seed })]
+      : [t(k('story5.hint.a'))],
+    (i, m) => t('guide.ask', { i, n: m }),
+    (i, m) => t('guide.none', { i, n: m }),
+    el('span'),
+  );
+  const bubble5 = g5.querySelector<HTMLElement>('.story-bubble') as HTMLElement;
+  bubble5.hidden = true;
+  // in the guide from the start (hidden): on a phone the bubbles share one cell, so the rail keeps its height while scenes change
+  guideBox.append(bubble5);
+  const badge = aside.querySelector<HTMLElement>('.rail-step');
+  const name = aside.querySelector<HTMLElement>('.story-rail-name');
+  const mark = (): void => {
+    items.forEach((li, i) => {
+      const a = li.querySelector('a');
+      if (i === 4) {
+        li.setAttribute('aria-current', 'step');
+        a?.setAttribute('aria-current', 'step');
+      } else {
+        li.removeAttribute('aria-current');
+        a?.removeAttribute('aria-current');
+      }
+      a?.classList.toggle('done', i < 4);
+    });
+    if (badge) badge.textContent = t('reto.step', { i: 5, n: items.length || 5 });
+    if (name?.lastChild) name.lastChild.textContent = t(k('story.p5'));
+  };
+  let on = false;
+  return () => {
+    if (scene5Active(host.getBoundingClientRect().top, window.innerHeight)) {
+      if (!bubble5.isConnected) guideBox.append(bubble5);
+      for (const b of guideBox.querySelectorAll<HTMLElement>('.story-bubble')) b.hidden = b !== bubble5;
+      if (!on || items[4]?.getAttribute('aria-current') !== 'step') mark();
+      on = true;
+    } else if (on) {
+      on = false;
+      bubble5.hidden = true;
+      // the earlier scenes re-mark their own step on the next frame (they re-apply it whenever step 5 is the marked one)
+      requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
+    }
+  };
+}
