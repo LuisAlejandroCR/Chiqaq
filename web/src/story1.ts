@@ -140,7 +140,7 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
     (i, m) => t('guide.none', { i, n: m }),
     guideFigure('story-girl'),
   );
-  const hrefs = ['#scene-1', '#ch1', '#ch3', '#ch4', '#closing'];
+  const hrefs = ['#scene-1', '#scene-2', '#scene-3', '#scene-4', '#scene-5'];
   const aside = rail(
     {
       kicker: t('reto.kicker'),
@@ -163,14 +163,14 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
   const lead = el('div', 'story-lead');
   const skip = el('div', 'story-skip');
   const results = el('a', 'story-results', t(k('story.results')));
-  results.href = '#ch3';
-  // the results sit below the five scenes, several screens away: a smooth scroll that long can stop midway in WebKit, so a far
+  results.href = '#scene-3';
+  // the results are scene 3 (Resuelve), several screens away: a smooth scroll that long can stop midway in WebKit, so a far
   // target is reached with a jump (a near one scrolls smoothly and is corrected once the window stops moving)
   results.addEventListener('click', (ev) => {
-    const to = document.getElementById('ch3');
+    const to = document.getElementById('scene-3');
     if (!to) return;
     ev.preventDefault();
-    if (location.hash !== '#ch3') window.history.pushState(null, '', '#ch3');
+    if (location.hash !== '#scene-3') window.history.pushState(null, '', '#scene-3');
     const goal = (): number => {
       const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
       const max = document.documentElement.scrollHeight - window.innerHeight;

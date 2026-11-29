@@ -1,10 +1,11 @@
-// digitize.ts: how Chiqaq ranks which khipus to digitize in 3D (Amendment 3 D, table read from the served JSON) and what stays open
-// (code license, OKR data license, preregistration and scripts).
+// digitize.ts: how Chiqaq ranks which khipus to digitize in 3D (Amendment 3 D, table read from the served JSON), as a folded block
+// inside scene 5 (the old #digitize chapter was retired on 29-nov).
 import { el } from './util';
 import { fixed, fmtInt, t } from './i18n';
-import { absentRatio, asset, doiUrl, DOI, isCollection, preregUrl, priorityLevels } from './methodCore';
+import type { Key } from './i18n';
+import { absentRatio, asset, isCollection, preregUrl, priorityLevels } from './methodCore';
 import type { Level, Priority } from './methodCore';
-import { det, getJson, heading, srcLink, whyLine } from './methodDom';
+import { det, getJson, srcLink } from './methodDom';
 
 const PRIORITY_PATH = 'amendment-3/prioridad_digitalizacion_out.json';
 const LEVELS_SHOWN = 5;
@@ -67,24 +68,17 @@ function absentList(l: Level): HTMLElement {
   return det(t('d.absentList', { k: fmtInt(l.names.length) }), ul);
 }
 
-function openList(): HTMLElement {
-  const ul = el('ul', 'dg-open');
-  const item = (...kids: Node[]): void => {
-    const li = el('li');
-    li.append(...kids);
-    ul.append(li);
-  };
-  item(el('span', undefined, t('d.open.code')), el('br'), srcLink(t('d.open.license'), asset('LICENSE.txt')));
-  item(el('span', undefined, t('d.open.okr')), el('br'), srcLink(t('d.open.okrLink'), doiUrl(DOI.okr), true));
-  item(el('span', undefined, t('d.open.prereg')), el('br'), srcLink('PREREGISTRO.md', preregUrl('amendment-3')));
-  return ul;
-}
-
-export function buildDigitize(host: HTMLElement | null): void {
-  if (!host) return;
-  const lede = el('p', 'lede', `${t('d.lede')} ${t('d.ledeNo')}`);
+/** Scene 5's folded block "What to digitize first" (details#story5-digitize[data-story-digitize]): the lede with the absent ratio, the
+ *  priority table (the 20 tied absent collections in one aggregated row), its note, the tied names, the census marker in a note of
+ *  its own and the sources. The table is filled once the JSON arrives; until then the block holds the lede. */
+export function buildDigitizeBlock(): HTMLDetailsElement {
+  const box = el('details', 'story5-digitize');
+  box.id = 'story5-digitize';
+  box.dataset.storyDigitize = '';
+  box.append(el('summary', undefined, t('story5.dig' as Key)));
+  const lede = el('p', 'dg-lede', `${t('d.lede')} ${t('d.ledeNo')}`);
   const rank = el('div', 'dg-rank');
-  host.append(heading('h2', 'hd', t('d.title')), lede, whyLine(t('d.why')), rank, det(t('d.open'), openList()));
+  box.append(lede, rank);
   void getJson<Priority>(PRIORITY_PATH).then((p) => {
     if (!p || !Array.isArray(p.estratos)) {
       rank.append(el('p', 'm-err', t('d.loadErr')));
@@ -95,9 +89,10 @@ export function buildDigitize(host: HTMLElement | null): void {
     const levels = priorityLevels(p);
     const links = el('p', 'm-refs');
     links.append(srcLink(t('m.src.a3d'), preregUrl('amendment-3-d')), srcLink(t('d.json'), asset(PRIORITY_PATH)));
-    const parts: Node[] = [rankTable(levels, p.estratos.filter(isCollection).length), el('p', 'dg-note', t('d.note'))];
-    if (levels[0] && levels[0].names.length > 1) parts.push(absentList(levels[0]));
-    if (p.estratos.some((e) => !isCollection(e))) parts.push(el('p', 'dg-note', t('d.census')));
-    rank.append(det(t('d.rank'), ...parts, links));
+    rank.append(rankTable(levels, p.estratos.filter(isCollection).length), el('p', 'dg-note', t('d.note')));
+    if (levels[0] && levels[0].names.length > 1) rank.append(absentList(levels[0]));
+    if (p.estratos.some((e) => !isCollection(e))) rank.append(el('p', 'dg-note', t('d.census')));
+    rank.append(links);
   });
+  return box;
 }

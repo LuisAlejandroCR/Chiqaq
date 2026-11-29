@@ -2,7 +2,9 @@
 // "What it means" (the whole approved reading, the closest khipu that is not a finding, four open problems with their source "i",
 // three calls to action and the open-code line) and "How it was computed" (the data path with its records, the four equal weights,
 // the findings, the Colab chip and the A-Z glossary, folded). Figures come from corpus.json, methodCore.ts and the PREREGISTRO.md
-// stamp. It also keeps the shared rail on step 5 (the guide's own line and hints) while the scene is in view.
+// stamp. It also keeps the shared rail on step 5 (the guide's own line and hints) while the scene is in view. Since the old page was
+// retired (29-nov) it holds the folded digitization priority table (#story5-digitize) and the A-Z glossary (#story5-glossary);
+// links to #story5-math, #story5-digitize and #story5-glossary switch to their mode and open their block before scrolling.
 import type { Corpus, KhipuView } from './types';
 import { el } from './util';
 import { fixed, fmtInt, getLang, t } from './i18n';
@@ -12,6 +14,7 @@ import { BOUNDS, CONTROL, DOI, OKR_MISSING, closestParts, doiUrl, pct, preregUrl
 import { getJson } from './methodDom';
 import { COLAB_ENABLED, COLAB_URL, IPYNB_URL } from './colab';
 import { GLOSSARY } from './glossary';
+import { buildDigitizeBlock } from './digitize';
 import { MODES, WEIGHTS, exploreHref, glossaryAZ, pipeline, scene5Active, weightPct } from './story5Model';
 import type { Mode5 } from './story5Model';
 
@@ -151,8 +154,8 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
     ev.preventDefault();
     s4.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   });
-  go('reproduce', '#method', true);
-  go('digitize', '#digitize', true);
+  go('reproduce', '#story5-math', true);
+  go('digitize', '#story5-digitize', true);
   m1play.append(cta, el('p', 'story5-open', t(k('story5.open'))));
 
   const m1mean = block('meaning', mean);
@@ -192,10 +195,12 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
     // filled in place: the source "i" keeps its hold on this note (aria-controls and its click)
     if (old) old.replaceChildren(...selfNote(pp).childNodes);
   });
-  m1mean.append(todos);
+  const digitize = buildDigitizeBlock();
+  m1mean.append(todos, digitize);
 
   // ==== mode 2 · how it was computed ====
   const m2play = block('math', play);
+  m2play.id = 'story5-math';
   if (corpus) {
     const pipe = el('ol', 'story5-pipe');
     pipe.dataset.pipeline = '';
@@ -263,12 +268,14 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
   m2mean.append(finds);
 
   const gl = el('details', 'story5-gloss');
+  gl.id = 'story5-glossary';
   gl.dataset.storyGlossary = '';
   gl.append(el('summary', undefined, t(k('story5.gloss'))));
   const lang = getLang();
   const dl = el('dl', 'story5-gloss-list');
   for (const term of glossaryAZ(GLOSSARY, lang)) {
     const item = el('div');
+    item.id = `g-${term.key}`;
     item.append(el('dt', undefined, term.name[lang]), el('dd', undefined, term[lang]));
     dl.append(item);
   }
@@ -284,6 +291,38 @@ export function buildScene5(host: HTMLElement, corpus: Corpus | null): void {
   };
   for (const b of modeBtns) b.addEventListener('click', () => setMode(b.dataset.story5Mode as Mode5));
   setMode('meaning');
+
+  // ---- in-page links into this scene (its calls to action, scene 4's Colab chip, the glossary popovers, the footer) ----
+  // captured before any other handler: the mode switches and the block opens first, so the scroll that follows finds it on screen
+  const opens: Record<string, [Mode5, HTMLDetailsElement | null]> = {
+    'story5-math': ['math', null],
+    'story5-glossary': ['math', gl],
+    'story5-digitize': ['meaning', digitize],
+  };
+  const reveal = (id: string): HTMLElement | null => {
+    const hit = id.startsWith('g-') ? ['story5-glossary', opens['story5-glossary']] as const : id in opens ? [id, opens[id]] as const : null;
+    if (!hit) return null;
+    const [mode, box] = hit[1];
+    setMode(mode);
+    if (box) box.open = true;
+    return document.getElementById(id);
+  };
+  document.addEventListener(
+    'click',
+    (ev) => {
+      const a = (ev.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+      const id = a?.getAttribute('href')?.slice(1) ?? '';
+      const to = id ? reveal(id) : null;
+      if (!to || !a) return;
+      // links of this scene and the footer scroll here; others (scene 4's chip) keep their own scroll, now with the block open
+      if (a.closest('#scene-4')) return;
+      ev.preventDefault();
+      if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
+      to.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    },
+    true,
+  );
+  if (location.hash) reveal(location.hash.slice(1));
 
   host.append(sw, panels);
 

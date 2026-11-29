@@ -1,16 +1,11 @@
-// header.ts: fixed top bar: brand, search, theme switch (with its spreading circle) and the two flag language buttons.
+// header.ts: fixed top bar: brand, the magnifier (to scene 4's search), theme switch (with its spreading circle) and the two flag language buttons.
 // The progress cord and the global "More explanation" switch were removed with the story rail (it is the only index now).
-import type { KhipuView } from './types';
 import { el, svg, reduced } from './util';
-import { closeState, shown, showNotEvaluable } from './states';
-import { isModel } from './model';
 import { LANGS, chooseLang, getLang, t } from './i18n';
 import type { Key } from './i18n';
 import { FLAGS, FLAG_H, FLAG_W, langButtonState } from './flags';
 import { applyTheme, otherTheme, readSavedTheme, resolveTheme, saveTheme } from './theme';
 import type { Theme } from './theme';
-
-export const CHAPTERS = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((id, i) => ({ id, title: t(`ch${i}.title` as Key) }));
 
 function store(): Storage | null {
   try {
@@ -52,69 +47,19 @@ function flagIcon(l: (typeof LANGS)[number]): SVGSVGElement {
   return s;
 }
 
-function scrollToId(id: string): void {
-  document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
-}
-
-export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
+export function buildHeader(host: HTMLElement): void {
   const brand = el('a', 'brand', 'Chiqaq');
-  brand.setAttribute('href', '#ch0');
+  brand.setAttribute('href', '#scene-1');
 
 
   // ---- controls ----
   const controls = el('div', 'controls');
-  const search = el('form', 'search');
-  search.setAttribute('role', 'search');
-  search.addEventListener('submit', (e) => e.preventDefault());
-  const input = el('input');
-  input.type = 'search';
-  input.placeholder = t('hsearch.placeholder');
-  input.setAttribute('aria-label', t('hsearch.aria'));
-  input.autocomplete = 'off';
-  let hideTimer = 0;
-  const msg = el('div', 'search-msg');
-  msg.setAttribute('role', 'status');
-  msg.hidden = true;
-  search.append(input, msg);
+  // the magnifier goes to scene 4's search (Compare: pick a khipu against the 455); the old header field searched the retired page
   const sToggle = el('button', 'iconbtn search-toggle', t('hsearch.find'));
   sToggle.type = 'button';
   sToggle.setAttribute('aria-label', t('hsearch.aria'));
-  sToggle.addEventListener('click', () => {
-    search.classList.toggle('open');
-    if (search.classList.contains('open')) input.focus();
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const q = input.value.trim().toUpperCase();
-    if (!q) return;
-    const v = views.find((x) => x.id.toUpperCase() === q || (x.kh ?? '').toUpperCase() === q);
-    msg.hidden = true;
-    if (hideTimer) window.clearTimeout(hideTimer);
-    if (!v) {
-      // not an exact QU/KH code of this page: the question goes to the index search
-      document.dispatchEvent(new CustomEvent('askcorpus', { detail: input.value.trim() }));
-      return;
-    }
-    closeState();
-    if (v.status === 'not_evaluable') {
-      showNotEvaluable(v);
-      return;
-    }
-    const label = v.placeholder ? 'QU••••' : v.id;
-    if (isModel(v)) {
-      scrollToId('ch0');
-      msg.textContent = t('hsearch.model', { label });
-    } else if (shown.has(v.id)) {
-      document.dispatchEvent(new CustomEvent('selectkhipu', { detail: v.id }));
-      scrollToId('ch5');
-      msg.textContent = t('hsearch.shown', { label, status: t(`status.${v.status}` as Key), ph: v.placeholder ? t('hsearch.phView') : '' });
-    } else {
-      msg.textContent = t('hsearch.notShown', { label });
-    }
-    msg.hidden = false;
-    if (hideTimer) window.clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => (msg.hidden = true), 6000);
-  });
+  sToggle.dataset.target = 'story4-pick';
+  sToggle.addEventListener('click', () => document.dispatchEvent(new CustomEvent('story4pick')));
 
   // theme switch: one icon button (moon to go dark, sun to go light); the new theme spreads from the button as a circle
   const themeBtn = el('button', 'iconbtn theme-btn');
@@ -161,6 +106,6 @@ export function buildHeader(host: HTMLElement, views: KhipuView[]): void {
     lang.append(b);
   });
 
-  controls.append(search, sToggle, themeBtn, lang);
+  controls.append(sToggle, themeBtn, lang);
   host.append(brand, controls);
 }

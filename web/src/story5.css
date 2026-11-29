@@ -10,7 +10,9 @@
   .story-frame > #scene-5 { grid-column: 2; }
   /* the sticky rail ends with the frame: scene 5 is at least a viewport tall, so the rail (at most a viewport minus the header)
      keeps its step badge under the header while the scene is in view */
-  .story-frame > #scene-5 { min-height: 100vh; }
+  /* with the old page retired nothing follows this scene: its content is centred in that height, so the short "What it means"
+     mode leaves no empty band under it at 1440 */
+  .story-frame > #scene-5 { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
 }
 
 .story5-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -67,14 +69,20 @@
 
 /* the glossary, folded at the foot */
 .story5-gloss { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
-.story5-gloss summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; color: var(--purple-ink); font: 600 1.05rem var(--font-display); list-style: none; }
-.story5-gloss summary::-webkit-details-marker { display: none; }
-.story5-gloss summary::before { content: '\25B8'; width: 1em; text-align: center; transition: transform 0.15s; }
-.story5-gloss[open] summary::before { transform: rotate(90deg); }
+.story5-gloss summary, .story5-digitize summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; color: var(--purple-ink); font: 600 1.05rem var(--font-display); list-style: none; }
+.story5-gloss summary::-webkit-details-marker, .story5-digitize summary::-webkit-details-marker { display: none; }
+.story5-gloss summary::before, .story5-digitize summary::before { content: '\25B8'; width: 1em; text-align: center; transition: transform 0.15s; }
+.story5-gloss[open] summary::before, .story5-digitize[open] summary::before { transform: rotate(90deg); }
 .story5-gloss-list { margin: 4px 0 0; display: grid; gap: 8px; }
 .story5-gloss-list dt { font-weight: 600; }
 .story5-gloss-list dd { margin: 0; font-size: 1rem; line-height: 1.4; color: var(--ink-muted); }
-@media (prefers-reduced-motion: reduce) { .story5-gloss summary::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .story5-gloss summary::before, .story5-digitize summary::before { transition: none; } }
+
+/* the digitization priority (Amendment 3 D), folded under the open problems; the table itself is styled by method.css (.dg-table) */
+.story5-digitize { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.story5-digitize .dg-lede, .story5-digitize .dg-note { font-size: 1rem; line-height: 1.45; color: var(--ink-muted); }
+.story5-digitize .dg-table { width: 100%; }
+.story5-digitize .m-refs { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 
 /* phone: the rail sits above the scenes, so the guide's bubbles of every scene share one cell (the tallest sets its height); a
    change of scene swaps which one is seen without moving the page under a scroll in progress (WebKit stops a smooth scroll on a

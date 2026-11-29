@@ -65,6 +65,8 @@ const firstRgb = (rgb: Rgb | Rgb[] | null): Rgb | null => (rgb === null ? null :
 export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: KhipuView | null): void {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   host.setAttribute('aria-label', t(k('story3.aria')));
+  // "See results" in scene 1 lands here: with the old page retired, the results are this scene
+  host.dataset.storyResults = '';
   document.getElementById('scene-2')?.after(host);
   const s1 = corpus?.segmentations.S1 ?? null;
   const counts = s1 ? basketCounts(s1) : null;
@@ -181,7 +183,7 @@ export function buildScene3(host: HTMLElement, corpus: Corpus | null, model: Khi
   const next = el('button', 'story-next');
   next.type = 'button';
   next.textContent = t(k('story3.next'));
-  next.addEventListener('click', () => document.getElementById('ch4')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
+  next.addEventListener('click', () => document.getElementById('scene-4')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
   const foot = el('div', 'story2-foot');
   foot.append(next);
   host.append(panels, foot);

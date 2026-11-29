@@ -24,10 +24,10 @@ describe('glossary (U2)', () => {
       }
     }
   });
-  it('links to a source (https) or to a chapter of the page, at least one per term', () => {
+  it('links to a source (https) or to a scene of the page, at least one per term', () => {
     for (const g of GLOSSARY) {
       expect(g.links.length, g.key).toBeGreaterThan(0);
-      for (const h of g.links) expect(h, g.key).toMatch(/^(https:\/\/\S+|#ch[0-5])$/);
+      for (const h of g.links) expect(h, g.key).toMatch(/^(https:\/\/\S+|#scene-[1-5])$/);
     }
   });
   it('leaves out the Wikipedia page of the other language when one of the active language exists', () => {
@@ -35,7 +35,7 @@ describe('glossary (U2)', () => {
     expect(linksFor(k, 'es')).toEqual(['https://es.wikipedia.org/wiki/Quipu']);
     expect(linksFor(k, 'en')).toEqual(['https://en.wikipedia.org/wiki/Quipu']);
     expect(linksFor(byKey('kfg')!, 'es')).toEqual(['https://khipufieldguide.com/']);
-    expect(linkLabel('#ch4', 'es')).toBe('Capítulo 4 de esta página');
+    expect(linkLabel('#scene-4', 'es')).toBe('Escena 4 de esta página');
     expect(linkLabel('https://es.wikipedia.org/wiki/Quipu', 'es')).toBe('Wikipedia');
   });
   it('writes decimals with a comma in ES and a dot in EN', () => {

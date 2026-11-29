@@ -271,14 +271,14 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   // ---- foot: the Colab chip and the way on ----
   const foot = el('div', 'story2-foot story4-foot');
   const colab = el('a', 'story4-colab');
-  colab.href = document.getElementById('scene-5') ? '#scene-5' : '#method';
+  colab.href = '#story5-math';
   colab.dataset.storyColab = '';
   colab.append(el('b', undefined, t(k('story4.colab'))), el('span', undefined, t(k('story4.colab.off'))));
   const next = el('button', 'story-next');
   next.type = 'button';
   next.textContent = t(k('story4.next'));
   next.addEventListener('click', () => {
-    const to = document.getElementById(document.getElementById('scene-5') ? 'scene-5' : 'method');
+    const to = document.getElementById('scene-5');
     if (to) arrive(to, reduced);
   });
   colab.addEventListener('click', (ev) => followHash(ev, colab, reduced));
@@ -386,6 +386,13 @@ function render(host: HTMLElement, entries: IndexEntry[], model: KhipuDoc, first
   };
   mChance.addEventListener('click', () => setMode('chance'));
   mBench.addEventListener('click', () => setMode('bench'));
+  // the header's magnifier: open this scene's search (mode 2), scroll here and put the cursor in the field
+  document.addEventListener('story4pick', () => {
+    setMode('bench');
+    if (location.hash !== '#scene-4') history.pushState(null, '', '#scene-4');
+    arrive(host, reduced);
+    input.focus({ preventScroll: true });
+  });
   for (const b of lvBtns) b.addEventListener('click', () => setLevel(Number(b.dataset.story4Level) as Level4));
 
   shuffle.addEventListener('click', () => {

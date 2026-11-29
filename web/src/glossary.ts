@@ -1,6 +1,7 @@
 // glossary.ts: the 27 technical terms of the page with a short ES/EN definition and "go deeper" links; the single source of truth
-// for the popovers on the first appearance of each term and for the #glosario section. Every external link was checked on
-// 2026-11-28 with `curl -sI -L` (HTTP 200); internal links ("#chN") point to the chapter where the term is shown. Figures come
+// for the popovers on the first appearance of each term and for the A-Z list of scene 5. Every external link was checked on
+// 2026-11-28 with `curl -sI -L` (HTTP 200); internal links ("#scene-N") point to the scene where the term is shown (the old
+// "#chN" chapters were retired on 29-nov). Figures come
 // from README.md and docs/guion-pitch.md; none is new. Decimals follow the language (ES 0,30; EN 0.30).
 import type { Lang } from './i18n';
 
@@ -9,7 +10,7 @@ export interface Term {
   name: Record<Lang, string>;
   es: string;
   en: string;
-  /** "go deeper" links: https:// (a source) or #chN (the chapter of this page where the term is shown) */
+  /** "go deeper" links: https:// (a source) or #scene-N (the scene of this page where the term is shown) */
   links: string[];
 }
 
@@ -28,14 +29,14 @@ export const GLOSSARY: Term[] = [
     name: { es: 'Cuerda principal', en: 'Primary cord' },
     es: 'Cuerda principal: la cuerda horizontal de la que cuelgan las demás.',
     en: 'Primary cord: the horizontal cord the others hang from.',
-    links: ['#ch0', `${W}www.khipufieldguide.com/guidebook/Introduction.html`],
+    links: ['#scene-1', `${W}www.khipufieldguide.com/guidebook/Introduction.html`],
   },
   {
     key: 'colgante',
     name: { es: 'Cuerda colgante', en: 'Pendant cord' },
     es: 'Cuerda colgante: cada cuerda que cuelga de la principal; lleva un valor.',
     en: 'Pendant cord: each cord hanging from the primary cord; it carries a value.',
-    links: ['#ch0'],
+    links: ['#scene-1'],
   },
   {
     key: 'locke',
@@ -70,35 +71,35 @@ export const GLOSSARY: Term[] = [
     name: { es: 'Visita de 1549', en: '1549 inspection' },
     es: 'Visita de 1549: inspección colonial en Huánuco donde los chupaychus declararon sus servicios al Inca; QU1001 es una reconstrucción de esas cifras.',
     en: '1549 inspection: a colonial inspection in Huánuco where the Chupaychu declared their services to the Inca; QU1001 reconstructs those figures.',
-    links: ['#ch1', `${W}es.wikipedia.org/wiki/Hu%C3%A1nuco_Pampa`],
+    links: ['#scene-2', `${W}es.wikipedia.org/wiki/Hu%C3%A1nuco_Pampa`],
   },
   {
     key: 'firma',
     name: { es: 'Firma', en: 'Signature' },
     es: 'Firma: el patrón que se busca: dos bloques casi iguales y seis grupos cuyas sumas siguen el modelo de 1549.',
     en: 'Signature: the pattern searched for: two near-equal blocks and six groups whose sums follow the 1549 model.',
-    links: ['#ch1'],
+    links: ['#scene-2'],
   },
   {
     key: 'bloques',
     name: { es: 'Bloque estatal / local', en: 'State / local block' },
     es: 'Bloque estatal / local: las dos mitades del modelo (servicios al Estado inca y a la comunidad).',
     en: 'State / local block: the two halves of the model (services to the Inca state and to the community).',
-    links: ['#ch1'],
+    links: ['#scene-2'],
   },
   {
     key: 's1-s2',
     name: { es: 'Segmentación S1 / S2', en: 'Segmentation S1 / S2' },
     es: 'Segmentación S1 / S2: dos formas de partir el khipu en grupos: S1 por los espacios vacíos entre cuerdas, S2 por los tramos de color. Se evalúan por separado.',
     en: 'Segmentation S1 / S2: two ways of splitting a khipu into groups: S1 by empty spaces, S2 by color runs. Each is evaluated separately.',
-    links: ['#ch1'],
+    links: ['#scene-2'],
   },
   {
     key: 'preregistro',
     name: { es: 'Preregistro', en: 'Preregistration' },
     es: 'Preregistro: escribir y fechar la regla antes de mirar los datos, para no ajustarla a los resultados.',
     en: 'Preregistration: writing and dating the rule before looking at the data, so it cannot be tuned to the results.',
-    links: [`${W}www.cos.io/initiatives/prereg`, `${W}en.wikipedia.org/wiki/Preregistration_%28science%29`, '#ch2'],
+    links: [`${W}www.cos.io/initiatives/prereg`, `${W}en.wikipedia.org/wiki/Preregistration_%28science%29`, '#scene-3'],
   },
   {
     key: 'commit',
@@ -112,21 +113,21 @@ export const GLOSSARY: Term[] = [
     name: { es: 'Enmienda / fe de erratas', en: 'Amendment / erratum' },
     es: 'Enmienda / fe de erratas: cambio fechado que se añade al preregistro sin borrar el texto original.',
     en: 'Amendment / erratum: a dated change added to the preregistration without erasing the original text.',
-    links: ['#ch2'],
+    links: ['#scene-3'],
   },
   {
     key: 'compatible',
     name: { es: 'Compatible', en: 'Compatible' },
     es: 'Compatible: el khipu pasa todas las compuertas de la regla. Es estructura compatible, no una traducción.',
     en: 'Compatible: the khipu passes every gate of the rule. It is a compatible structure, not a translation.',
-    links: ['#ch3'],
+    links: ['#scene-3'],
   },
   {
     key: 'no-evaluable',
     name: { es: 'No evaluable', en: 'Not evaluable' },
     es: 'No evaluable: faltan datos para aplicar la regla (p. ej. una cuerda sin color o sin valor). Vacío no es cero; cada caso dice su motivo.',
     en: 'Not evaluable: data needed by the rule is missing (e.g. a cord without color or value). Empty is not zero; each case states its reason.',
-    links: ['#ch3'],
+    links: ['#scene-3'],
   },
   {
     key: 'nulo',
@@ -140,7 +141,7 @@ export const GLOSSARY: Term[] = [
     name: { es: 'Prueba de permutación', en: 'Permutation test' },
     es: 'Prueba de permutación: se baraja muchas veces (aquí 1000) y se cuenta cuántas mezclas quedan igual o más parecidas que el khipu real.',
     en: 'Permutation test: shuffle many times (1,000 here) and count how many shuffles look as good as or better than the real khipu.',
-    links: [`${W}en.wikipedia.org/wiki/Permutation_test`, '#ch4'],
+    links: [`${W}en.wikipedia.org/wiki/Permutation_test`, '#scene-4'],
   },
   {
     key: 'p-valor',
@@ -168,21 +169,21 @@ export const GLOSSARY: Term[] = [
     name: { es: 'p global', en: 'Global p' },
     es: 'p global: una sola prueba para todo el corpus: ¿hay más compatibles de los que daría el azar? Con 0 compatibles vale 1.',
     en: 'Global p: a single test for the whole corpus: are there more compatible khipus than chance would give? With 0 compatible it is 1.',
-    links: ['#ch5'],
+    links: ['#scene-4'],
   },
   {
     key: 'control-positivo',
     name: { es: 'Control positivo', en: 'Positive control' },
     es: 'Control positivo: un caso que la regla debe reconocer (QU1001). Lo reconoce, pero su p frente al azar ronda 0,30.',
     en: 'Positive control: a case the rule must recognize (QU1001). It does, but its p against chance is about 0.30.',
-    links: [`${W}es.wikipedia.org/wiki/Control_cient%C3%ADfico`, `${W}en.wikipedia.org/wiki/Scientific_control`, '#ch4'],
+    links: [`${W}es.wikipedia.org/wiki/Control_cient%C3%ADfico`, `${W}en.wikipedia.org/wiki/Scientific_control`, '#scene-4'],
   },
   {
     key: 'control-negativo',
     name: { es: 'Control negativo', en: 'Negative control' },
     es: 'Control negativo: copias barajadas de QU1001 que la regla no debería aceptar más del 1 % de las veces. Aceptó 6,1 % (S1) y 10,2 % (S2): la regla es demasiado permisiva.',
     en: 'Negative control: shuffled copies of QU1001 the rule should accept at most 1 % of the time. It accepted 6.1 % (S1) and 10.2 % (S2): the rule is too permissive.',
-    links: [`${W}es.wikipedia.org/wiki/Grupo_de_control`, '#ch5'],
+    links: [`${W}es.wikipedia.org/wiki/Grupo_de_control`, '#scene-4'],
   },
   {
     key: 'intervalo',
@@ -216,9 +217,9 @@ export function linksFor(term: Term, lang: Lang): string[] {
 
 export const byKey = (key: string): Term | undefined => GLOSSARY.find((g) => g.key === key);
 
-/** Visible label of a link: the chapter of this page, or the host of the source. */
+/** Visible label of a link: the scene of this page, or the host of the source. */
 export function linkLabel(href: string, lang: Lang): string {
-  if (href.startsWith('#ch')) return lang === 'es' ? `Capítulo ${href.slice(3)} de esta página` : `Chapter ${href.slice(3)} of this page`;
+  if (href.startsWith('#scene-')) return lang === 'es' ? `Escena ${href.slice(7)} de esta página` : `Scene ${href.slice(7)} of this page`;
   const host = new URL(href).hostname.replace(/^www\./, '');
   if (host.endsWith('wikipedia.org')) return 'Wikipedia';
   return host;

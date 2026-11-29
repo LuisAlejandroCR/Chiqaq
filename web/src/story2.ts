@@ -167,7 +167,7 @@ export function buildScene2(host: HTMLElement, model: KhipuView | null): void {
   const next = el('button', 'story-next');
   next.type = 'button';
   next.textContent = t(k('story2.next'));
-  next.addEventListener('click', () => (document.getElementById('scene-3') ?? document.getElementById('ch3'))?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
+  next.addEventListener('click', () => document.getElementById('scene-3')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
   const foot = el('div', 'story2-foot');
   foot.append(next);
 
