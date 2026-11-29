@@ -120,7 +120,7 @@ sh scripts/check_public.sh            # fails if the tree or the commit log is u
 cd web && npm ci && npm run build     # type-check and build the explorer into web/dist
 ```
 
-`notebooks/validacion.ipynb` is the Level III validation notebook (original order against shuffled cords, same pipeline code, data downloaded and hash-checked, not included); it runs locally after `pip install -r requirements-dev.txt` and in Colab once the repository is public. `python scripts/check_notebook.py` executes it in a temporary venv and compares its figures with `corpus.json` (about 7 minutes).
+`notebooks/validacion.ipynb` is the Level III validation notebook (original order against shuffled cords, same pipeline code, data downloaded and hash-checked, not included); it runs locally after `pip install -r requirements-dev.txt` and in Colab once the repository is public. `python scripts/check_notebook.py` executes it in a temporary venv and compares its figures with `corpus.json` (about 10-12 minutes on a laptop; longer on Colab).
 
 `python -m pipeline sensitivity` runs the Amendment 2 sensitivity analysis. The scripts and outputs
 of Amendment 3 are in `docs/amendment-3/`.

@@ -1,9 +1,11 @@
 # check_notebook.py: runs notebooks/validacion.ipynb end to end in a throwaway venv outside the repo and
-# compares every figure it prints with web/public/data/corpus.json and PREREGISTRO.md (Erratum 1). Ends with RESULT: PASS|FAIL.
+# compares every figure it prints with web/public/data/corpus.json and with the Erratum 1 table parsed from PREREGISTRO.md.
+# Ends with RESULT: PASS|FAIL. PREREGISTRO.md can be pointed elsewhere with CHIQAQ_PREREG (used to test the check itself).
 # Usage: python scripts/check_notebook.py [--fast] [--keep-venv DIR]   (--fast: sample only, never a PASS for the corpus)
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,8 +16,14 @@ NOTEBOOK = ROOT / "notebooks" / "validacion.ipynb"
 CORPUS = ROOT / "web" / "public" / "data" / "corpus.json"
 RUNNER_PINS = ["nbclient==0.11.0", "nbformat==5.11.1", "ipykernel==7.3.0"]
 MARK = "FIGURES_JSON:"
-# Erratum 1 of PREREGISTRO.md, null of section 6, seed 1549, 1,000 shuffles of QU1001.
-CONTROL_EXPECTED = {"S1": 61, "S2": 102}
+PREREG = Path(os.environ.get("CHIQAQ_PREREG") or ROOT / "PREREGISTRO.md")
+
+
+def control_expected(text):
+    """{segmentation: (compatible, trials)} from the Erratum 1 table (null of section 6, QU1001, 1,000 shuffles)."""
+    erratum = text.split("**Erratum 1", 1)[1]
+    rows = re.findall(r"^\|\s*(S[12])\s*\|\s*([\d,]+)\s*/\s*([\d,]+)\s*\|", erratum, re.M)
+    return {seg: (int(k.replace(",", "")), int(n.replace(",", ""))) for seg, k, n in rows}
 
 
 def run_notebook():
@@ -51,15 +59,18 @@ def compare(figures, pngs, fast):
     if figures is None:
         return ["the notebook printed no FIGURES_JSON line"]
     expect("png charts", pngs >= 1, True)
-    expect("QU1001 original S1/S2", figures["control_original"], {"S1": "compatible", "S2": "compatible"})
+    expect("QU1001 original S1/S2", figures["control_original"], {"S1": "compatible", "S2": "compatible", "strong": True})
     expect("seed", figures["seed"], 1549)
-    for seg, want in CONTROL_EXPECTED.items():
-        expect(f"QU1001 shuffles {seg} compatible", figures["control"][seg]["compatible"], want)
-        expect(f"QU1001 shuffles {seg} n", figures["control"][seg]["n"], 1000)
+    table = control_expected(PREREG.read_text(encoding="utf-8"))
+    expect("Erratum 1 table has S1 and S2 rows", sorted(table), ["S1", "S2"])
+    for seg, (k, n) in table.items():
+        expect(f"QU1001 shuffles {seg} compatible", figures["control"][seg]["compatible"], k)
+        expect(f"QU1001 shuffles {seg} n", figures["control"][seg]["n"], n)
     if fast:
         expect("fast sample uses fewer records", figures["records"] < 605, True)
         return bad
     corpus = json.loads(CORPUS.read_text(encoding="utf-8"))
+    expect("QU1001 strong", figures["control_original"]["strong"], corpus["control"]["strong"])
     expect("records", figures["records"], corpus["records"])
     expect("shuffles", figures["shuffles"], corpus["shuffles"])
     for seg, want in corpus["segmentations"].items():
@@ -67,11 +78,9 @@ def compare(figures, pngs, fast):
         for key in ("compatible", "not_compatible", "not_evaluable", "not_evaluable_reasons", "evaluable", "survivors_bh"):
             expect(f"{seg}.{key}", got[key], want[key])
         expect(f"{seg}.p_global", round(got["p_global"], 6), round(want["p_global"], 6))
-    low, want = figures["lowest_p"], corpus["lowest_p"]
-    for key in ("id", "kh", "segmentation"):
-        expect(f"lowest_p.{key}", low[key], want[key])
-    for key in ("p", "p_bh"):
-        expect(f"lowest_p.{key}", round(low[key], 9), round(want[key], 9))
+    want = corpus["lowest_p"]  # the notebook lists every record at the minimum; corpus.json's must be one of them
+    key = lambda d: (d["id"], d["kh"], d["segmentation"], round(d["p"], 9), round(d["p_bh"], 9))
+    expect("lowest_p among the notebook's minima", key(want) in [key(d) for d in figures["lowest_p"]], True)
     return bad
 
 
