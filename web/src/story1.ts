@@ -336,6 +336,16 @@ export function buildScene1(host: HTMLElement, model: KhipuView | null, corpus: 
           if (past) {
             toStep(1);
             say('story.drop.ok');
+            // step 2 is played with the knot steppers under the stage: on a phone they can sit just below the screen, so
+            // scroll just enough to show them (never pushing the stage under the header)
+            requestAnimationFrame(() => {
+              placeKnots();
+              const r = knotsRow.getBoundingClientRect();
+              const top = box.getBoundingClientRect().top;
+              const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
+              const dy = Math.min(r.bottom - window.innerHeight + 8, top - headerH - 8);
+              if (!knotsRow.hidden && r.height && dy > 0) window.scrollBy({ top: dy, behavior: reduced ? 'auto' : 'smooth' });
+            });
           } else say('story.drop.back');
         },
       },
