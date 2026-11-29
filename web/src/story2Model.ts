@@ -97,6 +97,13 @@ export function travelProgress(scrollY: number, top1: number, top2: number): num
   return Math.max(0, Math.min(1, (scrollY - top1) / (top2 - top1)));
 }
 
+/** The scroll window of the travel, in document offsets: it starts once the scene 2 stage is half on screen (never before the
+ *  top of scene 1) and ends when scene 2 reaches the top, so every stage of the travel is drawn on a stage at least half visible. */
+export function travelWindow(top1: number, top2: number, stageTop: number, stageH: number, vh: number): [number, number] {
+  const start = Math.max(top1, stageTop + stageH / 2 - vh);
+  return [Math.min(start, top2), top2];
+}
+
 /** The scene whose top has passed the upper 40% of the viewport (1 or 2), from the top of scene 2 relative to the viewport. */
 export const activeScene = (scene2Top: number, vh: number): 1 | 2 => (scene2Top <= vh * 0.4 ? 2 : 1);
 

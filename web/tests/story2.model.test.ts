@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   GAME, PICK_Z, SPACING2, TRAVEL_START, activeScene, blockOf, blockSums, flight, flyAlpha, flyY, lane2, levelAlpha, pctText, rangeText,
-  sweep, travelGroup, travelProgress,
+  sweep, travelGroup, travelProgress, travelWindow,
 } from '../src/story2Model';
 import { BLOCK_LEFT, BLOCK_RIGHT, sideAmp, lean } from '../src/storyModel';
 import * as S2 from '../src/strings/story2';
@@ -108,6 +108,14 @@ describe('travel from scene 1', () => {
     expect(travelProgress(0, 100, 100)).toBe(1);
     expect(activeScene(900, 900)).toBe(1);
     expect(activeScene(300, 900)).toBe(2);
+  });
+  it('the travel window opens once the scene 2 stage is half on screen and closes when scene 2 reaches the top', () => {
+    // stage 280 px tall at document offset 1580, viewport 812: half visible from scrollY = 1580 + 140 - 812 = 908
+    expect(travelWindow(287, 1434, 1580, 280, 812)).toEqual([908, 1434]);
+    // a short scene 1: the window never opens before the top of scene 1
+    expect(travelWindow(100, 400, 450, 300, 900)).toEqual([100, 400]);
+    // never past the top of scene 2
+    expect(travelWindow(0, 500, 2000, 300, 900)).toEqual([500, 500]);
   });
 });
 

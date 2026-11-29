@@ -3,7 +3,8 @@
 // its lane: it only swings a little sideways at the tip (pendulum, a small share of the lane spacing). Levels color the blocks, number
 // the cords or point at the residual cords; a picked block comes forward in depth. The travel from scene 1 brings the cords down by
 // groups, tied to the scroll, with the same lateral sweep for every cord. Publishes a read-only probe at window.__chiqaqStage2 that
-// reads the very variables the render uses: x is the lateral position of the drawn tip, z its depth, labelPx the smallest font drawn.
+// reads the very variables the render uses: x is the lateral position of the drawn tip, z its depth, visible whether the last painted
+// frame drew the cord, labelPx the smallest font of that frame (null when it drew no text).
 import type { Rgb } from './types';
 import { knotsFor } from './khipu3dMath';
 import { clampZoom, labelRows, lean, panFor, pendulum, wheelZoom, ZOOM_STEP } from './storyModel';
@@ -18,6 +19,8 @@ export interface Stage2Cord {
 
 export interface Stage2Text {
   residual: (sum: number) => string;
+  /** level 1: the name of each block, drawn under its cords (optional) */
+  blocks?: { st: string; lo: string };
 }
 
 interface Live2 extends Stage2Cord {
@@ -33,6 +36,7 @@ interface Live2 extends Stage2Cord {
   dy: number; // vertical offset of the flight, drawn now
   sw: number; // lateral sweep of the tip, drawn now
   xTip: number;
+  shown: boolean; // drawn in the last painted frame
 }
 
 export interface Stage2 {
@@ -55,7 +59,7 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
   const total = cords.length;
   const items: Live2[] = cords.map((c) => {
     const lane = lane2(c.order, total);
-    return { ...c, block: blockOf(c.order), group: travelGroup(c.order), lane, alpha: 1, toAlpha: 1, z: 0, toZ: 0, dx: 0, fly: 1, dy: 0, sw: 0, xTip: lane };
+    return { ...c, block: blockOf(c.order), group: travelGroup(c.order), lane, alpha: 1, toAlpha: 1, z: 0, toZ: 0, dx: 0, fly: 1, dy: 0, sw: 0, xTip: lane, shown: false };
   });
   const ctx = canvas.getContext('2d');
   let level: Level2 = 1;
@@ -73,7 +77,8 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
   let last = 0;
   let raf = 0;
   let onScreen = true;
-  let labelPx = NUM_PX;
+  let painted = false;
+  let labelPx: number | null = null;
   let drag: { x: number; y: number } | null = null;
   const touches = new Map<number, { x: number; y: number }>();
   let pinch: { d: number; z: number } | null = null;
@@ -174,6 +179,8 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
     ctx.lineTo(b[0], b[1]);
     ctx.stroke();
     const order = items.filter((c) => c.alpha > 0.05).map((c) => ({ c, d: P(c.lane, 60, c.z)[2] })).sort((p, q) => q.d - p.d);
+    painted = true;
+    for (const c of items) c.shown = c.alpha > 0.05;
     const labels: { x: number; y: number; text: string; color: string; alpha: number }[] = [];
     for (const { c } of order) {
       const color = col[c.block];
@@ -255,6 +262,21 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
         ctx.fillText(l.text, l.x, base + rows[i] * (NUM_PX + 3) * dpr);
       });
     }
+    // level 1: the name of each block under the middle of its main run of cords
+    if (level === 1 && text.blocks) {
+      font(NUM_PX, 'ui-monospace, Consolas, monospace');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (const b of ['st', 'lo'] as const) {
+        const run = items.filter((c) => c.block === b && c.fly >= 1);
+        if (!run.length) continue;
+        const mid = run[Math.floor((run.length - 1) / 2)];
+        const p = P(mid.lane, len + 18, mid.z);
+        ctx.globalAlpha = Math.max(levelAlpha(level, b, picked), 0.6);
+        ctx.fillStyle = col[b];
+        ctx.fillText(text.blocks[b], p[0], p[1]);
+      }
+    }
     // level 3: the residual cords and their sum, under their tips
     if (level === 3) {
       const rest = items.filter((c) => c.block === 're' && c.fly >= 1);
@@ -274,7 +296,7 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
     }
     ctx.globalAlpha = 1;
     ctx.textBaseline = 'alphabetic';
-    if (minFont < Infinity) labelPx = minFont;
+    labelPx = minFont < Infinity ? minFont : null;
   }
 
   const tick = (now: number): void => {
@@ -391,8 +413,8 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
     get picked(): Block | null {
       return picked;
     },
-    /** smallest font (CSS px) drawn on the canvas in the last painted frame with text (the cord numbers' size before any text) */
-    get labelPx(): number {
+    /** smallest font (CSS px) drawn on the canvas in the last painted frame; null when that frame drew no text */
+    get labelPx(): number | null {
       return labelPx;
     },
     /** scroll progress of the travel from scene 1 (1 = every cord at rest) */
@@ -400,16 +422,19 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
       return travel;
     },
     cords: (): { order: number; lane: number; x: number; z: number; visible: boolean; block: Block }[] =>
-      items.map((c) => ({ order: c.order, lane: c.lane, x: c.xTip, z: c.z, visible: c.alpha > 0.05, block: c.block })),
+      items.map((c) => ({ order: c.order, lane: c.lane, x: c.xTip, z: c.z, visible: c.shown, block: c.block })),
   };
   Object.defineProperty(window, '__chiqaqStage2', { value: probe, configurable: true });
 
+  function snap(): void {
+    for (const c of items) {
+      c.alpha = c.toAlpha;
+      c.z = c.toZ;
+    }
+  }
   readColors();
   targets();
-  for (const c of items) {
-    c.alpha = c.toAlpha;
-    c.z = c.toZ;
-  }
+  snap();
   stepNow(performance.now());
   redraw();
   return {
@@ -427,6 +452,7 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
       if (p === travel) return;
       travel = p;
       targets();
+      if (!painted || !onScreen) snap(); // nobody sees the fade: the next frame drawn shows the stage of the scroll
       redraw();
     },
     zoomBy(f) {
