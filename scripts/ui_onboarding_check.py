@@ -20,13 +20,13 @@ IDEAS = {
     "es": {
         "left": r"izquierda",
         "group": r"grupo manda sobre el color",
-        "order": r"orden",
+        "order": r"\bel orden determina la funci[óo]n\b",
         "steps": r"selecci[óo]n de material.*hilado.*te[ñn]ido.*torcido.*cord[óo]n.*ordenamiento.*color.*nudo.*marca",
     },
     "en": {
         "left": r"left",
         "group": r"group.*over.*colou?r",
-        "order": r"order",
+        "order": r"\bthe order determines the function\b",
         "steps": r"material selection.*spinning.*dyeing.*twisting.*cord.*ordering.*colou?r.*knot.*mark",
     },
 }
@@ -66,6 +66,18 @@ VISIBLE_JS = """(el) => { const r = el.getClientRects(); const s = getComputedSt
 
 def visible_els(page, sel: str):
     return [e for e in page.query_selector_all(sel) if page.evaluate(VISIBLE_JS, e)]
+
+
+SUMMARY_JS = """() => [...document.querySelectorAll('summary')].filter(e => { const r = e.getClientRects(); return r.length && r[0].width > 0 && r[0].height > 0; }).map(e => {
+  const s = getComputedStyle(e); const b = getComputedStyle(e, '::before'); const c = b.content;
+  const marker = !!e.querySelector('svg') || (s.display === 'list-item' && s.listStyleType !== 'none') || (c && c !== 'none' && c !== 'normal' && c !== '""' && c !== "''");
+  return [e.textContent.trim().slice(0, 30), !!marker, Math.round(e.getBoundingClientRect().height)]; })"""
+
+
+def check_summaries(page, tag: str, where: str) -> None:
+    rows = page.evaluate(SUMMARY_JS)
+    bad = [r for r in rows if not r[1] or r[2] < 44]
+    check(f"{tag} {where}: every visible summary has an indicator and is >= 44 px", bool(rows) and not bad, str(bad or rows))
 
 
 def step_cards(page, tag: str, lang: str, tab_index: int, want_ideas: bool) -> None:
@@ -169,12 +181,15 @@ def run(browser, url: str, lang: str, w: int, h: int) -> None:
     check(f"{tag} U1 expert shortcut", skip is not None and SKIP_TEXT[lang] in skip.inner_text() and skip.get_attribute("href") == "#ch3")
     steps = page.eval_on_selector_all(".journey li", "els => els.map(e => [(e.querySelector('small')||{}).textContent||'', e.querySelector('a').getAttribute('href')])")
     check(f"{tag} U1 journey: 5 steps, each says where it leads", len(steps) == 5 and all(len(s[0].strip()) > 8 and s[1] for s in steps), str(steps))
+    check_summaries(page, tag, "cover + history")
     page.screenshot(path=str(SHOTS / f"history-{tag}.png"))
     step_cards(page, tag, lang, 0, False)
     html = page.inner_html("#reto-panel-0")
     check(f"{tag} U1 timeline refs kept (Urton DOI)", "10.1017/S0003598X00050316" in html)
     check(f"{tag} U1 Parssinen reference with OL16221917M", "https://openlibrary.org/books/OL16221917M" in html and "Textos andinos" in html)
     step_cards(page, tag, lang, 1, True)
+    page.click("#reto-tab-1")
+    check_summaries(page, tag, "read tab")
     page.screenshot(path=str(SHOTS / f"read-{tag}.png"))
     if page.query_selector("a[data-expert-skip]"):
         page.click("a[data-expert-skip]")
