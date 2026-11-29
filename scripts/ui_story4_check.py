@@ -18,6 +18,8 @@
 #       mode chance: shown = shuffles dropped so far, bins = QU1001 S2 null bins as dropped, marker = real QU1001 score
 #       mode bench: bins = histogram of the S2 score of the 455 evaluable khipus, marker = model score, chosen = {id, score},
 #                   band = 5 %-95 % of the chosen khipu's own 1000 shuffles
+# 29-nov: the benchmark population excludes QU1001 (the model is the reference line, not a corpus khipu: 455 dots); the
+# check jumps to the scene and confirms it is in view before measuring.
 # Words: sentences (>= 3 words) hidden in .sr-only count when their container is on screen; zero-width characters count as
 # word breaks.
 from __future__ import annotations
@@ -70,8 +72,17 @@ def load(page, url, lang):
         page.wait_for_selector(SCENE, state="attached", timeout=20000)
     except Exception:
         pass
-    page.evaluate("document.querySelector('section#scene-4')?.scrollIntoView({block: 'start'})")
-    page.wait_for_timeout(1800)
+    page.evaluate("document.fonts && document.fonts.ready")
+    # Jump (not smooth-scroll) to the scene, then confirm it is really in view: the page's own smooth scrolling is not
+    # what this check measures, and a smooth scroll can stop midway in WebKit.
+    for _ in range(4):
+        page.evaluate("""() => { const s = document.querySelector('section#scene-4'); if (!s) return;
+          window.scrollTo({top: s.getBoundingClientRect().top + scrollY, behavior: 'instant'}); }""")
+        page.wait_for_timeout(700)
+        top = page.evaluate("() => document.querySelector('section#scene-4')?.getBoundingClientRect().top")
+        if top is not None and abs(top) < 40:
+            break
+    page.wait_for_timeout(1100)
 
 
 def probe(page):
@@ -94,7 +105,8 @@ def fetch_data(page, url):
     """Everything this check compares against comes from the published JSON, computed here."""
     g = lambda path: json.loads(page.request.get(urljoin(url, path)).text())  # noqa: E731
     idx = g("data/compare/index.json")["entries"]
-    ev = [e for e in idx if e["S2"]["status"] != "not_evaluable" and e["S2"].get("observed") is not None]
+    # QU1001 is the model (the control), not one of the corpus khipus: it is the reference line, never a dot.
+    ev = [e for e in idx if e["id"] != "QU1001" and e["S2"]["status"] != "not_evaluable" and e["S2"].get("observed") is not None]
     bins = [0] * 20
     for e in ev:
         bins[min(19, int(e["S2"]["observed"] * 20))] += 1
