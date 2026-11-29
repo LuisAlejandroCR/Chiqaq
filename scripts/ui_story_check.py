@@ -25,6 +25,9 @@
 #   [data-story-timeline] li (>= 5)  - level 2 "history" of scene 1, each item with a source link and an inline
 #                                      svg[aria-hidden] drawing of its own (approved 29-nov; no raster images)
 #   probe.labelPx                    - smallest font size (CSS px) of any text drawn on the canvas at this width
+# Word rule approved by the project lead on 29-nov: a word is a token with at least one letter (digits and signs such as
+# 400, +, = do not count); zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF) are word breaks. The cap is
+# measured at every game step (0 to 3), not only at one.
 # Hardened 29-nov after the independent validation: sentences (>= 3 words) hidden in .sr-only count; the three game steps are written
 # on screen; canvas labels >= 14 px; old chapters keep their explanation layers visible; no CSP filter while playing;
 # knot steppers sit next to their cords; the skip link goes to scene 1; the rail guide is not cut at 1440x900.
@@ -127,6 +130,7 @@ def box(page, sel: str):
 
 def visible_words(page, sel: str) -> int:
     return page.evaluate("""(sel) => { const root = document.querySelector(sel); if (!root) return 9999;
+      const toks = (t) => t.replace(/[\\u200b\\u200c\\u200d\\u2060\\ufeff]/g, ' ').split(/\\s+/).filter(x => /\\p{L}/u.test(x));
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n = 0, node;
       while ((node = w.nextNode())) { const e = node.parentElement; if (!e) continue;
         if (e.closest('canvas,[hidden],[aria-hidden="true"]')) continue;
@@ -137,12 +141,12 @@ def visible_words(page, sel: str) -> int:
           // (e.g. "más" for "+") are an accessibility aid and do not count.
           const host = srEl.parentElement; const hr = host ? host.getBoundingClientRect() : {width: 0, height: 0};
           const hcs = host ? getComputedStyle(host) : null;
-          const k = node.textContent.trim().split(/\\s+/).filter(Boolean).length;
+          const k = toks(node.textContent).length;
           if (k >= 3 && hcs && hcs.display !== 'none' && hcs.visibility !== 'hidden' && hr.width > 0 && hr.height > 0) n += k;
           continue;
         }
         if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width === 0 || r.height === 0) continue;
-        n += node.textContent.split(/\\s+/).filter(Boolean).length; }
+        n += toks(node.textContent).length; }
       return n; }""", sel)
 
 
@@ -451,6 +455,7 @@ def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     page.locator(STAGE).first.scroll_into_view_if_needed()
     page.wait_for_timeout(400)
     p = probe(page)
+    step_words = [visible_words(page, SCENE)]
     pt = page.evaluate("() => window.__chiqaqStage.screen(13)")
     sb = box(page, STAGE)
     check(f"{tag} S13 screen(13) inside the stage",
@@ -468,6 +473,7 @@ def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
               f"yaw {p['yaw']:.3f}->{mid['yaw']:.3f}")
         check(f"{tag} S13 cord 13 lands in the right block and step 2 starts", q["step"] == 1 and c13.get("lane", -1) > 0,
               f"step={q['step']} lane={c13.get('lane')}")
+        step_words.append(visible_words(page, SCENE))
     for cord, n in (("25", 5), ("11", 4)):
         plus = page.locator(f"[data-story-knot='{cord}'][data-dir='+']").first
         ok = bool(plus.count()) and plus.is_visible()
@@ -485,6 +491,13 @@ def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
     left = re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='left']"))
     right = re.sub(r"\s", "", text(page, f"{SCENE} [data-story-total='right']"))
     st = probe(page)["step"]
+    step_words.append(visible_words(page, SCENE))
+    over = page.locator(f"[data-story-knot='25'][data-dir='+']").first
+    if over.count() and over.is_visible() and over.is_enabled():
+        over.click()
+        page.wait_for_timeout(200)
+    check(f"{tag} S14 '+ knot' stops at the goal", re.sub(r"\\s", "", text(page, f"{SCENE} [data-story-total='left']")) == left,
+          text(page, f"{SCENE} [data-story-total='left']"))
     check(f"{tag} S14 knotting by hand reaches 2000 / 1880 and step 3", left == "2000" and right == "1880" and st == 2,
           f"{left}/{right} step={st}")
     ver = page.locator(f"{SCENE} .story-verify").first
@@ -492,11 +505,42 @@ def run_game(browser, url: str, lang: str, w: int, h: int, tag: str) -> None:
         ver.click()
         page.wait_for_timeout(3000)
         sums = text(page, f"{SCENE} .story-sum")
+        step_words.append(visible_words(page, SCENE))
         check(f"{tag} S15 verify shows the sums line by line",
               bool(re.search(r"=\s*2000", sums)) and bool(re.search(r"=\s*1880", sums)) and probe(page)["step"] == 3, sums[:120])
     else:
         check(f"{tag} S15 verify button visible after step 2", False)
+    check(f"{tag} S9 words <= {MAX_WORDS} at every game step", max(step_words) <= MAX_WORDS, str(step_words))
+    zw = page.evaluate("() => /[\\u200b\\u200c\\u200d\\u2060\\ufeff]/.test(document.querySelector('section#scene-1')?.textContent || '')")
+    check(f"{tag} S9 no zero-width characters in scene 1 text", not zw)
     check(f"{tag} S15 console errors = 0 while playing", logs == [], "; ".join(logs[:3]))
+    page.context.close()
+
+
+def run_tap(browser, url: str, w: int, h: int, tag: str) -> None:
+    """S20 - step 2 can be done only by tapping the chosen cords 25 and 11 on the canvas."""
+    page = new_page(browser, "es", w, h)
+    load(page, url, "es")
+    page.locator(STAGE).first.scroll_into_view_if_needed()
+    page.wait_for_timeout(400)
+    if probe(page) is None or "step" not in (probe(page) or {}):
+        check(f"{tag} S20 probe ready", False)
+        page.context.close()
+        return
+    page.locator(f"{SCENE} .story-go").first.click()
+    page.wait_for_timeout(800)
+    for cord, n in ((25, 5), (11, 4)):
+        for _ in range(n + 1):
+            pt = page.evaluate(f"() => window.__chiqaqStage.screen({cord})")
+            if pt:
+                page.mouse.click(pt["x"], pt["y"])
+                page.wait_for_timeout(200)
+    page.wait_for_timeout(500)
+    left = re.sub(r"\\s", "", text(page, f"{SCENE} [data-story-total='left']"))
+    right = re.sub(r"\\s", "", text(page, f"{SCENE} [data-story-total='right']"))
+    st = (probe(page) or {}).get("step")
+    check(f"{tag} S20 tapping cords 25 and 11 knots them up to the goal (2000 / 1880) and opens step 3",
+          left == "2000" and right == "1880" and st == 2, f"{left}/{right} step={st}")
     page.context.close()
 
 
@@ -545,6 +589,8 @@ def main() -> int:
             for w, h in BREAKPOINTS:
                 run_case(browser, a.url, lang, w, h, f"{a.browser}-{lang}-{w}")
                 run_game(browser, a.url, lang, w, h, f"{a.browser}-{lang}-{w}-game")
+        run_tap(browser, a.url, 1440, 900, f"{a.browser}-tap-1440")
+        run_tap(browser, a.url, 375, 812, f"{a.browser}-tap-375")
         run_dark(browser, a.url)
         run_reduced(browser, a.url)
         browser.close()
