@@ -44,6 +44,7 @@ export function colabItems(c: ColabLinks): ColabItem[] {
   }
   return [
     { kind: 'text', key: 'levels.colab.run' },
+    { kind: 'text', key: 'levels.colab.ipynb' },
     { kind: 'text', key: 'levels.colab.soon' },
   ];
 }

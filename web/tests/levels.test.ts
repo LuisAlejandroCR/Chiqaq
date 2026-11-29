@@ -1,5 +1,6 @@
 // levels.test.ts: level separators, stop levels and the Colab block (link when enabled, plain text when not).
 import { describe, expect, it } from 'vitest';
+import { COLAB_URL, IPYNB_URL } from '../src/colab';
 import { BANDS, colabItems, stopLevel } from '../src/levelsModel';
 
 const urls = { colabUrl: 'https://colab.example/x.ipynb', ipynbUrl: 'https://github.example/x.ipynb' };
@@ -21,6 +22,12 @@ describe('levels', () => {
   it('disabled: text and the note, no link', () => {
     const items = colabItems({ enabled: false, ...urls });
     expect(items.some((i) => i.kind === 'link' || i.href)).toBe(false);
-    expect(items.map((i) => i.key)).toEqual(['levels.colab.run', 'levels.colab.soon']);
+    expect(items.map((i) => i.key)).toEqual(['levels.colab.run', 'levels.colab.ipynb', 'levels.colab.soon']);
+  });
+  it('enabled with the real constants: href === COLAB_URL and rel includes noopener', () => {
+    const [main, sub] = colabItems({ enabled: true, colabUrl: COLAB_URL, ipynbUrl: IPYNB_URL });
+    expect(main.href).toBe(COLAB_URL);
+    expect(main.rel).toContain('noopener');
+    expect(sub.href).toBe(IPYNB_URL);
   });
 });
