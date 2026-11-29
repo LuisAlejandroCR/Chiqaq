@@ -268,9 +268,11 @@ export function mountStage2(canvas: HTMLCanvasElement, cords: Stage2Cord[], text
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       for (const b of ['st', 'lo'] as const) {
-        const run = items.filter((c) => c.block === b && c.fly >= 1);
-        if (!run.length) continue;
-        const mid = run[Math.floor((run.length - 1) / 2)];
+        // the label stays put during the trip: it sits under the middle of the whole block (its final lanes) and shows once
+        // a first cord of the block has landed, instead of following the middle of the cords landed so far
+        const all = items.filter((c) => c.block === b).sort((p, q) => p.lane - q.lane);
+        if (!all.some((c) => c.fly >= 1)) continue;
+        const mid = all[Math.floor((all.length - 1) / 2)];
         const p = P(mid.lane, len + 18, mid.z);
         ctx.globalAlpha = Math.max(levelAlpha(level, b, picked), 0.6);
         ctx.fillStyle = col[b];
