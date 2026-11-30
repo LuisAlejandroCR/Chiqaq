@@ -1,0 +1,199 @@
+{
+  "_about": "Answers of the conversation mode when no language model key is configured. Each answer quotes only figures in this repo and names its source. Keywords are matched without accents and in lower case; Whisper spellings of khipu are included.",
+  "fallback": {
+    "es": "Solo respondo sobre Chiqaq: el khipu QU1001, la regla, el azar o el resultado.",
+    "en": "I only answer about Chiqaq: the QU1001 khipu, the rule, chance or the result."
+  },
+  "faq": [
+    {
+      "id": "result",
+      "keywords": [
+        "resultado",
+        "encontraron",
+        "encontro",
+        "conclusion",
+        "firma",
+        "evidencia",
+        "result",
+        "found",
+        "signature",
+        "evidence",
+        "funciona"
+      ],
+      "source": "README.md (Result, Reading)",
+      "es": "Con esta regla, tal como se preregistró, no hay evidencia de la firma en el corpus; los controles muestran que la regla es demasiado permisiva para separar señal de azar.",
+      "en": "With this rule, as preregistered, there is no evidence of the signature in the corpus; the controls show the rule is too permissive to separate signal from chance."
+    },
+    {
+      "id": "counts",
+      "keywords": [
+        "cuantos",
+        "registros",
+        "compatibles",
+        "canastas",
+        "605",
+        "455",
+        "150",
+        "how many",
+        "records",
+        "compatible",
+        "baskets"
+      ],
+      "source": "web/public/data/corpus.json; README.md (Result)",
+      "es": "Se evaluaron 605 registros: 0 compatibles, 455 no compatibles y 150 no evaluables. Ninguno sobrevive la corrección de Benjamini-Hochberg.",
+      "en": "605 records were scored: 0 compatible, 455 not compatible and 150 not evaluable. None survives the Benjamini-Hochberg correction."
+    },
+    {
+      "id": "not_evaluable",
+      "keywords": [
+        "no evaluable",
+        "evaluables",
+        "por que",
+        "faltan",
+        "falta",
+        "nulo",
+        "not evaluable",
+        "missing",
+        "why"
+      ],
+      "source": "README.md (Result: 68 color missing, 38 null value in the candidate stretch, 26 null value in a block, 18 no level-1 cords)",
+      "es": "150 registros no se pueden evaluar: 68 por color faltante, 38 y 26 por valores nulos, y 18 sin cuerdas de primer nivel. Vacío no es cero.",
+      "en": "150 records cannot be evaluated: 68 for a missing color, 38 and 26 for null values, and 18 with no level-one cords. Empty is not zero."
+    },
+    {
+      "id": "qu1001",
+      "keywords": [
+        "qu1001",
+        "1001",
+        "mil uno",
+        "huanuco",
+        "control",
+        "modelo",
+        "model",
+        "positive"
+      ],
+      "source": "README.md (Positive control QU1001, Limits); docs/specs/acceptance.md",
+      "es": "QU1001 es el modelo público de Huánuco, con 26 cuerdas. Es el control positivo: la regla lo marca compatible, pero contra sus propias barajadas p es cerca de 0,3.",
+      "en": "QU1001 is the public model from Huánuco, with 26 cords. It is the positive control: the rule marks it compatible, but against its own shuffles p is about 0.3."
+    },
+    {
+      "id": "blocks",
+      "keywords": [
+        "2000",
+        "1880",
+        "dos mil",
+        "mil ochocientos",
+        "bloque",
+        "izquierda",
+        "derecha",
+        "reto",
+        "completa",
+        "block",
+        "left",
+        "right",
+        "challenge"
+      ],
+      "source": "README.md (Limits, asymmetry kept as recorded); PREREGISTRO.md Open issues 5",
+      "es": "Las cuerdas de QU1001 suman 2.000 en el bloque estatal y 1.880 en el local. La hipótesis esperaba 2.000 en ambos; la regla usa las sumas reales.",
+      "en": "The QU1001 cords add up to 2,000 in the state block and 1,880 in the local block. The hypothesis expected 2,000 in both; the rule uses the real sums."
+    },
+    {
+      "id": "chance",
+      "keywords": [
+        "azar",
+        "barajad",
+        "permut",
+        "control negativo",
+        "aleatori",
+        "chance",
+        "shuffle",
+        "random",
+        "negative"
+      ],
+      "source": "README.md (Negative control: S1 6.1 %, S2 10.2 %, limit 1 %); PREREGISTRO.md Erratum 1",
+      "es": "El control negativo falló: la regla acepta un 10,2 por ciento de copias barajadas en S2 y un 6,1 en S1, y el límite preregistrado era 1 por ciento.",
+      "en": "The negative control failed: the rule accepts 10.2 percent of shuffled copies in S2 and 6.1 in S1, and the preregistered limit was 1 percent."
+    },
+    {
+      "id": "prereg",
+      "keywords": [
+        "preregistr",
+        "sellad",
+        "regla",
+        "antes",
+        "rule",
+        "sealed",
+        "before"
+      ],
+      "source": "README.md (status table, Result); PREREGISTRO.md",
+      "es": "La regla se escribió y se selló antes de puntuar el corpus. El texto original no se edita: los cambios son enmiendas fechadas.",
+      "en": "The rule was written and sealed before the corpus was scored. The original text is not edited: changes are dated amendments."
+    },
+    {
+      "id": "bh",
+      "keywords": [
+        "benjamini",
+        "hochberg",
+        "correccion",
+        "multiple",
+        "valor p",
+        "p valor",
+        "correction"
+      ],
+      "source": "README.md (Result); web/public/data/corpus.json (lowest_p) (lowest per-record p)",
+      "es": "Con la corrección de Benjamini-Hochberg y q igual a 0,05, ningún registro sobrevive. El p más bajo fue 0,003, en QU0504, y corregido queda en 1.",
+      "en": "With the Benjamini-Hochberg correction at q equal to 0.05, no record survives. The lowest p was 0.003, in QU0504, and corrected it is 1."
+    },
+    {
+      "id": "khipu",
+      "keywords": [
+        "que es un khipu",
+        "que es un quipu",
+        "khipu",
+        "quipu",
+        "kipu",
+        "kippu",
+        "nudo",
+        "cuerda",
+        "what is a khipu",
+        "knot",
+        "cord"
+      ],
+      "source": "PREREGISTRO.md section 1 (cords, knots, a cord with no knots is null); Locke (1912), decimal reading",
+      "es": "Un khipu es un registro andino de cuerdas anudadas. De una cuerda principal cuelgan otras, y la posición y el tipo de cada nudo guardan números en base diez.",
+      "en": "A khipu is an Andean record of knotted cords. Cords hang from a main cord, and the position and type of each knot store numbers in base ten."
+    },
+    {
+      "id": "data",
+      "keywords": [
+        "datos",
+        "fuente",
+        "corpus",
+        "repositorio",
+        "open khipu",
+        "okr",
+        "data",
+        "source",
+        "repository"
+      ],
+      "source": "README.md (Corpus usage); README.md (Sources)",
+      "es": "Los datos vienen del Open Khipu Repository, base Medium, fijada en un commit y verificada por SHA-256. El corpus no se redistribuye en el repo.",
+      "en": "The data come from the Open Khipu Repository, Medium database, pinned to one commit and checked by SHA-256. The corpus is not redistributed in the repo."
+    },
+    {
+      "id": "chiqaq",
+      "keywords": [
+        "chiqaq",
+        "chikak",
+        "proyecto",
+        "que es esto",
+        "quien",
+        "project",
+        "what is this"
+      ],
+      "source": "README.md; README.md",
+      "es": "Chiqaq prueba una regla preregistrada sobre 605 registros de khipus. Es un resultado negativo, no un hallazgo sobre los khipus.",
+      "en": "Chiqaq tests a preregistered rule on 605 khipu records. It is a negative result, not a finding about khipus."
+    }
+  ]
+}
